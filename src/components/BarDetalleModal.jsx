@@ -7,7 +7,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)
-  const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: myResena?.nota_personal||'' })
+  const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
   const [stars, setStars] = useState(myResena?.score || 0)
   const [tapaStars, setTapaStars] = useState(myResena?.tapa_score ? myResena.tapa_score/2 : 0)
   const [saving, setSaving] = useState(false)
@@ -43,7 +43,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     if (!stars && !opinionForm.review_text) return
     setSavingOpinion(true)
     try {
-      const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars*2||null, review_text: opinionForm.review_text||null, nota_personal: opinionForm.nota_personal||null }
+      const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars*2||null, review_text: opinionForm.review_text||null }
       if (myResena) {
         await supabase.from('resenas').update(data).eq('id', myResena.id)
       } else {
@@ -52,6 +52,13 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         for (const uid of otherUsers) {
           await supabase.from('notificaciones').insert({ user_id: uid, from_user_id: userId, type: 'new_opinion', bar_id: bar.id })
         }
+      }
+      // Nota personal: tabla aparte, solo legible por su autor
+      const nota = opinionForm.nota_personal.trim()
+      if (nota) {
+        await supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' })
+      } else if (bar.miNota) {
+        await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       }
       onRefresh(); setTab('info')
     } catch(e) { console.error(e) }
@@ -62,6 +69,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     if (!myResena) return
     if (!confirm('¿Eliminar tu opinión?')) return
     await supabase.from('resenas').delete().eq('id', myResena.id)
+    await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
     onRefresh()
   }
 
@@ -173,8 +181,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
                   {r.score && <span style={{ marginLeft:'auto',fontSize:12,fontWeight:700,color:'var(--amber)' }}>★ {r.score}</span>}
                 </div>
                 {r.review_text && <div style={{ fontSize:13,color:'var(--ink)',lineHeight:1.5,marginBottom:4 }}>{r.review_text}</div>}
-                {r.nota_personal && r.user_id===userId && (
-                  <div style={{ fontSize:11,background:'var(--amber-light)',color:'var(--amber)',padding:'3px 8px',borderRadius:8,display:'inline-block',marginTop:3 }}>🔒 {r.nota_personal}</div>
+                {bar.miNota && r.user_id===userId && (
+                  <div style={{ fontSize:11,background:'var(--amber-light)',color:'var(--amber)',padding:'3px 8px',borderRadius:8,display:'inline-block',marginTop:3 }}>🔒 {bar.miNota}</div>
                 )}
               </div>
             ))}

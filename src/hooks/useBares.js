@@ -11,7 +11,7 @@ export function useBares(userId) {
       .select(`
         *,
         resenas(
-          id, score, tapa_score, review_text, nota_personal, user_id, created_at,
+          id, score, tapa_score, review_text, user_id, created_at,
           profiles!resenas_user_id_fkey(display_name, avatar_url),
           comentarios(
             id, text, created_at,
@@ -25,6 +25,16 @@ export function useBares(userId) {
 
     if (error) { console.error(error); return }
 
+    // Notas personales: tabla aparte que solo devuelve las del propio usuario
+    const misNotas = {}
+    if (userId) {
+      const { data: notas } = await supabase
+        .from('notas_personales')
+        .select('bar_id, nota')
+        .eq('user_id', userId)
+      ;(notas || []).forEach(n => { misNotas[n.bar_id] = n.nota })
+    }
+
     const enriched = data.map(bar => {
       const scores = bar.resenas.map(r => r.score).filter(Boolean)
       const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : null
@@ -36,7 +46,7 @@ export function useBares(userId) {
         ? (Date.now() - new Date(bar.last_activity_at).getTime()) > 30 * 24 * 60 * 60 * 1000
         : false
 
-      return { ...bar, avgScore, isFav, userVisited, favCount, isGhost, reviewCount: scores.length, checkinCount }
+      return { ...bar, miNota: misNotas[bar.id] || null, avgScore, isFav, userVisited, favCount, isGhost, reviewCount: scores.length, checkinCount }
     })
 
     // Crown = most favorited

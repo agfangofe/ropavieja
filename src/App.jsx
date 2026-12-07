@@ -7,6 +7,7 @@ import { useHistorias } from "./hooks/useHistorias";
 import { usePosts } from "./hooks/usePosts";
 import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
+import { parsePrecio } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
 import AddBarModal from "./components/AddBarModal";
 import DebateModal from "./components/DebateModal";
@@ -255,11 +256,11 @@ export default function App() {
     }
     // Viernes: cheapest first
     if (isViernes && rankMode === "global") {
-      return list.sort((a,b) => (parseFloat(a.precio_cana)||99)-(parseFloat(b.precio_cana)||99))
+      return list.sort((a,b) => (parsePrecio(a.precio_cana)??99)-(parsePrecio(b.precio_cana)??99))
     }
     // Sort by filter
     switch(rankFilter) {
-      case 'precio': return list.sort((a,b) => (parseFloat(a.precio_cana)||99)-(parseFloat(b.precio_cana)||99))
+      case 'precio': return list.sort((a,b) => (parsePrecio(a.precio_cana)??99)-(parsePrecio(b.precio_cana)??99))
       case 'visitas': return list.sort((a,b) => (b.checkinCount||0)-(a.checkinCount||0))
       default: return list.sort((a,b) => (b.avgScore??0)-(a.avgScore??0))
     }
@@ -361,7 +362,7 @@ export default function App() {
                     <span className="score-num">{bar.avgScore?bar.avgScore.toFixed(1):"—"}</span>
                     <span className="score-sub">{bar.reviewCount} votos</span>
                   </div>
-                  <button className="fav-btn" onClick={()=>toggleFav(bar.id,bar.isFav)} style={{color:bar.isFav?"#D94F3D":"#9E9A92"}}>
+                  <button className="fav-btn" onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}} style={{color:bar.isFav?"#D94F3D":"#9E9A92"}}>
                     {bar.isFav?"❤️":"🤍"}
                   </button>
                 </div>
@@ -375,7 +376,7 @@ export default function App() {
               </div>
             ))}
 
-            {!baresLoading&&bares.length===0&&rankMode!=="stats"&&(
+            {!baresLoading&&sorted.length===0&&rankMode!=="stats"&&(
               <div className="empty-state">
                 <div className="emoji">🍺</div>
                 <div className="title">{rankMode==="personal"?"Aún no tienes bares propios":"Aún no hay bares"}</div>
@@ -519,7 +520,7 @@ export default function App() {
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
                     <div className="feed-body">
                       <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
-                      {post.score&&<span className="nota-chip">★ {post.score} nota personal</span>}
+                      {post.score!=null&&<span className="nota-chip">★ {post.score}/10</span>}
                     </div>
                     <div className="comments-wrap">
                       {(post.comentarios||[]).map((c,ci)=>{

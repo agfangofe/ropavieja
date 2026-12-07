@@ -1,3 +1,5 @@
+import { parsePrecio } from './precio'
+
 // Computes badges based on user activity
 export function computeBadges(userId, bares, feed, posts) {
   const badges = []
@@ -26,7 +28,8 @@ export function computeStats(bares, feed, profiles) {
   }))
 
   const topBar = barStats.sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0))[0]
-  const cheapestBar = [...bares].filter(b => b.precio_cana).sort((a, b) => parseFloat(a.precio_cana) - parseFloat(b.precio_cana))[0]
+  const conPrecio = bares.filter(b => parsePrecio(b.precio_cana) != null)
+  const cheapestBar = [...conPrecio].sort((a, b) => parsePrecio(a.precio_cana) - parsePrecio(b.precio_cana))[0]
 
   const userActivity = {}
   feed.forEach(r => {
@@ -40,8 +43,8 @@ export function computeStats(bares, feed, profiles) {
 
   const mostActive = Object.entries(userActivity).sort((a, b) => (b[1].resenas + (b[1].bares||0)) - (a[1].resenas + (a[1].bares||0)))[0]
 
-  const avgCana = bares.filter(b => b.precio_cana).length
-    ? (bares.filter(b => b.precio_cana).reduce((s, b) => s + parseFloat(b.precio_cana), 0) / bares.filter(b => b.precio_cana).length).toFixed(2)
+  const avgCana = conPrecio.length
+    ? (conPrecio.reduce((s, b) => s + parsePrecio(b.precio_cana), 0) / conPrecio.length).toFixed(2)
     : null
 
   return { topBar, cheapestBar, mostActive, avgCana, totalBares: bares.length, totalResenas: feed.length }
