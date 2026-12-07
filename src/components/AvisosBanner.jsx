@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { pushState, enablePush, syncPush, registerSW } from '../lib/push'
+import { esMovil, estaInstalada, instalarOcultado } from '../lib/instalar'
 
 const KEY = 'barrio.avisos.oculto'
 
@@ -20,6 +21,9 @@ export default function AvisosBanner({ userId }) {
   }, [userId])
 
   if (!estado || estado === 'on' || estado === 'unsupported' || oculto) return null
+  // En el móvil, mientras no esté instalada, ya sale el aviso de instalar
+  if (esMovil && !estaInstalada() && !instalarOcultado()) return null
+  if (estado === 'ios-install') return null
 
   const cerrar = () => { setOculto(true); try { localStorage.setItem(KEY, '1') } catch { /* sin almacenamiento */ } }
 

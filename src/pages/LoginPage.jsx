@@ -1,3 +1,5 @@
+import InstalarApp from '../components/InstalarApp'
+
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap');`
 
 export default function LoginPage({ onLogin }) {
@@ -29,7 +31,7 @@ export default function LoginPage({ onLogin }) {
         .login-sub {
           font-size: 15px;
           color: #5C5852;
-          margin-bottom: 48px;
+          margin-bottom: 28px;
           text-align: center;
           line-height: 1.5;
           max-width: 280px;
@@ -89,6 +91,7 @@ export default function LoginPage({ onLogin }) {
           El ranking de bares del barrio.<br />
           <em>Hecho entre amigos, para amigos.</em>
         </p>
+        <InstalarApp variante="login" />
         <button className="google-btn" onClick={onLogin}>
           <svg className="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -103,7 +106,7 @@ export default function LoginPage({ onLogin }) {
           <span className="login-pill">🔥 Opiniones calientes</span>
           <span className="login-pill">🎰 ¿Dónde vamos?</span>
         </div>
-        <p className="login-footer">Solo pueden entrar los que tienen el enlace. Tu grupo, tus bares.</p>
+        <p className="login-footer">Tu grupo, tus bares.</p>
       </div>
     </>
   )

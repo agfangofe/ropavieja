@@ -20,6 +20,7 @@ const NuevoPostModal = lazy(() => import("./components/NuevoPostModal"));
 const QuedadasPanel = lazy(() => import("./components/QuedadasPanel"));
 const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
 import AvisosBanner from "./components/AvisosBanner";
+import InstalarApp from "./components/InstalarApp";
 import { UIHost, confirmar } from "./lib/ui";
 
 
@@ -334,6 +335,7 @@ export default function App() {
           </div>
         </div>
 
+        <InstalarApp/>
         <AvisosBanner userId={userId}/>
 
         {tab==="ranking" && (
