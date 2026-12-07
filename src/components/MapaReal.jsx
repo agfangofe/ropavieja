@@ -39,9 +39,18 @@ function MapBox({ heightPx, onReady }) {
   useEffect(() => {
     if (!ref.current || map.current) return
     const m = L.map(ref.current).setView([40.4168, -3.7038], 15)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd', maxZoom: 19,
-    }).addTo(m)
+    // CARTO ahora exige una clave (gratis). Si está en VITE_CARTO_KEY usamos su mapa Voyager;
+    // si no, el mapa estándar de OpenStreetMap, que no necesita clave.
+    const cartoKey = import.meta.env.VITE_CARTO_KEY
+    if (cartoKey) {
+      L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${cartoKey}`, {
+        maxZoom: 19, attribution: '© OpenStreetMap contributors © CARTO',
+      }).addTo(m)
+    } else {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '© OpenStreetMap contributors',
+      }).addTo(m)
+    }
     map.current = m
     setTimeout(() => { m.invalidateSize(); if (onReady) onReady(m) }, 300)
     return () => { m.remove(); map.current = null }
