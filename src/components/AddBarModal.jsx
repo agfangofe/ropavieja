@@ -5,6 +5,7 @@ import { MiniMapa } from './MapaReal'
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
   const [form, setForm] = useState({ name: '', precio: '', review: '', nota: '' })
   const [stars, setStars] = useState(3)
+  const [notaStars, setNotaStars] = useState(0)
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -60,7 +61,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     try {
       let image_url = null
       if (imageFile && uploadImage) image_url = await uploadImage(imageFile)
-      await onAdd({ ...form, tapa_score: stars * 2, image_url, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
+      await onAdd({ ...form, nota: notaStars || '', tapa_score: stars, image_url, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
       toast(`${form.name.trim()} añadido ✓`)
       onClose()
     } catch(e) { console.error(e); toast('No se pudo añadir el bar', 'error') }
@@ -84,6 +85,15 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
         </div>
 
         <div className="form-group">
+          <label className="form-label">Tu nota</label>
+          <div className="star-row">
+            {[1,2,3,4,5].map(n => (
+              <button key={n} type="button" aria-label={`${n} estrellas`} className={`star-b${notaStars >= n ? ' on' : ''}`} onClick={() => setNotaStars(notaStars === n ? 0 : n)}>★</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="form-group">
           <label className="form-label">Calidad de la tapa</label>
           <div className="star-row">
             {[1,2,3,4,5].map(n => (
@@ -95,11 +105,6 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
         <div className="form-group">
           <label className="form-label">Reseña pública</label>
           <input className="form-input" placeholder="Cuéntale al grupo qué tal está..." value={form.review} onChange={e => set('review', e.target.value)} />
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">Nota personal (0–10)</label>
-          <input className="form-input" type="number" min="0" max="10" step="0.5" placeholder="7.5" value={form.nota} onChange={e => set('nota', e.target.value)} />
         </div>
 
         <div className="form-group">

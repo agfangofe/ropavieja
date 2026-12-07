@@ -38,7 +38,7 @@ export function useFeed(userId) {
     })
     const hotBars = new Set(
       Object.entries(byBar)
-        .filter(([, scores]) => Math.max(...scores) - Math.min(...scores) >= 3)
+        .filter(([, scores]) => Math.max(...scores) - Math.min(...scores) >= 1.5)
         .map(([id]) => id)
     )
 

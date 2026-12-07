@@ -553,7 +553,7 @@ export default function App() {
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
                     <div className="feed-body">
                       <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
-                      {post.score!=null&&<span className="nota-chip">★ {post.score}/10</span>}
+                      {post.score!=null&&<span className="nota-chip">★ {post.score}/5</span>}
                     </div>
                     <div className="comments-wrap">
                       {(post.comentarios||[]).map((c,ci)=>{

@@ -9,8 +9,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)
   const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
-  const [stars, setStars] = useState(myResena?.score || 0)
-  const [tapaStars, setTapaStars] = useState(myResena?.tapa_score ? myResena.tapa_score/2 : 0)
+  const [stars, setStars] = useState(myResena?.score ? Math.round(myResena.score) : 0)
+  const [tapaStars, setTapaStars] = useState(myResena?.tapa_score ? Math.round(myResena.tapa_score) : 0)
   const [saving, setSaving] = useState(false)
   const [savingOpinion, setSavingOpinion] = useState(false)
   const [comentario, setComentario] = useState('')
@@ -48,7 +48,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     if (!stars && !opinionForm.review_text) return
     setSavingOpinion(true)
     try {
-      const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars*2||null, review_text: opinionForm.review_text||null }
+      const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars||null, review_text: opinionForm.review_text||null }
       if (myResena) {
         await chk(supabase.from('resenas').update(data).eq('id', myResena.id))
       } else {
@@ -212,10 +212,10 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {tab==='opinion' && (
           <div>
             <div className="form-group">
-              <label className="form-label">Tu nota (0–10)</label>
-              <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
-                {[1,2,3,4,5,6,7,8,9,10].map(n=>(
-                  <button key={n} onClick={()=>setStars(n)} style={{ width:30,height:30,borderRadius:6,border:'1px solid var(--border-strong)',background:stars>=n?'var(--amber)':'var(--gray-50)',color:stars>=n?'white':'var(--gray-600)',fontSize:11,fontWeight:700,cursor:'pointer' }}>{n}</button>
+              <label className="form-label">Tu nota</label>
+              <div className="star-row">
+                {[1,2,3,4,5].map(n=>(
+                  <button key={n} type="button" aria-label={`${n} estrellas`} className={`star-b${stars>=n?' on':''}`} onClick={()=>setStars(n)}>★</button>
                 ))}
               </div>
             </div>

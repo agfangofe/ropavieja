@@ -12,8 +12,8 @@ export function computeBadges(userId, bares, feed, posts) {
   if (myBares.length >= 10) badges.push({ id: 'experto', emoji: '🏅', label: 'Experto del barrio' })
   if (myResenas.length >= 10) badges.push({ id: 'enterao', emoji: '🏆', label: 'El Enterao del Barrio' })
   if (myResenas.length >= 25) badges.push({ id: 'critico', emoji: '✍️', label: 'Crítico profesional' })
-  if (myAvg !== null && myAvg < 6 && myResenas.length >= 3) badges.push({ id: 'exigente', emoji: '😤', label: 'Crítico exigente' })
-  if (myAvg !== null && myAvg >= 9 && myResenas.length >= 3) badges.push({ id: 'optimista', emoji: '☀️', label: 'El optimista del grupo' })
+  if (myAvg !== null && myAvg < 3 && myResenas.length >= 3) badges.push({ id: 'exigente', emoji: '😤', label: 'Crítico exigente' })
+  if (myAvg !== null && myAvg >= 4.5 && myResenas.length >= 3) badges.push({ id: 'optimista', emoji: '☀️', label: 'El optimista del grupo' })
   if (bares.some(b => b.isCrown && b.added_by === userId)) badges.push({ id: 'predilecto', emoji: '👑', label: 'Dueño del predilecto' })
   if ((posts || []).filter(p => p.user_id === userId).length >= 5) badges.push({ id: 'social', emoji: '📸', label: 'Alma social del grupo' })
 
