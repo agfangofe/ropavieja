@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { chk, toast } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
 export function usePosts(userId) {
@@ -19,21 +20,24 @@ export function usePosts(userId) {
 
   useEffect(() => {
     fetch()
+    let t
+    const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
     const ch = supabase.channel('posts-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, fetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, fetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, fetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, programar)
       .subscribe()
-    return () => supabase.removeChannel(ch)
+    return () => { clearTimeout(t); supabase.removeChannel(ch) }
   }, [fetch])
 
   async function createPost({ text, image_url }) {
-    await supabase.from('posts').insert({ user_id: userId, text, image_url })
+    await chk(supabase.from('posts').insert({ user_id: userId, text, image_url }))
     fetch()
   }
 
   async function deletePost(postId) {
-    await supabase.from('posts').delete().eq('id', postId)
+    const { error } = await supabase.from('posts').delete().eq('id', postId)
+    if (error) toast('No se pudo eliminar el post', 'error')
     fetch()
   }
 

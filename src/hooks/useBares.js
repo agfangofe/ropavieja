@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { comprimirImagen } from '../lib/imagen'
 
 export function useBares(userId) {
   const [bares, setBares] = useState([])
@@ -12,7 +13,7 @@ export function useBares(userId) {
         *,
         resenas(
           id, score, tapa_score, review_text, user_id, created_at,
-          profiles!resenas_user_id_fkey(display_name, avatar_url),
+          profiles!resenas_user_id_fkey(id, display_name, avatar_url),
           comentarios(
             id, text, created_at,
             profiles!comentarios_user_id_fkey(display_name, avatar_url)
@@ -57,20 +58,22 @@ export function useBares(userId) {
     fetchBares()
 
     // Realtime subscription
+    let t
+    const programar = () => { clearTimeout(t); t = setTimeout(fetchBares, 300) }
     const channel = supabase
       .channel('bares-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bares' }, fetchBares)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, fetchBares)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'favoritos' }, fetchBares)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, fetchBares)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bares' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'favoritos' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, programar)
       .subscribe()
 
-    return () => supabase.removeChannel(channel)
+    return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetchBares])
 
   async function addBar(data) {
-    const { error } = await supabase.from('bares').insert({
-      name: data.name,
+    const { data: nuevo, error } = await supabase.from('bares').insert({
+      name: data.name.trim(),
       barrio: data.barrio,
       precio_cana: data.precio,
       image_url: data.image_url || null,
@@ -78,36 +81,33 @@ export function useBares(userId) {
       lng: data.lng || null,
       added_by: userId,
       last_activity_at: new Date().toISOString(),
-    })
+    }).select('id').single()
     if (error) throw error
 
-    // Auto-add first reseña
+    // Primera opinión, si se puso nota
     if (data.nota || data.tapa_score) {
-      const { data: inserted } = await supabase.from('bares').select('id').eq('name', data.name).eq('added_by', userId).order('created_at', { ascending: false }).limit(1).single()
-      if (inserted) {
-        await supabase.from('resenas').insert({
-          bar_id: inserted.id,
-          user_id: userId,
-          score: parseFloat(data.nota) || null,
-          tapa_score: data.tapa_score || null,
-          review_text: data.review || null,
-        })
-      }
+      await supabase.from('resenas').insert({
+        bar_id: nuevo.id,
+        user_id: userId,
+        score: parseFloat(String(data.nota).replace(',', '.')) || null,
+        tapa_score: data.tapa_score || null,
+        review_text: data.review || null,
+      })
     }
     await fetchBares()
 
-    // Notify all other users about new bar
+    // Avisar al resto
     try {
-      const { data: allProfiles } = await supabase.from('profiles').select('id').neq('id', userId)
-      if (allProfiles && allProfiles.length > 0) {
-        const { data: newBar } = await supabase.from('bares').select('id').eq('added_by', userId).order('created_at', { ascending: false }).limit(1).single()
-        const notifs = allProfiles.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_bar', bar_id: newBar?.id || null }))
-        await supabase.from('notificaciones').insert(notifs)
+      const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
+      if (otros?.length) {
+        await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_bar', bar_id: nuevo.id })))
       }
     } catch(e) { console.error('notif error', e) }
   }
 
   async function toggleFav(barId, currentlyFav) {
+    // Se marca al instante; la recarga confirma después
+    setBares(prev => prev.map(b => b.id === barId ? { ...b, isFav: !currentlyFav, favCount: b.favCount + (currentlyFav ? -1 : 1) } : b))
     if (currentlyFav) {
       await supabase.from('favoritos').delete().eq('bar_id', barId).eq('user_id', userId)
     } else {
@@ -121,10 +121,11 @@ export function useBares(userId) {
     await fetchBares()
   }
 
-  async function uploadImage(file) {
-    const ext = file.name.split('.').pop()
-    const path = `bars/${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('bar-images').upload(path, file)
+  async function uploadImage(original) {
+    const file = await comprimirImagen(original)
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+    const path = `bars/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const { error } = await supabase.storage.from('bar-images').upload(path, file, { contentType: file.type || undefined, cacheControl: '31536000' })
     if (error) throw error
     const { data } = supabase.storage.from('bar-images').getPublicUrl(path)
     return data.publicUrl

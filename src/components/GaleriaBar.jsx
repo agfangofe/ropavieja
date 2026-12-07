@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
 export default function GaleriaBar({ barId, fotos, userId, uploadImage, onRefresh }) {
@@ -12,14 +13,16 @@ export default function GaleriaBar({ barId, fotos, userId, uploadImage, onRefres
     setUploading(true)
     try {
       const url = await uploadImage(file)
-      await supabase.from('bar_fotos').insert({ bar_id: barId, user_id: userId, image_url: url })
+      await chk(supabase.from('bar_fotos').insert({ bar_id: barId, user_id: userId, image_url: url }))
+      toast('Foto añadida ✓')
       onRefresh()
-    } catch(err) { console.error(err) }
+    } catch(err) { console.error(err); toast('No se pudo subir la foto', 'error') }
     finally { setUploading(false) }
   }
 
   async function deletePhoto(foto) {
     if (foto.user_id !== userId) return
+    if (!(await confirmar('¿Eliminar esta foto?'))) return
     await supabase.from('bar_fotos').delete().eq('id', foto.id)
     onRefresh()
   }

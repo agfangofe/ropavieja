@@ -1,0 +1,20 @@
+import { Component } from 'react'
+import { reportarError } from '../lib/errores'
+
+// Si algo revienta al pintar la app, en vez de una pantalla en blanco sale esto.
+export default class ErrorBoundary extends Component {
+  state = { roto: false }
+  static getDerivedStateFromError() { return { roto: true } }
+  componentDidCatch(error, info) { reportarError(error, info?.componentStack?.slice(0, 1500)) }
+  render() {
+    if (!this.state.roto) return this.props.children
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, background: '#1A1916', color: '#FDFCFA', fontFamily: 'system-ui, sans-serif', padding: 24, textAlign: 'center' }}>
+        <div style={{ fontSize: 40 }}>🍺💥</div>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Se nos ha caído la caña</div>
+        <div style={{ fontSize: 14, color: '#9E9A92', maxWidth: 300 }}>Algo ha fallado. Ya nos ha llegado el aviso. Prueba a recargar.</div>
+        <button onClick={() => location.reload()} style={{ marginTop: 6, background: '#D94F3D', color: 'white', border: 'none', borderRadius: 12, padding: '12px 22px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Recargar</button>
+      </div>
+    )
+  }
+}

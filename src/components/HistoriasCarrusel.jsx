@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { toast, confirmar } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
 function Avatar({ profile, size = 52 }) {
@@ -36,12 +37,13 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
       const url = await uploadImage(file)
       await onAdd({ image_url: url, caption })
       setAdding(false); setCaption(''); setPreview(null); setFile(null)
-    } catch(e) { console.error(e) }
+      toast('Historia publicada ✓')
+    } catch(e) { console.error(e); toast('No se pudo subir la historia', 'error') }
     finally { setSaving(false) }
   }
 
   async function deleteHistoria(historia) {
-    if (!confirm('¿Eliminar esta historia?')) return
+    if (!(await confirmar('¿Eliminar esta historia?'))) return
     await supabase.from('historias').delete().eq('id', historia.id)
     setViewing(null)
     if (onDelete) onDelete()

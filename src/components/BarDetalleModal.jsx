@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
 
@@ -27,16 +28,20 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   async function saveBarEdit() {
     setSaving(true)
     try {
-      await supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana }).eq('id', bar.id)
+      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana }).eq('id', bar.id))
+      toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)
-    } catch(e) { console.error(e) }
+    } catch(e) { console.error(e); toast('No se pudo guardar el bar', 'error') }
     finally { setSaving(false) }
   }
 
   async function deleteBar() {
-    if (!confirm(`¿Eliminar "${bar.name}"? Esta acción no se puede deshacer.`)) return
-    await supabase.from('bares').delete().eq('id', bar.id)
-    onRefresh()
+    if (!(await confirmar(`¿Eliminar "${bar.name}"?`, { detalle: 'Se borrarán también sus opiniones y fotos. No se puede deshacer.' }))) return
+    try {
+      await chk(supabase.from('bares').delete().eq('id', bar.id))
+      toast('Bar eliminado')
+      onRefresh()
+    } catch(e) { console.error(e); toast('No se pudo eliminar el bar', 'error') }
   }
 
   async function saveOpinion() {
@@ -45,9 +50,9 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     try {
       const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars*2||null, review_text: opinionForm.review_text||null }
       if (myResena) {
-        await supabase.from('resenas').update(data).eq('id', myResena.id)
+        await chk(supabase.from('resenas').update(data).eq('id', myResena.id))
       } else {
-        await supabase.from('resenas').insert(data)
+        await chk(supabase.from('resenas').insert(data))
         const otherUsers = bar.resenas?.map(r => r.user_id).filter(id => id !== userId) || []
         for (const uid of otherUsers) {
           await supabase.from('notificaciones').insert({ user_id: uid, from_user_id: userId, type: 'new_opinion', bar_id: bar.id })
@@ -60,24 +65,29 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
       } else if (bar.miNota) {
         await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       }
+      toast(myResena ? 'Opinión actualizada ✓' : 'Opinión publicada ✓')
       onRefresh(); setTab('info')
-    } catch(e) { console.error(e) }
+    } catch(e) { console.error(e); toast('No se pudo guardar tu opinión', 'error') }
     finally { setSavingOpinion(false) }
   }
 
   async function deleteOpinion() {
     if (!myResena) return
-    if (!confirm('¿Eliminar tu opinión?')) return
-    await supabase.from('resenas').delete().eq('id', myResena.id)
-    await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
-    onRefresh()
+    if (!(await confirmar('¿Eliminar tu opinión?'))) return
+    try {
+      await chk(supabase.from('resenas').delete().eq('id', myResena.id))
+      await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
+      toast('Opinión eliminada')
+      onRefresh()
+    } catch(e) { console.error(e); toast('No se pudo eliminar', 'error') }
   }
 
   async function sendComentario() {
     if (!comentario.trim()) return
     const resenaId = myResena?.id || bar.resenas?.[0]?.id
     if (!resenaId) return
-    const { data: newComment } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: comentario.trim() }).select().single()
+    const { data: newComment, error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: comentario.trim() }).select().single()
+    if (error) { toast('No se pudo enviar el comentario', 'error'); return }
     const mentionRegex = /@(\w+)/g
     let match
     while ((match = mentionRegex.exec(comentario)) !== null) {
@@ -91,8 +101,9 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   }
 
   async function deleteComentario(comentarioId) {
-    if (!confirm('¿Eliminar este comentario?')) return
-    await supabase.from('comentarios').delete().eq('id', comentarioId)
+    if (!(await confirmar('¿Eliminar este comentario?'))) return
+    const { error } = await supabase.from('comentarios').delete().eq('id', comentarioId)
+    if (error) toast('No se pudo eliminar', 'error')
     onRefresh()
   }
 

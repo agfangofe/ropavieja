@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { toast } from '../lib/ui'
 import { MiniMapa } from './MapaReal'
 
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
@@ -60,8 +61,9 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
       let image_url = null
       if (imageFile && uploadImage) image_url = await uploadImage(imageFile)
       await onAdd({ ...form, tapa_score: stars * 2, image_url, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
+      toast(`${form.name.trim()} añadido ✓`)
       onClose()
-    } catch(e) { console.error(e) }
+    } catch(e) { console.error(e); toast('No se pudo añadir el bar', 'error') }
     finally { setSaving(false) }
   }
 

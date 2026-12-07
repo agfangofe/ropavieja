@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast, confirmar } from '../lib/ui'
 
 function timeStr(dt) {
   const d = new Date(dt)
@@ -24,7 +25,8 @@ export default function QuedadasPanel({ quedadas, userId, bares, onCreateQuedada
       await onCreateQuedada({ title: form.title, description: form.description, bar_id: form.bar_id || null, scheduled_at })
       setShowForm(false)
       setForm({ title:'', description:'', bar_id:'', date:'', time:'' })
-    } catch(e) { console.error(e) }
+      toast('Quedada creada ✓ Avisamos al resto')
+    } catch(e) { console.error(e); toast('No se pudo crear la quedada', 'error') }
     finally { setSaving(false) }
   }
 
@@ -91,7 +93,7 @@ export default function QuedadasPanel({ quedadas, userId, bares, onCreateQuedada
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
               {q.user_id === userId && (
-                <button onClick={() => onDeleteQuedada(q.id)} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}>✕</button>
+                <button onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}>✕</button>
               )}
             </div>
 

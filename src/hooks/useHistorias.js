@@ -15,11 +15,13 @@ export function useHistorias(userId) {
 
   useEffect(() => {
     fetch()
+    let t
+    const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
     const channel = supabase
       .channel('historias-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'historias' }, fetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'historias' }, programar)
       .subscribe()
-    return () => supabase.removeChannel(channel)
+    return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetch])
 
   async function addHistoria({ bar_id, image_url, caption }) {

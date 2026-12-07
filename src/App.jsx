@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useBares } from "./hooks/useBares";
 import { useFeed } from "./hooks/useFeed";
@@ -9,19 +9,19 @@ import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
 import { parsePrecio } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
-import AddBarModal from "./components/AddBarModal";
-import DebateModal from "./components/DebateModal";
-import MapaReal from "./components/MapaReal";
-import BarDetalleModal from "./components/BarDetalleModal";
-import EditPerfilModal from "./components/EditPerfilModal";
-import NotifPanel from "./components/NotifPanel";
+const AddBarModal = lazy(() => import("./components/AddBarModal"));
+const DebateModal = lazy(() => import("./components/DebateModal"));
+const MapaReal = lazy(() => import("./components/MapaReal"));
+const BarDetalleModal = lazy(() => import("./components/BarDetalleModal"));
+const EditPerfilModal = lazy(() => import("./components/EditPerfilModal"));
+const NotifPanel = lazy(() => import("./components/NotifPanel"));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
-import NuevoPostModal from "./components/NuevoPostModal";
-import QuedadasPanel from "./components/QuedadasPanel";
-import EstadisticasPanel from "./components/EstadisticasPanel";
+const NuevoPostModal = lazy(() => import("./components/NuevoPostModal"));
+const QuedadasPanel = lazy(() => import("./components/QuedadasPanel"));
+const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
 import AvisosBanner from "./components/AvisosBanner";
+import { UIHost, confirmar } from "./lib/ui";
 
-const FONTS = `@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap");`;
 
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -189,6 +189,9 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .d-score-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--red-dark);line-height:1;margin:4px 0}
 .d-vs{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--gray-400);flex-shrink:0}
 .loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px}
+.skel{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-50) 50%,var(--gray-100) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear;border-radius:8px}
+@keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 .empty-state{padding:40px 20px;text-align:center;color:var(--gray-400);font-size:14px}
 .empty-state .emoji{font-size:36px;margin-bottom:10px}
 .empty-state .title{font-family:var(--font-display);font-weight:700;margin-bottom:6px;color:var(--ink)}
@@ -215,6 +218,37 @@ function Avatar({profile,size=30,bgIdx=0}) {
   if(profile?.avatar_url) return <div style={s}><img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
   return <div style={s}>{initials(profile?.display_name)}</div>;
 }
+
+function SkelBares({n=4}) {
+  return Array.from({length:n}).map((_,i)=>(
+    <div key={i} className="bar-card" style={{cursor:"default"}} aria-hidden="true">
+      <div className="card-main">
+        <div className="skel" style={{width:22,height:22}}/>
+        <div className="skel" style={{width:50,height:50,borderRadius:10}}/>
+        <div style={{flex:1,display:"flex",flexDirection:"column",gap:6}}>
+          <div className="skel" style={{width:"60%",height:13}}/>
+          <div className="skel" style={{width:"35%",height:10}}/>
+        </div>
+        <div className="skel" style={{width:34,height:24}}/>
+      </div>
+    </div>
+  ));
+}
+
+function SkelFeed({n=2}) {
+  return Array.from({length:n}).map((_,i)=>(
+    <div key={i} className="feed-card" aria-hidden="true" style={{padding:14,display:"flex",flexDirection:"column",gap:10}}>
+      <div style={{display:"flex",gap:9,alignItems:"center"}}>
+        <div className="skel" style={{width:30,height:30,borderRadius:"50%"}}/>
+        <div className="skel" style={{width:"40%",height:12}}/>
+      </div>
+      <div className="skel" style={{width:"100%",height:12}}/>
+      <div className="skel" style={{width:"75%",height:12}}/>
+    </div>
+  ));
+}
+
+const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
 export default function App() {
   const {session,profile,loading:authLoading,signInWithGoogle,signOut} = useAuth();
@@ -243,7 +277,7 @@ export default function App() {
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
-  if(authLoading) return <><style>{FONTS}{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
+  if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
   if(!session) return <LoginPage onLogin={signInWithGoogle}/>;
 
   const sorted = (() => {
@@ -280,7 +314,7 @@ export default function App() {
 
   return (
     <>
-      <style>{FONTS}{CSS}</style>
+      <style>{CSS}</style>
       <div className="app-shell">
 
         <div className="topbar">
@@ -345,9 +379,9 @@ export default function App() {
             )}
 
             {/* Stats panel inside ranking */}
-            {rankMode === "stats" && <EstadisticasPanel bares={bares} feed={feed} userId={userId} />}
+            {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>}
 
-            {baresLoading && <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando...</div>}
+            {baresLoading && rankMode!=="stats" && <SkelBares/>}
 
             {rankMode !== "stats" && sorted.map((bar,i)=>(
               <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} onClick={()=>setSelectedBar(bar)}>
@@ -387,7 +421,7 @@ export default function App() {
 
         {tab==="mapa" && (
           <div className="section" style={{display:"flex",flexDirection:"column",overflow:"hidden",height:"calc(100vh - 112px)"}}>
-            <MapaReal
+            <Suspense fallback={<Cargando/>}><MapaReal
               bares={bares}
               userId={userId}
               localCheckins={localCheckins}
@@ -397,7 +431,7 @@ export default function App() {
                 setPendingCoords(coords);
                 setShowAdd(true);
               }}
-            />
+            /></Suspense>
           </div>
         )}
 
@@ -426,12 +460,12 @@ export default function App() {
 
             {/* Quedadas tab */}
             {feedTab==="quedadas" && (
-              <QuedadasPanel quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={createQuedada} onToggleAsistencia={toggleAsistencia} onDeleteQuedada={deleteQuedada} />
+              <Suspense fallback={<Cargando/>}><QuedadasPanel quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={createQuedada} onToggleAsistencia={toggleAsistencia} onDeleteQuedada={deleteQuedada} /></Suspense>
             )}
 
             {/* Stats tab */}
             {feedTab==="stats" && (
-              <EstadisticasPanel bares={bares} feed={feed} userId={userId} />
+              <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>
             )}
 
             {/* Free posts */}
@@ -447,7 +481,7 @@ export default function App() {
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
                       {post.user_id===userId && (
-                        <button onClick={()=>{ if(confirm('¿Eliminar este post?')) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
+                        <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?')) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
                       )}
                     </div>
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
@@ -497,7 +531,7 @@ export default function App() {
             {/* Reseñas feed */}
             {(feedTab==="todo"||feedTab==="resenas") && (
               <div className="feed-wrap">
-                {feedLoading&&<div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando feed...</div>}
+                {feedLoading&&<SkelFeed/>}
                 {!feedLoading&&feed.length===0&&(
                   <div className="empty-state">
                     <div className="emoji">📭</div>
@@ -665,12 +699,15 @@ export default function App() {
           ))}
         </div>
 
+        <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
         {selectedBar&&<BarDetalleModal bar={selectedBar} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar)=>{setShowNotifs(false);setSelectedBar(bar)}}/>}
         {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
+        </Suspense>
+        <UIHost/>
       </div>
     </>
   );

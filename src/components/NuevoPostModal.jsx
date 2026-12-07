@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { toast } from '../lib/ui'
 
 export default function NuevoPostModal({ onPost, onClose, uploadImage }) {
   const [text, setText] = useState('')
@@ -14,8 +15,9 @@ export default function NuevoPostModal({ onPost, onClose, uploadImage }) {
       let image_url = null
       if (imageFile && uploadImage) image_url = await uploadImage(imageFile)
       await onPost({ text: text.trim(), image_url })
+      toast('Publicado ✓')
       onClose()
-    } catch(e) { console.error(e) }
+    } catch(e) { console.error(e); toast('No se pudo publicar', 'error') }
     finally { setSaving(false) }
   }
 

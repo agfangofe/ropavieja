@@ -15,15 +15,18 @@ export function useQuedadas(userId) {
 
   useEffect(() => {
     fetch()
+    let t
+    const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
     const ch = supabase.channel('quedadas-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quedadas' }, fetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quedada_asistentes' }, fetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'quedadas' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'quedada_asistentes' }, programar)
       .subscribe()
-    return () => supabase.removeChannel(ch)
+    return () => { clearTimeout(t); supabase.removeChannel(ch) }
   }, [fetch])
 
   async function createQuedada({ title, description, bar_id, scheduled_at }) {
-    const { data } = await supabase.from('quedadas').insert({ user_id: userId, title, description, bar_id, scheduled_at }).select().single()
+    const { data, error } = await supabase.from('quedadas').insert({ user_id: userId, title, description, bar_id, scheduled_at }).select().single()
+    if (error) throw error
     if (data) {
       await supabase.from('quedada_asistentes').insert({ quedada_id: data.id, user_id: userId })
       // Avisar al resto del grupo

@@ -49,15 +49,19 @@ export function useFeed(userId) {
   useEffect(() => {
     fetchFeed()
 
+    let t
+
+    const programar = () => { clearTimeout(t); t = setTimeout(fetchFeed, 300) }
+
     const channel = supabase
       .channel('feed-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, fetchFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'comentarios' }, fetchFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, fetchFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'reacciones' }, fetchFeed)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comentarios' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reacciones' }, programar)
       .subscribe()
 
-    return () => supabase.removeChannel(channel)
+    return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetchFeed])
 
   async function toggleLike(resenaId, currentlyLiked) {
