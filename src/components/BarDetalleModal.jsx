@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
+import Estrellas from './Estrellas'
 
 export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage }) {
   const [tab, setTab] = useState('info')
@@ -126,7 +127,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     ? (allProfiles||[]).filter(p => { const last = comentario.split(' ').pop().slice(1).toLowerCase(); return p.id !== userId && p.display_name?.toLowerCase().replace(/\s/g,'').includes(last) }).slice(0,4)
     : []
 
-  const avgScore = bar.resenas?.length ? (bar.resenas.reduce((s,r)=>s+(r.score||0),0)/bar.resenas.length).toFixed(1) : null
+  const conNota = (bar.resenas || []).filter(r => r.score != null)
+  const avgScore = conNota.length ? conNota.reduce((s,r)=>s+Number(r.score),0)/conNota.length : null
 
   return (
     <div className="overlay" onClick={e => e.target===e.currentTarget && onClose()}>
@@ -140,7 +142,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:18,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />
               : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name} {bar.isCrown?'👑':''}</div>
             }
-            {avgScore && <div style={{ fontSize:13,color:'var(--amber)',fontWeight:700,marginTop:2 }}>★ {avgScore} · {bar.resenas?.length} opiniones</div>}
+            {avgScore!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:13,color:'var(--gray-600)',fontWeight:600,marginTop:4 }}><Estrellas valor={avgScore} size={17}/> <span>{avgScore.toFixed(1).replace('.', ',')} · {conNota.length} {conNota.length===1?'opinión':'opiniones'}</span></div>}
           </div>
           <div style={{ display:'flex', gap:6 }}>
             <button onClick={()=>setEditing(p=>!p)} style={{ background:'var(--gray-100)',border:'none',borderRadius:8,padding:'5px 10px',fontSize:12,cursor:'pointer',color:'var(--gray-600)',fontWeight:600 }}>
@@ -189,8 +191,9 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
                     {r.profiles?.avatar_url?<img src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
                   </div>
                   <span style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
-                  {r.score && <span style={{ marginLeft:'auto',fontSize:12,fontWeight:700,color:'var(--amber)' }}>★ {r.score}</span>}
+                  {r.score!=null && <span style={{ marginLeft:'auto' }}><Estrellas valor={r.score} size={14}/></span>}
                 </div>
+                {r.tapa_score!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--gray-400)',marginBottom:4 }}>Tapa <Estrellas valor={r.tapa_score} size={12}/></div>}
                 {r.review_text && <div style={{ fontSize:13,color:'var(--ink)',lineHeight:1.5,marginBottom:4 }}>{r.review_text}</div>}
                 {bar.miNota && r.user_id===userId && (
                   <div style={{ fontSize:11,background:'var(--amber-light)',color:'var(--amber)',padding:'3px 8px',borderRadius:8,display:'inline-block',marginTop:3 }}>🔒 {bar.miNota}</div>
