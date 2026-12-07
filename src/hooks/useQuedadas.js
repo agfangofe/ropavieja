@@ -24,7 +24,14 @@ export function useQuedadas(userId) {
 
   async function createQuedada({ title, description, bar_id, scheduled_at }) {
     const { data } = await supabase.from('quedadas').insert({ user_id: userId, title, description, bar_id, scheduled_at }).select().single()
-    if (data) await supabase.from('quedada_asistentes').insert({ quedada_id: data.id, user_id: userId })
+    if (data) {
+      await supabase.from('quedada_asistentes').insert({ quedada_id: data.id, user_id: userId })
+      // Avisar al resto del grupo
+      try {
+        const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
+        if (otros?.length) await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'quedada', bar_id: bar_id || null })))
+      } catch (e) { console.error('notif error', e) }
+    }
     fetch()
   }
 

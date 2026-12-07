@@ -19,6 +19,7 @@ import HistoriasCarrusel from "./components/HistoriasCarrusel";
 import NuevoPostModal from "./components/NuevoPostModal";
 import QuedadasPanel from "./components/QuedadasPanel";
 import EstadisticasPanel from "./components/EstadisticasPanel";
+import AvisosBanner from "./components/AvisosBanner";
 
 const FONTS = `@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap");`;
 
@@ -298,6 +299,8 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        <AvisosBanner userId={userId}/>
 
         {tab==="ranking" && (
           <div className="section">
