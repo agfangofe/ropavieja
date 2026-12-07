@@ -127,7 +127,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
           <div style={{ flex:1 }}>
             {editing
               ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:18,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />
-              : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name} {bar.isCrown?'👑':''} {bar.isGhost?'👻':''}</div>
+              : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name} {bar.isCrown?'👑':''}</div>
             }
             {avgScore && <div style={{ fontSize:13,color:'var(--amber)',fontWeight:700,marginTop:2 }}>★ {avgScore} · {bar.resenas?.length} opiniones</div>}
           </div>

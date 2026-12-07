@@ -42,11 +42,8 @@ export function useBares(userId) {
       const userVisited = bar.checkins.some(c => c.user_id === userId)
       const favCount = bar.favoritos.length
       const checkinCount = bar.checkins?.length || 0
-      const isGhost = bar.last_activity_at
-        ? (Date.now() - new Date(bar.last_activity_at).getTime()) > 30 * 24 * 60 * 60 * 1000
-        : false
 
-      return { ...bar, miNota: misNotas[bar.id] || null, avgScore, isFav, userVisited, favCount, isGhost, reviewCount: scores.length, checkinCount }
+      return { ...bar, miNota: misNotas[bar.id] || null, avgScore, isFav, userVisited, favCount, reviewCount: scores.length, checkinCount }
     })
 
     // Crown = most favorited

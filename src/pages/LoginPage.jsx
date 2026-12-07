@@ -101,7 +101,6 @@ export default function LoginPage({ onLogin }) {
         <div className="login-pills">
           <span className="login-pill">👑 Ranking del barrio</span>
           <span className="login-pill">🔥 Opiniones calientes</span>
-          <span className="login-pill">👻 Bares fantasma</span>
           <span className="login-pill">🎰 ¿Dónde vamos?</span>
         </div>
         <p className="login-footer">Solo pueden entrar los que tienen el enlace. Tu grupo, tus bares.</p>

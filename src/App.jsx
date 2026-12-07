@@ -58,7 +58,6 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .toggle-opt.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.12)}
 .bar-card{background:var(--paper);margin:0 12px 8px;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;cursor:pointer}
 .bar-card.crown{border-color:var(--amber);border-width:1.5px}
-.bar-card.ghost-card{border-style:dashed;opacity:0.75}
 .bar-card.hot-card{border-color:var(--red);border-width:1.5px}
 .card-main{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .rank-num{font-family:var(--font-display);font-size:20px;font-weight:800;min-width:26px;text-align:center;color:var(--gray-400)}
@@ -76,7 +75,6 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .pill{font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px}
 .pill-beer{background:var(--amber-light);color:var(--amber)}
 .pill-crown{background:var(--amber-light);color:var(--amber)}
-.pill-ghost{background:var(--gray-100);color:var(--gray-600)}
 .pill-visit{background:var(--purple-light);color:var(--purple)}
 .pill-hot{background:var(--red-light);color:var(--red-dark)}
 .donde-wrap{margin:4px 12px 12px}
@@ -152,7 +150,6 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .badge-strip{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;font-family:var(--font-display)}
 .badge-gold{background:var(--amber);color:white}
-.badge-ghost{background:var(--gray-600);color:var(--paper)}
 .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border);border-top:1px solid var(--border)}
 .stat-cell{background:var(--paper);padding:14px 8px;text-align:center}
 .stat-num{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink)}
@@ -350,12 +347,12 @@ export default function App() {
             {baresLoading && <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando...</div>}
 
             {rankMode !== "stats" && sorted.map((bar,i)=>(
-              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isGhost?" ghost-card":""}${bar.isHot?" hot-card":""}`} onClick={()=>setSelectedBar(bar)}>
+              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} onClick={()=>setSelectedBar(bar)}>
                 <div className="card-main">
                   <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>
                   <div className="bar-thumb">{bar.image_url?<img src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
-                    <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}{bar.isGhost&&<span>👻</span>}</div>
+                    <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
                     <div className="bar-meta">{bar.barrio} · {bar.reviewCount} reseña{bar.reviewCount!==1?"s":""}</div>
                   </div>
                   <div className="bar-right">
@@ -369,7 +366,6 @@ export default function App() {
                 <div className="pills-row">
                   {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
                   {bar.precio_cana&&<span className="pill pill-beer">🍺 {bar.precio_cana}</span>}
-                  {bar.isGhost&&<span className="pill pill-ghost">👻 ¿sigue abierto?</span>}
                   {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
                   {(bar.userVisited||localCheckins[bar.id])&&<span className="pill pill-visit">✓ estuve aquí</span>}
                 </div>
@@ -611,7 +607,7 @@ export default function App() {
                 <div className="section-label">Bares que añadí</div>
                 {bares.filter(b=>b.added_by===userId).map(bar=>(
                   <div key={bar.id} className="visit-item" style={{cursor:'pointer'}} onClick={()=>setSelectedBar(bar)}>
-                    <div className="visit-icon">{bar.isCrown?'👑':bar.isGhost?'👻':'🍺'}</div>
+                    <div className="visit-icon">{bar.isCrown?'👑':'🍺'}</div>
                     <div style={{flex:1}}>
                       <div className="visit-name">{bar.name}</div>
                       <div className="visit-meta">{bar.barrio||''} · {bar.reviewCount} reseña{bar.reviewCount!==1?'s':''}</div>
@@ -626,7 +622,7 @@ export default function App() {
               <div className="section-label">Historial de visitas</div>
               {bares.filter(b=>b.userVisited||localCheckins[b.id]).map(bar=>(
                 <div key={bar.id} className="visit-item">
-                  <div className="visit-icon">{bar.isGhost?"👻":"🍺"}</div>
+                  <div className="visit-icon">🍺</div>
                   <div>
                     <div className="visit-name">{bar.name}</div>
                     <div className="visit-meta">{bar.barrio}</div>

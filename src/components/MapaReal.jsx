@@ -18,8 +18,8 @@ L.Icon.Default.mergeOptions({
 })
 
 function makeBarIcon(bar) {
-  const color = bar.isCrown ? '#D4873A' : bar.isGhost ? '#9E9A92' : '#D94F3D'
-  const emoji = bar.isGhost ? '👻' : bar.isCrown ? '👑' : '🍺'
+  const color = bar.isCrown ? '#D4873A' : '#D94F3D'
+  const emoji = bar.isCrown ? '👑' : '🍺'
   return L.divIcon({
     className: '',
     html: `<div style="display:flex;flex-direction:column;align-items:center;">
@@ -186,8 +186,8 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
           {bares.map(bar => (
             <div key={bar.id} onClick={() => bar.lat && mapRef.current?.setView([bar.lat, bar.lng], 17)}
               style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', background: '#f7f7f5', border: '1px solid #eee', borderRadius: 10, cursor: bar.lat ? 'pointer' : 'default', opacity: bar.lat ? 1 : 0.5 }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: bar.isCrown ? '#D4873A' : bar.isGhost ? '#999' : '#D94F3D', flexShrink: 0 }} />
-              <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{bar.name} {bar.isCrown ? '👑' : ''}{bar.isGhost ? '👻' : ''}</span>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: bar.isCrown ? '#D4873A' : '#D94F3D', flexShrink: 0 }} />
+              <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{bar.name} {bar.isCrown ? '👑' : ''}</span>
               <span style={{ fontSize: 11, color: '#999' }}>{bar.lat ? `★ ${bar.avgScore ? bar.avgScore.toFixed(1) : '—'}` : 'sin ubicación'}</span>
             </div>
           ))}
