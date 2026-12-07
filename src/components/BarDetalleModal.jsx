@@ -135,6 +135,13 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
       <div className="sheet" style={{ maxHeight:'90vh' }}>
         <div className="sheet-handle" />
 
+        {/* Foto principal: la portada del bar o, si no tiene, la última de la galería */}
+        {(bar.image_url || fotos[0]?.image_url) && (
+          <button type="button" onClick={()=>setTab('galeria')} aria-label="Ver fotos del bar" style={{ display:'block', width:'100%', padding:0, border:'none', background:'var(--gray-100)', borderRadius:14, overflow:'hidden', marginBottom:12, cursor:'pointer' }}>
+            <img src={bar.image_url || fotos[0].image_url} alt={bar.name} style={{ width:'100%', height:170, objectFit:'cover', display:'block' }} />
+          </button>
+        )}
+
         {/* Header */}
         <div style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:14 }}>
           <div style={{ flex:1 }}>
@@ -208,7 +215,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {/* GALERIA */}
         {tab==='galeria' && (
-          <GaleriaBar barId={bar.id} fotos={fotos} userId={userId} uploadImage={uploadImage} onRefresh={fetchFotos} />
+          <GaleriaBar barId={bar.id} portada={bar.image_url} fotos={fotos} userId={userId} uploadImage={uploadImage} onRefresh={fetchFotos} />
         )}
 
         {/* OPINION */}

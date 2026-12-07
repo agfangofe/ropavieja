@@ -2,7 +2,9 @@ import { useState, useRef } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
-export default function GaleriaBar({ barId, fotos, userId, uploadImage, onRefresh }) {
+export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage, onRefresh }) {
+  // La foto con la que se creó el bar va primero, aunque no esté en la tabla de fotos
+  const todas = [...(portada ? [{ id: 'portada', image_url: portada, esPortada: true }] : []), ...(fotos || [])]
   const [uploading, setUploading] = useState(false)
   const [viewing, setViewing] = useState(null)
   const fileRef = useRef()
@@ -31,7 +33,7 @@ export default function GaleriaBar({ barId, fotos, userId, uploadImage, onRefres
     <div>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
         <span style={{ fontFamily:'var(--font-display)', fontSize:12, fontWeight:700, color:'var(--gray-400)', textTransform:'uppercase', letterSpacing:1 }}>
-          Galería · {fotos?.length || 0} fotos
+          Galería · {todas.length} {todas.length === 1 ? 'foto' : 'fotos'}
         </span>
         <button onClick={() => fileRef.current.click()} disabled={uploading} style={{ fontSize:11, fontWeight:600, background:'var(--red-light)', color:'var(--red)', border:'none', borderRadius:8, padding:'4px 10px', cursor:'pointer' }}>
           {uploading ? 'Subiendo...' : '+ Añadir foto'}
@@ -39,17 +41,18 @@ export default function GaleriaBar({ barId, fotos, userId, uploadImage, onRefres
         <input ref={fileRef} type="file" accept="image/*" style={{ display:'none' }} onChange={handleUpload} />
       </div>
 
-      {(!fotos || fotos.length === 0) && (
+      {todas.length === 0 && (
         <div style={{ padding:'16px 0', textAlign:'center', color:'var(--gray-400)', fontSize:12 }}>
           Sé el primero en subir una foto de este bar
         </div>
       )}
 
       <div style={{ display:'flex', gap:6, overflowX:'auto', paddingBottom:4 }}>
-        {fotos?.map(foto => (
+        {todas.map(foto => (
           <div key={foto.id} style={{ position:'relative', flexShrink:0, cursor:'pointer' }} onClick={() => setViewing(foto)}>
             <img src={foto.image_url} alt="" style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block' }} />
-            {foto.user_id === userId && (
+            {foto.esPortada && <span style={{ position:'absolute', left:4, bottom:4, fontSize:9, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
+            {!foto.esPortada && foto.user_id === userId && (
               <button onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:10, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
             )}
           </div>
