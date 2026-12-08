@@ -679,7 +679,7 @@ export default function App() {
 
         <div className="bottom-nav">
           {[
-            {id:"ranking",label:"Ranking",d:"M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18m-9 13.5V19m6 1.5V19M3 9h18M6 9v5a6 6 0 0012 0V9m-9 10.5h6"},
+            {id:"ranking",label:"Ranking",d:"M3 21v-6h6v6M9 21V6h6v15M15 21v-4h6v4M2 21h20M11 10.5l1.5-1.5v6"},
             {id:"mapa",label:"Mapa",d:"M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13V7m0 13l6-3m-6-10l6-3m0 16l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9"},
           ].map(n=>(
             <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} onClick={()=>setTab(n.id)}>
