@@ -14,6 +14,7 @@ const DebateModal = lazy(() => import("./components/DebateModal"));
 const MapaReal = lazy(() => import("./components/MapaReal"));
 const BarDetalleModal = lazy(() => import("./components/BarDetalleModal"));
 const EditPerfilModal = lazy(() => import("./components/EditPerfilModal"));
+const PerfilAmigo = lazy(() => import("./components/PerfilAmigo"));
 const NotifPanel = lazy(() => import("./components/NotifPanel"));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
 const NuevoPostModal = lazy(() => import("./components/NuevoPostModal"));
@@ -213,11 +214,12 @@ function timeAgo(d) {
   return `hace ${Math.floor(s/86400)} días`;
 }
 
-function Avatar({profile,size=30,bgIdx=0}) {
+function Avatar({profile,size=30,bgIdx=0,onClick}) {
   const bg = COLORS[bgIdx%COLORS.length];
-  const s = {width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--font-display)",fontSize:size*0.33,fontWeight:800,color:"white",flexShrink:0,overflow:"hidden"};
-  if(profile?.avatar_url) return <div style={s}><img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
-  return <div style={s}>{initials(profile?.display_name)}</div>;
+  const s = {width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--font-display)",fontSize:size*0.33,fontWeight:800,color:"white",flexShrink:0,overflow:"hidden",cursor:onClick?"pointer":undefined};
+  const extra = onClick ? {onClick, role:"button", tabIndex:0, "aria-label":`Ver perfil de ${profile?.display_name||"alguien"}`, onKeyDown:e=>{if(e.key==="Enter")onClick()}} : {};
+  if(profile?.avatar_url) return <div style={s} {...extra}><img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
+  return <div style={s} {...extra}>{initials(profile?.display_name)}</div>;
 }
 
 function SkelBares({n=4}) {
@@ -272,6 +274,8 @@ export default function App() {
   const [localCheckins,setLocalCheckins] = useState({});
   const [selectedBar,setSelectedBar] = useState(null);
   const [showEditPerfil,setShowEditPerfil] = useState(false);
+  const [perfilVer,setPerfilVer] = useState(null);
+  const abrirPerfil = uid => { if(!uid) return; if(uid===userId){ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); } else setPerfilVer(uid); };
   const [showNotifs,setShowNotifs] = useState(false);
   const [showNewPost,setShowNewPost] = useState(false);
   const [feedTab,setFeedTab] = useState("todo"); // todo | resenas | posts | quedadas | stats
@@ -476,9 +480,9 @@ export default function App() {
                 {posts.map((post,pi)=>(
                   <div key={post.id} className="feed-card" style={{marginTop:pi===0?8:0}}>
                     <div className="feed-header">
-                      <Avatar profile={post.profiles} size={30} bgIdx={pi+10}/>
+                      <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
-                        <div className="feed-user-name">{post.profiles?.display_name||"Alguien"}</div>
+                        <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
                         <div className="feed-bar-ref">💬 Post libre</div>
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
@@ -493,9 +497,9 @@ export default function App() {
                     <div className="comments-wrap">
                       {(post.post_comentarios||[]).map((c,ci)=>(
                         <div key={c.id} className="comment-row">
-                          <Avatar profile={c.profiles} size={24} bgIdx={ci+5}/>
+                          <Avatar profile={c.profiles} size={24} bgIdx={ci+5} onClick={()=>abrirPerfil(c.user_id)}/>
                           <div className="c-body">
-                            <div className="c-user">{c.profiles?.display_name||"Alguien"}</div>
+                            <div className="c-user" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(c.user_id)}>{c.profiles?.display_name||"Alguien"}</div>
                             <div className="c-text">{c.text}</div>
                           </div>
                           {c.user_id===userId&&<button onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}>✕</button>}
@@ -545,9 +549,9 @@ export default function App() {
                   <div key={post.id} className={`feed-card${post.isHot?" hot":""}`}>
                     {post.isHot&&<div className="hot-banner">🔥 Opinión caliente en {post.bares?.name}</div>}
                     <div className="feed-header">
-                      <Avatar profile={post.profiles} size={30} bgIdx={pi}/>
+                      <Avatar profile={post.profiles} size={30} bgIdx={pi} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
-                        <div className="feed-user-name">{post.profiles?.display_name||"Alguien"}</div>
+                        <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
                         <div className="feed-bar-ref">📍 {post.bares?.name}</div>
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
@@ -567,9 +571,9 @@ export default function App() {
                         });
                         return (
                           <div key={c.id} className="comment-row">
-                            <Avatar profile={c.profiles} size={24} bgIdx={ci+2}/>
+                            <Avatar profile={c.profiles} size={24} bgIdx={ci+2} onClick={()=>abrirPerfil(c.user_id)}/>
                             <div className="c-body">
-                              <div className="c-user">{c.profiles?.display_name||"Alguien"}</div>
+                              <div className="c-user" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(c.user_id)}>{c.profiles?.display_name||"Alguien"}</div>
                               <div className="c-text">{c.text}</div>
                               {Object.keys(rc).length>0&&(
                                 <div className="c-reactions">
@@ -704,7 +708,8 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar)=>{setShowNotifs(false);setSelectedBar(bar)}}/>}
         {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}

@@ -14,7 +14,7 @@ export function useFeed(userId) {
         profiles!resenas_user_id_fkey(display_name, avatar_url),
         likes(user_id),
         comentarios(
-          id, text, created_at,
+          id, text, created_at, user_id,
           profiles!comentarios_user_id_fkey(display_name, avatar_url),
           reacciones(emoji, user_id)
         )

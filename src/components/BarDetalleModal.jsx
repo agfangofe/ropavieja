@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
 
-export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage }) {
+export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile }) {
   const [tab, setTab] = useState('info')
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'' })
@@ -194,10 +194,10 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
             {bar.resenas?.map(r=>(
               <div key={r.id} style={{ padding:'10px 0', borderBottom:'1px solid var(--border)' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5 }}>
-                  <div style={{ width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:9,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
+                  <div role="button" tabIndex={0} aria-label={`Ver perfil de ${r.profiles?.display_name||'alguien'}`} onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:9,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
                     {r.profiles?.avatar_url?<img src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
                   </div>
-                  <span style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
+                  <span onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
                   {r.score!=null && <span style={{ marginLeft:'auto' }}><Estrellas valor={r.score} size={14}/></span>}
                 </div>
                 {r.tapa_score!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--gray-400)',marginBottom:4 }}>Tapa <Estrellas valor={r.tapa_score} size={12}/></div>}

@@ -9,7 +9,7 @@ export function usePosts(userId) {
   const fetch = useCallback(async () => {
     const { data } = await supabase
       .from('posts')
-      .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(user_id), post_comentarios(id, text, created_at, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
+      .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(user_id), post_comentarios(id, text, created_at, user_id, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
       .order('created_at', { ascending: false })
       .limit(30)
     if (data) {
