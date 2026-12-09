@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { computeBadges } from '../lib/badges'
 import Estrellas from './Estrellas'
+import FotoAmpliada from './FotoAmpliada'
+import PerfilExtras from './PerfilExtras'
 
 // Ficha de otra persona del grupo: sus datos, logros, estadísticas, opiniones y bares añadidos.
 export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBar }) {
   const [perfil, setPerfil] = useState(null)
   const [resenas, setResenas] = useState(null)
+  const [ampliada, setAmpliada] = useState(false)
 
   useEffect(() => {
     let vivo = true
     ;(async () => {
       const [{ data: p }, { data: r }] = await Promise.all([
-        supabase.from('profiles').select('id, display_name, avatar_url, bio, ciudad, created_at').eq('id', personaId).maybeSingle(),
+        supabase.from('profiles').select('id, display_name, avatar_url, bio, ciudad, created_at, bebida, color, bar_favorito').eq('id', personaId).maybeSingle(),
         supabase.from('resenas').select('id, bar_id, score, tapa_score, review_text, created_at, user_id, bares(name)').eq('user_id', personaId).order('created_at', { ascending: false }),
       ])
       if (!vivo) return
@@ -33,14 +36,15 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" style={{ maxHeight: '90vh', padding: 0, overflow: 'auto' }} role="dialog" aria-label={`Perfil de ${nombre}`}>
-        <div className="profile-hero" style={{ borderRadius: '24px 24px 0 0', position: 'relative' }}>
+        <div className="profile-hero" style={{ borderRadius: '24px 24px 0 0', position: 'relative', background: perfil?.color || undefined }}>
           <button onClick={onClose} aria-label="Cerrar" style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 18, cursor: 'pointer' }}>✕</button>
-          <div className="profile-big-avatar">
-            {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : iniciales}
+          <div className="profile-big-avatar" style={{ width: 76, height: 76, cursor: perfil?.avatar_url ? 'zoom-in' : undefined }} onClick={() => perfil?.avatar_url && setAmpliada(true)}>
+            {perfil?.avatar_url ? <img src={perfil.avatar_url} alt={`Foto de ${nombre}`} /> : iniciales}
           </div>
           <div className="profile-name-big">{perfil ? nombre : '…'}</div>
           {perfil && <div className="profile-city">{perfil.ciudad || 'Madrid'}{perfil.created_at ? ` · desde ${new Date(perfil.created_at).getFullYear()}` : ''}</div>}
-          {perfil?.bio && <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 6, padding: '0 16px' }}>{perfil.bio}</div>}
+          {perfil?.bio && <div style={{ fontSize: 13, color: 'rgba(253,252,250,0.75)', marginTop: 8, padding: '0 16px', lineHeight: 1.45 }}>{perfil.bio}</div>}
+          <PerfilExtras perfil={perfil} bares={bares} onOpenBar={onOpenBar} />
           {logros.length > 0 && (
             <div className="badge-strip">
               {logros.map(b => <span key={b.id} className="badge" style={{ background: 'var(--gray-600)', color: 'var(--paper)' }}>{b.emoji} {b.label}</span>)}
@@ -86,6 +90,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
           </div>
         )}
       </div>
+      {ampliada && <FotoAmpliada src={perfil.avatar_url} alt={`Foto de ${nombre}`} onClose={() => setAmpliada(false)} />}
     </div>
   )
 }

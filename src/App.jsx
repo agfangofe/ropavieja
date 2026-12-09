@@ -22,6 +22,8 @@ const QuedadasPanel = lazy(() => import("./components/QuedadasPanel"));
 const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
 import AvisosBanner from "./components/AvisosBanner";
 import InstalarApp from "./components/InstalarApp";
+import FotoAmpliada from "./components/FotoAmpliada";
+import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar } from "./lib/ui";
 
 
@@ -146,7 +148,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .action-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .debate-open-btn{margin-left:auto;font-size:10px;font-weight:600;background:var(--red-light);color:var(--red-dark);border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:var(--font-display)}
 .profile-hero{background:var(--ink);padding:20px 16px 16px;text-align:center}
-.profile-big-avatar{width:60px;height:60px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
+.profile-big-avatar{width:76px;height:76px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
 .profile-big-avatar img{width:100%;height:100%;object-fit:cover}
 .profile-name-big{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--paper)}
 .profile-city{font-size:12px;color:var(--gray-400);margin-top:3px}
@@ -275,6 +277,7 @@ export default function App() {
   const [selectedBar,setSelectedBar] = useState(null);
   const [showEditPerfil,setShowEditPerfil] = useState(false);
   const [perfilVer,setPerfilVer] = useState(null);
+  const [fotoGrande,setFotoGrande] = useState(null);
   const abrirPerfil = uid => { if(!uid) return; if(uid===userId){ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); } else setPerfilVer(uid); };
   const [showNotifs,setShowNotifs] = useState(false);
   const [showNewPost,setShowNewPost] = useState(false);
@@ -622,13 +625,14 @@ export default function App() {
 
         {tab==="perfil" && (
           <div className="section">
-            <div className="profile-hero">
-              <div className="profile-big-avatar">
-                {profile?.avatar_url?<img src={profile.avatar_url} alt=""/>:initials(profile?.display_name)}
+            <div className="profile-hero" style={profile?.color?{background:profile.color}:undefined}>
+              <div className="profile-big-avatar" style={profile?.avatar_url?{cursor:"zoom-in"}:undefined} onClick={()=>profile?.avatar_url&&setFotoGrande(profile.avatar_url)}>
+                {profile?.avatar_url?<img src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
               </div>
               <div className="profile-name-big">{profile?.display_name||session.user.email}</div>
               <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>
-              {profile?.bio && <div style={{fontSize:12,color:'var(--gray-400)',marginTop:6,padding:'0 16px'}}>{profile.bio}</div>}
+              {profile?.bio && <div style={{fontSize:13,color:'rgba(253,252,250,0.75)',marginTop:8,padding:'0 16px',lineHeight:1.45}}>{profile.bio}</div>}
+              <PerfilExtras perfil={profile} bares={bares} onOpenBar={setSelectedBar}/>
               <button onClick={()=>setShowEditPerfil(true)} style={{marginTop:10,background:'none',border:'1px solid rgba(255,255,255,0.2)',color:'var(--gray-400)',borderRadius:20,padding:'4px 14px',fontSize:11,cursor:'pointer',fontFamily:'var(--font-body)'}}>
                 ✏️ Editar perfil
               </button>
@@ -710,10 +714,11 @@ export default function App() {
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
         {selectedBar&&<BarDetalleModal bar={selectedBar} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
-        {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
+        {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar)=>{setShowNotifs(false);setSelectedBar(bar)}}/>}
         {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
+        {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
         <UIHost/>
       </div>
     </>
