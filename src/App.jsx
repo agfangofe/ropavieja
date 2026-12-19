@@ -323,6 +323,7 @@ export default function App() {
   };
 
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
+  const abrirPost = postId => { setTab("feed"); setFeedTab("posts"); setTimeout(()=>document.getElementById(`post-${postId}`)?.scrollIntoView({behavior:"smooth",block:"start"}),300); };
   const abrirFotosBar = barId => { const bar=bares.find(b=>b.id===barId); if(bar) abrirBar(bar,"galeria"); };
 
   const myPosts = feed.filter(f=>f.user_id===userId);
@@ -500,7 +501,7 @@ export default function App() {
             {(feedTab==="todo"||feedTab==="posts") && (
               <div className="feed-wrap">
                 {posts.map((post,pi)=>(
-                  <div key={post.id} className="feed-card" style={{marginTop:pi===0?8:0}}>
+                  <div key={post.id} id={`post-${post.id}`} className="feed-card" style={{marginTop:pi===0?8:0}}>
                     <div className="feed-header">
                       <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
@@ -737,7 +738,7 @@ export default function App() {
         {selectedBar&&<BarDetalleModal bar={selectedBar} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
-        {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
