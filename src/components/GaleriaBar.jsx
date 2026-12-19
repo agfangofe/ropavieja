@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { TANDA_MS } from '../lib/fotos'
 
 export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage, onRefresh }) {
   // La foto con la que se creó el bar va primero, aunque no esté en la tabla de fotos
@@ -9,8 +10,20 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
   const [viewing, setViewing] = useState(null)
   const fileRef = useRef()
 
+  // Aviso en la campanita (sin push al móvil), solo con la primera foto de cada tanda
+  async function avisar() {
+    try {
+      const desde = new Date(Date.now() - TANDA_MS).toISOString()
+      const { count, error } = await supabase.from('bar_fotos').select('id', { count:'exact', head:true }).eq('bar_id', barId).eq('user_id', userId).gte('created_at', desde)
+      if (error || count > 1) return
+      const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
+      if (otros?.length) await chk(supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
+    } catch(err) { console.error('notif error', err) }
+  }
+
   async function handleUpload(e) {
     const file = e.target.files[0]
+    e.target.value = '' // permite volver a elegir la misma foto
     if (!file) return
     setUploading(true)
     try {
@@ -18,6 +31,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
       await chk(supabase.from('bar_fotos').insert({ bar_id: barId, user_id: userId, image_url: url }))
       toast('Foto añadida ✓')
       onRefresh()
+      avisar()
     } catch(err) { console.error(err); toast('No se pudo subir la foto', 'error') }
     finally { setUploading(false) }
   }

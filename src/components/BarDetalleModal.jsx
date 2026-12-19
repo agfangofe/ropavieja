@@ -6,8 +6,8 @@ import Estrellas from './Estrellas'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 
-export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile }) {
-  const [tab, setTab] = useState('info')
+export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile, tabInicial = 'info' }) {
+  const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)

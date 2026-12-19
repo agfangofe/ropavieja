@@ -6,6 +6,7 @@ import { useNotificaciones } from "./hooks/useNotificaciones";
 import { useHistorias } from "./hooks/useHistorias";
 import { usePosts } from "./hooks/usePosts";
 import { useQuedadas } from "./hooks/useQuedadas";
+import { useFotosBares } from "./hooks/useFotosBares";
 import { computeBadges } from "./lib/badges";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
@@ -23,6 +24,7 @@ const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
 import AvisosBanner from "./components/AvisosBanner";
 import InstalarApp from "./components/InstalarApp";
 import FotoAmpliada from "./components/FotoAmpliada";
+import FotosFeedCard from "./components/FotosFeedCard";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar } from "./lib/ui";
 
@@ -265,6 +267,7 @@ export default function App() {
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId);
   const {posts,createPost,deletePost,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
   const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId);
+  const {tandas} = useFotosBares(userId);
 
   const [tab,setTab] = useState("ranking");
   const [rankMode,setRankMode] = useState("global");
@@ -320,6 +323,10 @@ export default function App() {
     await postComment(resenaId,t);
     setCommentInputs(p=>({...p,[resenaId]:""}));
   };
+
+  // Posts libres y fotos de bares, juntos y de más nuevo a más antiguo
+  const postsYFotos = [...posts,...tandas].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
 
   const myPosts = feed.filter(f=>f.user_id===userId);
   const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1) : "—";
@@ -495,7 +502,12 @@ export default function App() {
             {/* Free posts */}
             {(feedTab==="todo"||feedTab==="posts") && (
               <div className="feed-wrap">
-                {posts.map((post,pi)=>(
+                {postsYFotos.map((post,pi)=>post.esFotos?(
+                  <FotosFeedCard key={`fotos-${post.id}`} tanda={post} hace={timeAgo(post.created_at)}
+                    avatar={<Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>}
+                    onOpenProfile={()=>abrirPerfil(post.user_id)}
+                    onOpenBar={()=>{ const bar=bares.find(b=>b.id===post.bar_id); if(bar) abrirBar(bar,"galeria"); }}/>
+                ):(
                   <div key={post.id} className="feed-card" style={{marginTop:pi===0?8:0}}>
                     <div className="feed-header">
                       <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
@@ -727,10 +739,10 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
-        {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar)=>{setShowNotifs(false);setSelectedBar(bar)}}/>}
+        {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}

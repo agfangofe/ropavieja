@@ -1,9 +1,10 @@
-const ICONS = { new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅' }
+const ICONS = { new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸' }
 const TEXTS = {
   new_bar: (n) => `${n.from_user?.display_name} añadió ${n.bares?.name}`,
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
   mention: (n) => `${n.from_user?.display_name} te mencionó en ${n.bares?.name}`,
   like: (n) => `${n.from_user?.display_name} le dio like a tu reseña`,
+  new_photo: (n) => `${n.from_user?.display_name} añadió fotos a ${n.bares?.name}`,
   quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}`,
 }
 
@@ -21,7 +22,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, ba
       const bar = bares.find(b => b.id === n.bar_id)
       if (bar) {
         onMarkRead()
-        onBarClick(bar)
+        onBarClick(bar, n.type === 'new_photo' ? 'galeria' : 'info')
         return
       }
     }
