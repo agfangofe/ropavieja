@@ -1,4 +1,4 @@
-const ICONS = { new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️' }
+const ICONS = { new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
 const TEXTS = {
   new_bar: (n) => `${n.from_user?.display_name} añadió ${n.bares?.name}`,
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
@@ -6,6 +6,8 @@ const TEXTS = {
   like: (n) => `${n.from_user?.display_name} le dio like a tu reseña`,
   new_photo: (n) => `${n.from_user?.display_name} añadió fotos a ${n.bares?.name}`,
   post_comment: (n) => `${n.from_user?.display_name} comentó tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_tag: (n) => `${n.from_user?.display_name} te etiquetó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_reply: (n) => `${n.from_user?.display_name} también comentó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_like: (n) => `A ${n.from_user?.display_name} le gusta tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}`,
 }

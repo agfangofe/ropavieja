@@ -1,10 +1,12 @@
 import { useState, useRef } from 'react'
 import { toast } from '../lib/ui'
+import SelectorAmigos from './SelectorAmigos'
 
-export default function NuevoPostModal({ onPost, onClose, uploadImage }) {
+export default function NuevoPostModal({ onPost, onClose, uploadImage, userId }) {
   const [text, setText] = useState('')
   const [imageFile, setImageFile] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [amigos, setAmigos] = useState([])
   const [saving, setSaving] = useState(false)
   const fileRef = useRef()
 
@@ -14,7 +16,7 @@ export default function NuevoPostModal({ onPost, onClose, uploadImage }) {
     try {
       let image_url = null
       if (imageFile && uploadImage) image_url = await uploadImage(imageFile)
-      await onPost({ text: text.trim(), image_url })
+      await onPost({ text: text.trim(), image_url, amigos })
       toast('Publicado ✓')
       onClose()
     } catch(e) { console.error(e); toast('No se pudo publicar', 'error') }
@@ -55,6 +57,8 @@ export default function NuevoPostModal({ onPost, onClose, uploadImage }) {
             </button>
           )
         }
+
+        <SelectorAmigos userId={userId} elegidos={amigos} onChange={setAmigos} disabled={saving} />
 
         <button className="primary-btn" onClick={submit} disabled={saving || (!text.trim() && !imageFile)}>
           {saving ? 'Publicando...' : 'Publicar'}

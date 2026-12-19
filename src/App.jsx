@@ -23,6 +23,7 @@ const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
 import AvisosBanner from "./components/AvisosBanner";
 import InstalarApp from "./components/InstalarApp";
 import FotoAmpliada from "./components/FotoAmpliada";
+import ConQuien from "./components/ConQuien";
 import FotosPost from "./components/FotosPost";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar } from "./lib/ui";
@@ -264,7 +265,7 @@ export default function App() {
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId);
   const {notifs,unread,markAllRead} = useNotificaciones(userId);
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId);
-  const {posts,createPost,deletePost,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
+  const {posts,createPost,deletePost,quitarEtiqueta,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
   const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId);
 
   const [tab,setTab] = useState("ranking");
@@ -515,6 +516,7 @@ export default function App() {
                         <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
                       )}
                     </div>
+                    <ConQuien etiquetas={post.post_etiquetas} userId={userId} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
                     {post.bar_fotos?.length>0&&<FotosPost fotos={post.bar_fotos} bar={post.bares?.name} onOpenBar={()=>abrirFotosBar(post.bar_id)}/>}
                     {post.text&&<div className="feed-body"><div className="feed-text">{post.text}</div></div>}
@@ -739,7 +741,7 @@ export default function App() {
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
-        {showNewPost&&<NuevoPostModal onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
+        {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
         <UIHost/>

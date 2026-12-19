@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { etiquetar } from '../lib/etiquetas'
+import SelectorAmigos from './SelectorAmigos'
 
 const MAX_FOTOS = 10
 
@@ -10,6 +12,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
   const [uploading, setUploading] = useState(false)
   const [nuevas, setNuevas] = useState([])
   const [texto, setTexto] = useState('')
+  const [amigos, setAmigos] = useState([])
   const [viewing, setViewing] = useState(null)
   const fileRef = useRef()
 
@@ -21,7 +24,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
 
   function descartar() {
     nuevas.forEach(n => URL.revokeObjectURL(n.preview))
-    setNuevas([]); setTexto('')
+    setNuevas([]); setTexto(''); setAmigos([])
   }
 
   // Las fotos se publican como un post normal del feed, ligado a este bar
@@ -35,6 +38,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
       if (error) throw error
       postId = post.id
       await chk(supabase.from('bar_fotos').insert(urls.map(image_url => ({ bar_id: barId, user_id: userId, image_url, post_id: postId }))))
+      await etiquetar(postId, amigos)
       toast('Publicado ✓')
       descartar()
       onRefresh()
@@ -43,10 +47,11 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
       if (postId) await supabase.from('posts').delete().eq('id', postId)
       return
     } finally { setUploading(false) }
-    // Aviso en la campanita, sin push al móvil
+    // Aviso en la campanita, sin push al móvil (los etiquetados ya reciben el suyo)
     try {
       const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
-      if (otros?.length) await chk(supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
+      const avisar = (otros || []).filter(p => !amigos.includes(p.id))
+      if (avisar.length) await chk(supabase.from('notificaciones').insert(avisar.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
     } catch(err) { console.error('notif error', err) }
   }
 
@@ -86,6 +91,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
             ))}
           </div>
           <textarea className="form-input" rows={2} placeholder="Escribe algo (opcional)..." value={texto} onChange={e => setTexto(e.target.value)} style={{ resize:'none', marginBottom:8 }} />
+          <SelectorAmigos userId={userId} elegidos={amigos} onChange={setAmigos} disabled={uploading} />
           <button className="primary-btn" onClick={publicar} disabled={uploading}>{uploading ? 'Publicando...' : 'Publicar en el bar y en el feed'}</button>
           {!uploading && <button className="cancel-lnk" onClick={descartar}>Cancelar</button>}
         </div>
