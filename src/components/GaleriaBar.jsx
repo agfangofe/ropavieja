@@ -1,45 +1,65 @@
 import { useState, useRef } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
-import { TANDA_MS } from '../lib/fotos'
+
+const MAX_FOTOS = 10
 
 export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage, onRefresh }) {
   // La foto con la que se creó el bar va primero, aunque no esté en la tabla de fotos
   const todas = [...(portada ? [{ id: 'portada', image_url: portada, esPortada: true }] : []), ...(fotos || [])]
   const [uploading, setUploading] = useState(false)
+  const [nuevas, setNuevas] = useState([])
+  const [texto, setTexto] = useState('')
   const [viewing, setViewing] = useState(null)
   const fileRef = useRef()
 
-  // Aviso en la campanita (sin push al móvil), solo con la primera foto de cada tanda
-  async function avisar() {
+  function elegir(e) {
+    const files = [...e.target.files].slice(0, MAX_FOTOS - nuevas.length)
+    e.target.value = '' // permite volver a elegir la misma foto
+    if (files.length) setNuevas(p => [...p, ...files.map(file => ({ file, preview: URL.createObjectURL(file) }))])
+  }
+
+  function descartar() {
+    nuevas.forEach(n => URL.revokeObjectURL(n.preview))
+    setNuevas([]); setTexto('')
+  }
+
+  // Las fotos se publican como un post normal del feed, ligado a este bar
+  async function publicar() {
+    setUploading(true)
+    let postId = null
     try {
-      const desde = new Date(Date.now() - TANDA_MS).toISOString()
-      const { count, error } = await supabase.from('bar_fotos').select('id', { count:'exact', head:true }).eq('bar_id', barId).eq('user_id', userId).gte('created_at', desde)
-      if (error || count > 1) return
+      const urls = []
+      for (const n of nuevas) urls.push(await uploadImage(n.file))
+      const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, bar_id: barId, text: texto.trim() || null }).select('id').single()
+      if (error) throw error
+      postId = post.id
+      await chk(supabase.from('bar_fotos').insert(urls.map(image_url => ({ bar_id: barId, user_id: userId, image_url, post_id: postId }))))
+      toast('Publicado ✓')
+      descartar()
+      onRefresh()
+    } catch(err) {
+      console.error(err); toast('No se pudo publicar', 'error')
+      if (postId) await supabase.from('posts').delete().eq('id', postId)
+      return
+    } finally { setUploading(false) }
+    // Aviso en la campanita, sin push al móvil
+    try {
       const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
       if (otros?.length) await chk(supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
     } catch(err) { console.error('notif error', err) }
   }
 
-  async function handleUpload(e) {
-    const file = e.target.files[0]
-    e.target.value = '' // permite volver a elegir la misma foto
-    if (!file) return
-    setUploading(true)
-    try {
-      const url = await uploadImage(file)
-      await chk(supabase.from('bar_fotos').insert({ bar_id: barId, user_id: userId, image_url: url }))
-      toast('Foto añadida ✓')
-      onRefresh()
-      avisar()
-    } catch(err) { console.error(err); toast('No se pudo subir la foto', 'error') }
-    finally { setUploading(false) }
-  }
-
   async function deletePhoto(foto) {
     if (foto.user_id !== userId) return
-    if (!(await confirmar('¿Eliminar esta foto?'))) return
-    await supabase.from('bar_fotos').delete().eq('id', foto.id)
+    if (!(await confirmar('¿Eliminar esta foto?', { detalle: 'También desaparecerá del feed.' }))) return
+    try {
+      await chk(supabase.from('bar_fotos').delete().eq('id', foto.id))
+      // Si el post se queda sin fotos y sin texto, se borra también
+      if (foto.post_id && !fotos.some(f => f.post_id === foto.post_id && f.id !== foto.id)) {
+        await supabase.from('posts').delete().eq('id', foto.post_id).is('text', null)
+      }
+    } catch(err) { console.error(err); toast('No se pudo eliminar', 'error') }
     onRefresh()
   }
 
@@ -49,11 +69,27 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
         <span style={{ fontFamily:'var(--font-display)', fontSize:12, fontWeight:700, color:'var(--gray-400)', textTransform:'uppercase', letterSpacing:1 }}>
           Galería · {todas.length} {todas.length === 1 ? 'foto' : 'fotos'}
         </span>
-        <button onClick={() => fileRef.current.click()} disabled={uploading} style={{ fontSize:11, fontWeight:600, background:'var(--red-light)', color:'var(--red)', border:'none', borderRadius:8, padding:'4px 10px', cursor:'pointer' }}>
-          {uploading ? 'Subiendo...' : '+ Añadir foto'}
+        <button onClick={() => fileRef.current.click()} disabled={uploading || nuevas.length >= MAX_FOTOS} style={{ fontSize:11, fontWeight:600, background:'var(--red-light)', color:'var(--red)', border:'none', borderRadius:8, padding:'4px 10px', cursor:'pointer' }}>
+          + Añadir fotos
         </button>
-        <input ref={fileRef} type="file" accept="image/*" style={{ display:'none' }} onChange={handleUpload} />
+        <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:'none' }} onChange={elegir} />
       </div>
+
+      {nuevas.length > 0 && (
+        <div style={{ border:'1px solid var(--border)', borderRadius:12, padding:10, marginBottom:12 }}>
+          <div style={{ display:'flex', gap:6, overflowX:'auto', marginBottom:8 }}>
+            {nuevas.map((n, i) => (
+              <div key={n.preview} style={{ position:'relative', flexShrink:0 }}>
+                <img src={n.preview} alt="" style={{ width:72, height:72, objectFit:'cover', borderRadius:8, display:'block' }} />
+                <button type="button" aria-label="Quitar foto" disabled={uploading} onClick={() => setNuevas(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:3, right:3, width:22, height:22, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:10, cursor:'pointer' }}>✕</button>
+              </div>
+            ))}
+          </div>
+          <textarea className="form-input" rows={2} placeholder="Escribe algo (opcional)..." value={texto} onChange={e => setTexto(e.target.value)} style={{ resize:'none', marginBottom:8 }} />
+          <button className="primary-btn" onClick={publicar} disabled={uploading}>{uploading ? 'Publicando...' : 'Publicar en el bar y en el feed'}</button>
+          {!uploading && <button className="cancel-lnk" onClick={descartar}>Cancelar</button>}
+        </div>
+      )}
 
       {todas.length === 0 && (
         <div style={{ padding:'16px 0', textAlign:'center', color:'var(--gray-400)', fontSize:12 }}>

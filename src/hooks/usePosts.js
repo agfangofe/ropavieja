@@ -9,7 +9,7 @@ export function usePosts(userId) {
   const fetch = useCallback(async () => {
     const { data } = await supabase
       .from('posts')
-      .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(user_id), post_comentarios(id, text, created_at, user_id, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
+      .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), bares!posts_bar_id_fkey(name), bar_fotos!bar_fotos_post_id_fkey(id, image_url, created_at), post_likes(user_id), post_comentarios(id, text, created_at, user_id, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
       .order('created_at', { ascending: false })
       .limit(30)
     if (data) {
@@ -25,6 +25,7 @@ export function usePosts(userId) {
     const ch = supabase.channel('posts-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, programar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bar_fotos' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
