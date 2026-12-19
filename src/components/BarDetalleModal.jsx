@@ -9,7 +9,7 @@ import { preciosDe } from '../lib/precio'
 export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile }) {
   const [tab, setTab] = useState('info')
   const [editing, setEditing] = useState(false)
-  const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_vermut: bar.precio_vermut||'' })
+  const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)
   const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
   const [stars, setStars] = useState(myResena?.score ? Math.round(myResena.score) : 0)
@@ -31,7 +31,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   async function saveBarEdit() {
     setSaving(true)
     try {
-      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_vermut: editForm.precio_vermut||null }).eq('id', bar.id))
+      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null }).eq('id', bar.id))
       toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)
     } catch(e) { console.error(e); toast('No se pudo guardar el bar', 'error') }

@@ -40,6 +40,7 @@ create table if not exists bares (
   barrio text,
   precio_cana text,
   precio_doble text,
+  precio_tercio text,
   precio_vermut text,
   image_url text,
   lat double precision,

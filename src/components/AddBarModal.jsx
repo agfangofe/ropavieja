@@ -4,7 +4,7 @@ import { MiniMapa } from './MapaReal'
 import CamposPrecio from './CamposPrecio'
 
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
-  const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_vermut: '', review: '', nota: '' })
+  const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_tercio: '', precio_vermut: '', review: '', nota: '' })
   const [stars, setStars] = useState(3)
   const [notaStars, setNotaStars] = useState(0)
   const [imageFile, setImageFile] = useState(null)

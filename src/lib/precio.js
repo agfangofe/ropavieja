@@ -6,13 +6,14 @@ export function parsePrecio(valor) {
   return m ? parseFloat(m[0]) : null
 }
 
-// Cuántas cañas "vale" un doble. Solo se usa para comparar bares donde
+// Cuántas cañas "vale" un doble o un tercio. Solo se usa para comparar bares donde
 // falta el precio de la caña; si está, siempre manda el real.
-export const CANAS_POR_DOBLE = 1.6
+export const CANAS_POR = { precio_doble: 1.6, precio_tercio: 1.6 }
 
 export const BEBIDAS_PRECIO = [
   { campo: 'precio_cana', emoji: '🍺', nombre: 'Caña', ejemplo: '1,80' },
   { campo: 'precio_doble', emoji: '🍻', nombre: 'Doble', ejemplo: '3,00' },
+  { campo: 'precio_tercio', emoji: '🍾', nombre: 'Tercio', ejemplo: '3,00' },
   { campo: 'precio_vermut', emoji: '🍸', nombre: 'Vermut', ejemplo: '3,50' },
 ]
 
@@ -29,7 +30,7 @@ export function preciosDe(bar) {
     .filter(b => b.texto)
 }
 
-// Precio con el que compite un bar: { valor, estimado } o null.
+// Precio con el que compite un bar: { valor, estimado, desde } o null.
 // tipo: 'cerveza' (en precio de caña) | 'vermut'
 export function precioComparable(bar, tipo = 'cerveza') {
   if (tipo === 'vermut') {
@@ -38,8 +39,11 @@ export function precioComparable(bar, tipo = 'cerveza') {
   }
   const cana = parsePrecio(bar.precio_cana)
   if (cana != null) return { valor: cana, estimado: false }
-  const doble = parsePrecio(bar.precio_doble)
-  return doble == null ? null : { valor: doble / CANAS_POR_DOBLE, estimado: true }
+  for (const campo of Object.keys(CANAS_POR)) {
+    const p = parsePrecio(bar[campo])
+    if (p != null) return { valor: p / CANAS_POR[campo], estimado: true, desde: campo }
+  }
+  return null
 }
 
 // Para ordenar de más barato a más caro; sin precio, al final.

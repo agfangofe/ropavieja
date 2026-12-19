@@ -1,5 +1,5 @@
 import { computeStats } from '../lib/badges'
-import { formatPrecio } from '../lib/precio'
+import { BEBIDAS_PRECIO, formatPrecio } from '../lib/precio'
 
 function initials(name) {
   return name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
@@ -52,7 +52,7 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
           <div style={{ fontSize:10, color:'var(--green)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>💸 {b.tipo === 'vermut' ? 'Vermut más barato' : 'Cerveza más barata'}</div>
           <div style={{ fontFamily:'var(--font-display)', fontSize:15, fontWeight:800, color:'var(--ink)' }}>{b.bar.name}</div>
           <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>
-            {b.tipo === 'vermut' ? '🍸 Vermut' : '🍺 Caña'} {b.estimado ? '≈ ' : ''}{formatPrecio(b.valor)}{b.estimado ? ` (doble a ${formatPrecio(b.bar.precio_doble)})` : ''}
+            {b.tipo === 'vermut' ? '🍸 Vermut' : '🍺 Caña'} {b.estimado ? '≈ ' : ''}{formatPrecio(b.valor)}{b.estimado ? ` (${BEBIDAS_PRECIO.find(x => x.campo === b.desde).nombre.toLowerCase()} a ${formatPrecio(b.bar[b.desde])})` : ''}
           </div>
         </div>
       ))}

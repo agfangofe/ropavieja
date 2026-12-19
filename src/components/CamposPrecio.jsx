@@ -1,11 +1,11 @@
 import { BEBIDAS_PRECIO } from '../lib/precio'
 
-// Los tres precios de un bar (caña, doble y vermut), todos opcionales.
+// Los precios de un bar (caña, doble, tercio y vermut), todos opcionales.
 export default function CamposPrecio({ valores, onChange }) {
   return (
     <div className="form-group">
       <label className="form-label">Precios (rellena solo los que sepas)</label>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3, minmax(0, 1fr))', gap:8 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(2, minmax(0, 1fr))', gap:8 }}>
         {BEBIDAS_PRECIO.map(b => (
           <label key={b.campo} style={{ display:'block', fontSize:12, fontWeight:600, color:'var(--gray-600)' }}>
             {b.emoji} {b.nombre}

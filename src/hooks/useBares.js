@@ -77,6 +77,7 @@ export function useBares(userId) {
       barrio: data.barrio,
       precio_cana: data.precio_cana || null,
       precio_doble: data.precio_doble || null,
+      precio_tercio: data.precio_tercio || null,
       precio_vermut: data.precio_vermut || null,
       image_url: data.image_url || null,
       lat: data.lat || null,
