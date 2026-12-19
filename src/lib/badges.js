@@ -1,4 +1,4 @@
-import { parsePrecio } from './precio'
+import { BEBIDAS_PRECIO, parsePrecio, precioComparable, compararPrecio } from './precio'
 
 // Computes badges based on user activity
 export function computeBadges(userId, bares, feed, posts) {
@@ -27,8 +27,11 @@ export function computeStats(bares, feed, profiles) {
   }))
 
   const topBar = barStats.sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0))[0]
-  const conPrecio = bares.filter(b => parsePrecio(b.precio_cana) != null)
-  const cheapestBar = [...conPrecio].sort((a, b) => parsePrecio(a.precio_cana) - parsePrecio(b.precio_cana))[0]
+  const masBarato = tipo => {
+    const bar = bares.filter(b => precioComparable(b, tipo)).sort(compararPrecio(tipo))[0]
+    return bar ? { tipo, bar, ...precioComparable(bar, tipo) } : null
+  }
+  const baratos = [masBarato('cerveza'), masBarato('vermut')].filter(Boolean)
 
   const userActivity = {}
   feed.forEach(r => {
@@ -42,9 +45,11 @@ export function computeStats(bares, feed, profiles) {
 
   const mostActive = Object.entries(userActivity).sort((a, b) => (b[1].resenas + (b[1].bares||0)) - (a[1].resenas + (a[1].bares||0)))[0]
 
-  const avgCana = conPrecio.length
-    ? (conPrecio.reduce((s, b) => s + parsePrecio(b.precio_cana), 0) / conPrecio.length).toFixed(2)
-    : null
+  // Medias solo con precios reales, sin equivalencias
+  const medias = BEBIDAS_PRECIO.map(b => {
+    const precios = bares.map(bar => parsePrecio(bar[b.campo])).filter(p => p != null)
+    return { ...b, media: precios.length ? precios.reduce((s, p) => s + p, 0) / precios.length : null }
+  }).filter(b => b.media != null)
 
-  return { topBar, cheapestBar, mostActive, avgCana, totalBares: bares.length, totalResenas: feed.length }
+  return { topBar, baratos, mostActive, medias, totalBares: bares.length, totalResenas: feed.length }
 }

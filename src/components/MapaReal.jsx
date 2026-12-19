@@ -1,3 +1,4 @@
+import { preciosDe } from '../lib/precio'
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 
@@ -115,7 +116,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
           <b style="font-size:14px;color:#1A1916;">${bar.name}</b><br/>
           <span style="font-size:11px;color:#9E9A92;">${bar.barrio || ''}</span><br/>
           <div style="display:flex;gap:5px;margin:6px 0;flex-wrap:wrap;">
-            ${bar.precio_cana ? `<span style="font-size:10px;background:#FDF0E4;color:#D4873A;padding:2px 7px;border-radius:10px;font-weight:600;">🍺 ${bar.precio_cana}</span>` : ''}
+            ${preciosDe(bar).map(p => `<span style="font-size:10px;background:#FDF0E4;color:#D4873A;padding:2px 7px;border-radius:10px;font-weight:600;">${p.emoji} ${p.nombre} ${p.texto}</span>`).join('')}
             <span style="font-size:10px;background:#F5E8E6;color:#9C3327;padding:2px 7px;border-radius:10px;font-weight:600;">★ ${bar.avgScore ? bar.avgScore.toFixed(1) : '—'}</span>
           </div>
           <div style="display:flex;gap:6px;margin-top:4px;">

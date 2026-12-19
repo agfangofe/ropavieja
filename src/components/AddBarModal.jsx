@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react'
 import { toast } from '../lib/ui'
 import { MiniMapa } from './MapaReal'
+import CamposPrecio from './CamposPrecio'
 
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
-  const [form, setForm] = useState({ name: '', precio: '', review: '', nota: '' })
+  const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_vermut: '', review: '', nota: '' })
   const [stars, setStars] = useState(3)
   const [notaStars, setNotaStars] = useState(0)
   const [imageFile, setImageFile] = useState(null)
@@ -79,10 +80,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
           <input className="form-input" placeholder="Ej: Bar Manolo" value={form.name} onChange={e => set('name', e.target.value)} />
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Precio de la caña</label>
-          <input className="form-input" placeholder="1.20€" value={form.precio} onChange={e => set('precio', e.target.value)} />
-        </div>
+        <CamposPrecio valores={form} onChange={set} />
 
         <div className="form-group">
           <label className="form-label">Tu nota</label>

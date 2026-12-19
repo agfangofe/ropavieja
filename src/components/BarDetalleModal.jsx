@@ -3,11 +3,13 @@ import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
+import CamposPrecio from './CamposPrecio'
+import { preciosDe } from '../lib/precio'
 
 export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile }) {
   const [tab, setTab] = useState('info')
   const [editing, setEditing] = useState(false)
-  const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'' })
+  const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_vermut: bar.precio_vermut||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)
   const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
   const [stars, setStars] = useState(myResena?.score ? Math.round(myResena.score) : 0)
@@ -29,7 +31,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   async function saveBarEdit() {
     setSaving(true)
     try {
-      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana }).eq('id', bar.id))
+      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_vermut: editForm.precio_vermut||null }).eq('id', bar.id))
       toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)
     } catch(e) { console.error(e); toast('No se pudo guardar el bar', 'error') }
@@ -165,10 +167,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {editing && (
           <div style={{ marginBottom:14 }}>
-            <div className="form-group">
-              <label className="form-label">Precio caña</label>
-              <input className="form-input" value={editForm.precio_cana} onChange={e=>setEditForm(p=>({...p,precio_cana:e.target.value}))} placeholder="1.20€" />
-            </div>
+            <CamposPrecio valores={editForm} onChange={(campo,v)=>setEditForm(p=>({...p,[campo]:v}))} />
             <button className="primary-btn" onClick={saveBarEdit} disabled={saving}>{saving?'Guardando...':'Guardar cambios'}</button>
           </div>
         )}
@@ -186,7 +185,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {tab==='info' && (
           <div>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:14 }}>
-              {bar.precio_cana && <span className="pill pill-beer">🍺 {bar.precio_cana}</span>}
+              {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer">{p.emoji} {p.nombre} {p.texto}</span>)}
               {bar.barrio && <span style={{ fontSize:11,color:'var(--gray-600)',padding:'3px 8px',background:'var(--gray-100)',borderRadius:20 }}>📍 {bar.barrio}</span>}
             </div>
             <div style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--gray-400)',textTransform:'uppercase',letterSpacing:1,marginBottom:8 }}>Opiniones del grupo</div>

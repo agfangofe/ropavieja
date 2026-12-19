@@ -7,7 +7,7 @@ import { useHistorias } from "./hooks/useHistorias";
 import { usePosts } from "./hooks/usePosts";
 import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
-import { parsePrecio } from "./lib/precio";
+import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
 const AddBarModal = lazy(() => import("./components/AddBarModal"));
 const DebateModal = lazy(() => import("./components/DebateModal"));
@@ -78,7 +78,8 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .fav-btn{background:none;border:none;cursor:pointer;font-size:18px;padding:2px;line-height:1}
 .pills-row{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
 .pill{font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px}
-.pill-beer{background:var(--amber-light);color:var(--amber)}
+.pill-beer{background:var(--amber-light);color:var(--amber);font-size:12px;font-weight:700}
+.pill-est{background:var(--gray-100);color:var(--gray-600);font-size:12px}
 .pill-crown{background:var(--amber-light);color:var(--amber)}
 .pill-visit{background:var(--purple-light);color:var(--purple)}
 .pill-hot{background:var(--red-light);color:var(--red-dark)}
@@ -268,6 +269,7 @@ export default function App() {
   const [tab,setTab] = useState("ranking");
   const [rankMode,setRankMode] = useState("global");
   const [rankFilter,setRankFilter] = useState("score"); // score | precio | visitas
+  const [bebidaPrecio,setBebidaPrecio] = useState("cerveza"); // cerveza | vermut
   const [showAdd,setShowAdd] = useState(false);
   const [pendingCoords,setPendingCoords] = useState(null);
   const [debatePost,setDebatePost] = useState(null);
@@ -288,6 +290,8 @@ export default function App() {
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
   if(!session) return <LoginPage onLogin={signInWithGoogle}/>;
 
+  const porPrecio = rankFilter === "precio" || (isViernes && rankMode === "global");
+
   const sorted = (() => {
     let list = [...bares]
     // Personal mode: only bars I added or favorited
@@ -296,11 +300,11 @@ export default function App() {
     }
     // Viernes: cheapest first
     if (isViernes && rankMode === "global") {
-      return list.sort((a,b) => (parsePrecio(a.precio_cana)??99)-(parsePrecio(b.precio_cana)??99))
+      return list.sort(compararPrecio(bebidaPrecio))
     }
     // Sort by filter
     switch(rankFilter) {
-      case 'precio': return list.sort((a,b) => (parsePrecio(a.precio_cana)??99)-(parsePrecio(b.precio_cana)??99))
+      case 'precio': return list.sort(compararPrecio(bebidaPrecio))
       case 'visitas': return list.sort((a,b) => (b.checkinCount||0)-(a.checkinCount||0))
       default: return list.sort((a,b) => (b.avgScore??0)-(a.avgScore??0))
     }
@@ -387,6 +391,15 @@ export default function App() {
               </div>
             )}
 
+            {rankMode !== "stats" && porPrecio && (
+              <div style={{padding:"0 12px 10px"}}>
+                <div className="toggle-wrap" style={{width:"fit-content"}}>
+                  <button className={`toggle-opt${bebidaPrecio==="cerveza"?" on":""}`} onClick={()=>setBebidaPrecio("cerveza")}>🍺 Cerveza</button>
+                  <button className={`toggle-opt${bebidaPrecio==="vermut"?" on":""}`} onClick={()=>setBebidaPrecio("vermut")}>🍸 Vermut</button>
+                </div>
+              </div>
+            )}
+
             {/* Stats panel inside ranking */}
             {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>}
 
@@ -411,7 +424,9 @@ export default function App() {
                 </div>
                 <div className="pills-row">
                   {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
-                  {bar.precio_cana&&<span className="pill pill-beer">🍺 {bar.precio_cana}</span>}
+                  {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer">{p.emoji} {p.nombre} {p.texto}</span>)}
+                  {porPrecio&&bebidaPrecio==="cerveza"&&precioComparable(bar)?.estimado&&<span className="pill pill-est">≈ caña a {formatPrecio(precioComparable(bar).valor)}</span>}
+                  {porPrecio&&!precioComparable(bar,bebidaPrecio)&&<span className="pill pill-est">Sin precio de {bebidaPrecio}</span>}
                   {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
                   {(bar.userVisited||localCheckins[bar.id])&&<span className="pill pill-visit">✓ estuve aquí</span>}
                 </div>

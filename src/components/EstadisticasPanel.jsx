@@ -1,4 +1,5 @@
 import { computeStats } from '../lib/badges'
+import { formatPrecio } from '../lib/precio'
 
 function initials(name) {
   return name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
@@ -24,10 +25,17 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
         </div>
       </div>
 
-      {stats.avgCana && (
+      {stats.medias.length > 0 && (
         <div style={{ background:'var(--amber-light)', border:'1px solid var(--amber)', borderRadius:'var(--radius)', padding:12, marginBottom:8 }}>
-          <div style={{ fontSize:10, color:'var(--amber)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>🍺 Precio medio de caña en el barrio</div>
-          <div style={{ fontFamily:'var(--font-display)', fontSize:24, fontWeight:800, color:'var(--amber)' }}>{stats.avgCana}€</div>
+          <div style={{ fontSize:10, color:'var(--amber)', marginBottom:6, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>Precio medio en el barrio</div>
+          <div style={{ display:'flex', gap:18, flexWrap:'wrap' }}>
+            {stats.medias.map(m => (
+              <div key={m.campo}>
+                <div style={{ fontSize:12, color:'var(--gray-600)' }}>{m.emoji} {m.nombre}</div>
+                <div style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:800, color:'var(--amber)' }}>{formatPrecio(m.media)}</div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -39,13 +47,15 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
         </div>
       )}
 
-      {stats.cheapestBar && (
-        <div style={{ background:'var(--green-light)', border:'1px solid var(--green)', borderRadius:'var(--radius)', padding:12, marginBottom:8 }}>
-          <div style={{ fontSize:10, color:'var(--green)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>💸 Caña más barata</div>
-          <div style={{ fontFamily:'var(--font-display)', fontSize:15, fontWeight:800, color:'var(--ink)' }}>{stats.cheapestBar.name}</div>
-          <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>🍺 {stats.cheapestBar.precio_cana}</div>
+      {stats.baratos.map(b => (
+        <div key={b.tipo} style={{ background:'var(--green-light)', border:'1px solid var(--green)', borderRadius:'var(--radius)', padding:12, marginBottom:8 }}>
+          <div style={{ fontSize:10, color:'var(--green)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>💸 {b.tipo === 'vermut' ? 'Vermut más barato' : 'Cerveza más barata'}</div>
+          <div style={{ fontFamily:'var(--font-display)', fontSize:15, fontWeight:800, color:'var(--ink)' }}>{b.bar.name}</div>
+          <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>
+            {b.tipo === 'vermut' ? '🍸 Vermut' : '🍺 Caña'} {b.estimado ? '≈ ' : ''}{formatPrecio(b.valor)}{b.estimado ? ` (doble a ${formatPrecio(b.bar.precio_doble)})` : ''}
+          </div>
         </div>
-      )}
+      ))}
 
       {stats.mostActive && stats.mostActive[1].profile && (
         <div style={{ background:'var(--purple-light)', border:'1px solid var(--purple)', borderRadius:'var(--radius)', padding:12 }}>

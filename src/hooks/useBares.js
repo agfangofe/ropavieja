@@ -75,7 +75,9 @@ export function useBares(userId) {
     const { data: nuevo, error } = await supabase.from('bares').insert({
       name: data.name.trim(),
       barrio: data.barrio,
-      precio_cana: data.precio,
+      precio_cana: data.precio_cana || null,
+      precio_doble: data.precio_doble || null,
+      precio_vermut: data.precio_vermut || null,
       image_url: data.image_url || null,
       lat: data.lat || null,
       lng: data.lng || null,

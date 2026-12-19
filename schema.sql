@@ -39,6 +39,8 @@ create table if not exists bares (
   name text not null,
   barrio text,
   precio_cana text,
+  precio_doble text,
+  precio_vermut text,
   image_url text,
   lat double precision,
   lng double precision,
