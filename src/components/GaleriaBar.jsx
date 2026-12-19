@@ -57,7 +57,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
 
   async function deletePhoto(foto) {
     if (foto.user_id !== userId) return
-    if (!(await confirmar('¿Eliminar esta foto?', { detalle: 'También desaparecerá del feed.' }))) return
+    if (!(await confirmar('¿Eliminar esta foto?', foto.post_id ? { detalle: 'También desaparecerá del feed.' } : undefined))) return
     try {
       await chk(supabase.from('bar_fotos').delete().eq('id', foto.id))
       // Si el post se queda sin fotos y sin texto, se borra también

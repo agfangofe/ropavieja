@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
+import { toast } from '../lib/ui'
 
 export function useBares(userId) {
   const [bares, setBares] = useState([])
@@ -86,6 +87,12 @@ export function useBares(userId) {
       last_activity_at: new Date().toISOString(),
     }).select('id').single()
     if (error) throw error
+
+    // El resto de fotos va a la galería del bar
+    if (data.masFotos?.length) {
+      const { error: errFotos } = await supabase.from('bar_fotos').insert(data.masFotos.map(image_url => ({ bar_id: nuevo.id, user_id: userId, image_url })))
+      if (errFotos) { console.error(errFotos); toast('El bar se ha añadido, pero faltan fotos en su galería', 'error') }
+    }
 
     // Primera opinión, si se puso nota
     if (data.nota || data.tapa_score) {

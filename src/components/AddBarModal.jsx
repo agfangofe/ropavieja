@@ -3,12 +3,13 @@ import { toast } from '../lib/ui'
 import { MiniMapa } from './MapaReal'
 import CamposPrecio from './CamposPrecio'
 
+const MAX_FOTOS = 10
+
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
   const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_tercio: '', precio_vermut: '', review: '', nota: '' })
   const [stars, setStars] = useState(3)
   const [notaStars, setNotaStars] = useState(0)
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState(null)
+  const [fotos, setFotos] = useState([]) // la primera es la portada
   const [saving, setSaving] = useState(false)
   const [coords, setCoords] = useState(initialCoords || null)
   const [locating, setLocating] = useState(false)
@@ -56,13 +57,20 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     )
   }
 
+  function elegirFotos(e) {
+    const files = [...e.target.files].slice(0, MAX_FOTOS - fotos.length)
+    e.target.value = ''
+    if (files.length) setFotos(p => [...p, ...files.map(file => ({ file, preview: URL.createObjectURL(file) }))])
+  }
+
   const handleSubmit = async () => {
     if (!form.name.trim()) return
     setSaving(true)
     try {
-      let image_url = null
-      if (imageFile && uploadImage) image_url = await uploadImage(imageFile)
-      await onAdd({ ...form, nota: notaStars || '', tapa_score: stars, image_url, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
+      const urls = []
+      for (const f of fotos) urls.push(await uploadImage(f.file))
+      const [image_url = null, ...masFotos] = urls
+      await onAdd({ ...form, nota: notaStars || '', tapa_score: stars, image_url, masFotos, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
       toast(`${form.name.trim()} añadido ✓`)
       onClose()
     } catch(e) { console.error(e); toast('No se pudo añadir el bar', 'error') }
@@ -170,16 +178,26 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
           <MiniMapa onLocationPick={setCoords} initialCoords={coords} />
         </div>
 
-        <input ref={fileRef} type="file" accept="image/*" style={{ display:'none' }} onChange={e => {
-          const f = e.target.files[0]; if (!f) return
-          setImageFile(f); setImagePreview(URL.createObjectURL(f))
-        }} />
-        <div className="upload-zone" onClick={() => fileRef.current.click()}>
-          {imagePreview
-            ? <img src={imagePreview} alt="" style={{ width:'100%', height:90, objectFit:'cover', borderRadius:8 }} />
-            : <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2v11zM12 17a4 4 0 100-8 4 4 0 000 8z"/></svg> Subir foto del bar</>
-          }
-        </div>
+        <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:'none' }} onChange={elegirFotos} />
+        {fotos.length > 0 && (
+          <div style={{ marginBottom:10 }}>
+            <div style={{ display:'flex', gap:6, overflowX:'auto' }}>
+              {fotos.map((f, i) => (
+                <div key={f.preview} style={{ position:'relative', flexShrink:0 }}>
+                  <img src={f.preview} alt={i === 0 ? 'Portada' : `Foto ${i + 1}`} onClick={() => !saving && setFotos(p => [p[i], ...p.filter((_, k) => k !== i)])} style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block', cursor:'pointer' }} />
+                  {i === 0 && <span style={{ position:'absolute', left:4, bottom:4, fontSize:10, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
+                  <button type="button" aria-label="Quitar foto" disabled={saving} onClick={() => setFotos(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:4, right:4, width:24, height:24, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:11, cursor:'pointer' }}>✕</button>
+                </div>
+              ))}
+            </div>
+            {fotos.length > 1 && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:6 }}>Toca una foto para ponerla de portada</div>}
+          </div>
+        )}
+        {fotos.length < MAX_FOTOS && (
+          <div className="upload-zone" onClick={() => !saving && fileRef.current.click()}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2v11zM12 17a4 4 0 100-8 4 4 0 000 8z"/></svg> {fotos.length ? 'Añadir más fotos' : 'Subir fotos del bar'}
+          </div>
+        )}
 
         <button className="primary-btn" onClick={handleSubmit} disabled={saving || !form.name.trim()}>
           {saving ? 'Guardando...' : 'Añadir al ranking'}
