@@ -265,7 +265,7 @@ export default function App() {
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId);
   const {notifs,unread,markAllRead} = useNotificaciones(userId);
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId);
-  const {posts,createPost,deletePost,quitarEtiqueta,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
+  const {posts,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
   const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId);
 
   const [tab,setTab] = useState("ranking");
@@ -516,7 +516,7 @@ export default function App() {
                         <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
                       )}
                     </div>
-                    <ConQuien etiquetas={post.post_etiquetas} userId={userId} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
+                    <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
                     {post.bar_fotos?.length>0&&<FotosPost fotos={post.bar_fotos} bar={post.bares?.name} onOpenBar={()=>abrirFotosBar(post.bar_id)}/>}
                     {post.text&&<div className="feed-body"><div className="feed-text">{post.text}</div></div>}

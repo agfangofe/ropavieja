@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { toast } from '../lib/ui'
+import { chk, toast } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
 
@@ -46,6 +46,21 @@ export function usePosts(userId) {
     fetch()
   }
 
+  // Cambia los etiquetados de un post propio; solo se avisa a los nuevos
+  async function cambiarEtiquetas(postId, antes, ahora) {
+    const nuevos = ahora.filter(id => !antes.includes(id))
+    const fuera = antes.filter(id => !ahora.includes(id))
+    try {
+      if (fuera.length) await chk(supabase.from('post_etiquetas').delete().eq('post_id', postId).in('user_id', fuera))
+      if (nuevos.length) await chk(supabase.from('post_etiquetas').insert(nuevos.map(user_id => ({ post_id: postId, user_id }))))
+      if (nuevos.length || fuera.length) toast('Etiquetas guardadas ✓')
+      return true
+    } catch(e) {
+      console.error(e); toast('No se pudieron guardar las etiquetas', 'error')
+      return false
+    } finally { await fetch() }
+  }
+
   async function quitarEtiqueta(postId) {
     const { error } = await supabase.from('post_etiquetas').delete().eq('post_id', postId).eq('user_id', userId)
     if (error) toast('No se pudo quitar la etiqueta', 'error')
@@ -73,5 +88,5 @@ export function usePosts(userId) {
     return uploadFn(file)
   }
 
-  return { posts, loading, createPost, deletePost, quitarEtiqueta, toggleLike, addComment, deleteComment, refetch: fetch }
+  return { posts, loading, createPost, deletePost, quitarEtiqueta, cambiarEtiquetas, toggleLike, addComment, deleteComment, refetch: fetch }
 }
