@@ -7,6 +7,14 @@ function initials(name) {
   return name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
 }
 
+// Fecha de hoy y una hora razonable: las 20:00 o, si ya han pasado, la siguiente hora en punto
+function paraHoy() {
+  const d = new Date()
+  const dos = n => String(n).padStart(2, '0')
+  const hora = Math.max(20, d.getHours() + 1)
+  return { date: `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`, time: hora > 23 ? '23:30' : `${dos(hora)}:00` }
+}
+
 export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, userId, bares, onCreateQuedada, onToggleAsistencia, onDeleteQuedada }) {
   const grupo = useGrupo()
   const [showForm, setShowForm] = useState(false)
@@ -18,7 +26,9 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
     if (!proponer) return
     const bar = proponer.bar
     setShowForm(true)
-    setForm({ title: bar ? `Quedada en ${bar.name.trim()}` : '', description:'', bar_id: bar?.id || '', date:'', time:'' })
+    const hoy = proponer.hoy ? paraHoy() : { date:'', time:'' }
+    const titulo = bar ? `Quedada en ${bar.name.trim()}` : proponer.hoy ? '¿Quién se apunta hoy?' : ''
+    setForm({ title: titulo, description:'', bar_id: bar?.id || '', ...hoy })
     onProponerUsado()
   }, [proponer])
 

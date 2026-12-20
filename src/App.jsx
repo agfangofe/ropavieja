@@ -34,7 +34,8 @@ import ProximaQuedada from "./components/ProximaQuedada";
 import { cargar } from "./lib/carga";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
-import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo } from "./components/Grupos";
+import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo, invitarPorWhatsApp } from "./components/Grupos";
+import Bienvenida from "./components/Bienvenida";
 import Novedades from "./components/Novedades";
 import ProblemaModal from "./components/ProblemaModal";
 import { anotarPantalla } from "./lib/problemas";
@@ -317,7 +318,7 @@ export default function App() {
 
   const [quedarEn,setQuedarEn] = useState(null); // null | { bar } : abre el formulario de quedada
   const verQuedadas = () => { setSelectedBar(null); setTab("feed"); setFeedTab("quedadas"); };
-  const proponerQuedada = bar => { setQuedarEn({bar}); verQuedadas(); };
+  const proponerQuedada = (bar,hoy=false) => { setQuedarEn({bar,hoy}); verQuedadas(); };
 
   const [contarProblema,setContarProblema] = useState(false);
   const [verProblemas,setVerProblemas] = useState(false);
@@ -422,15 +423,18 @@ export default function App() {
 
         {tab==="ranking" && (
           <div className="section">
-            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={()=>proponerQuedada(null)} onToggleAsistencia={toggleAsistencia}/>
+            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={hoy=>proponerQuedada(null,hoy)} onToggleAsistencia={toggleAsistencia}/>
 
-            {grupo.ids.length===1 && grupo.codigo && (
+            {grupo.ids.length<3 && grupo.codigo && (
               <div style={{margin:"12px 12px 0",padding:"14px",background:"var(--red-light)",borderRadius:"var(--radius-lg)"}}>
-                <div style={{fontFamily:"var(--font-display)",fontSize:14,fontWeight:700,color:"var(--ink)"}}>Estás solo en «{grupo.nombre}»</div>
+                <div style={{fontFamily:"var(--font-display)",fontSize:14,fontWeight:700,color:"var(--ink)"}}>{grupo.ids.length===1?`Estás solo en «${grupo.nombre}»`:`Sois ${grupo.ids.length} en «${grupo.nombre}»`}</div>
                 <div style={{fontSize:13,color:"var(--gray-600)",margin:"4px 0 10px"}}>Manda el enlace a tus amigos y empezad a puntuar.</div>
-                <button className="primary-btn" onClick={()=>compartirGrupo(grupo)}>Invitar a mis amigos</button>
+                <button className="primary-btn" style={{background:"#1F9D55"}} onClick={()=>invitarPorWhatsApp(grupo)}>Invitar por WhatsApp</button>
+                <button className="cancel-lnk" style={{color:"var(--gray-600)",paddingBottom:0}} onClick={()=>compartirGrupo(grupo)}>Otras formas de compartir</button>
               </div>
             )}
+
+            <Bienvenida bares={bares} userId={userId} onAbrir={bar=>abrirBar(bar,"opinion")}/>
 
             {/* ¿Dónde vamos hoy? */}
             <div style={{padding:'12px 12px 0'}}>

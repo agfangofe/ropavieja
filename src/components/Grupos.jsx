@@ -9,9 +9,17 @@ const personas = n => `${n} ${n === 1 ? 'persona' : 'personas'}`
 const titulo = { fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--ink)', margin: '20px 0 8px' }
 const nota = { fontSize: 13, color: 'var(--gray-600)', lineHeight: 1.45 }
 
+const textoInvitacion = grupo => `Únete a «${grupo.nombre}» en Barrio, nuestro ranking de bares 🍻`
+
+// Abre WhatsApp con el mensaje y el enlace ya escritos: solo falta elegir a quién
+export function invitarPorWhatsApp(grupo) {
+  const texto = `${textoInvitacion(grupo)}\n${enlaceInvitacion(grupo.codigo)}`
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
+}
+
 export async function compartirGrupo(grupo) {
   const url = enlaceInvitacion(grupo.codigo)
-  const text = `Únete a «${grupo.nombre}» en Barrio, nuestro ranking de bares 🍻`
+  const text = textoInvitacion(grupo)
   if (navigator.share) {
     try { await navigator.share({ text, url }) } catch (e) { if (e.name !== 'AbortError') copiar(url) }
   } else copiar(url)
@@ -155,7 +163,8 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
           ))}
         </div>}
         {grupo.soyAdmin && <button style={{ ...enlace, display: 'block', marginBottom: 8 }} onClick={() => setGestionando(v => !v)}>{gestionando ? 'Listo' : 'Gestionar personas y enlace'}</button>}
-        {grupo.codigo && <button className="primary-btn" onClick={() => compartirGrupo(grupo)}>Invitar a «{grupo.nombre}»</button>}
+        {grupo.codigo && <button className="primary-btn" style={{ background: '#1F9D55' }} onClick={() => invitarPorWhatsApp(grupo)}>Invitar por WhatsApp</button>}
+        {grupo.codigo && <button className="primary-btn" style={{ marginTop: 8 }} onClick={() => compartirGrupo(grupo)}>Compartir el enlace</button>}
         {grupo.codigo && <button className="primary-btn" style={{ marginTop: 8, background: 'var(--ink)', color: 'var(--paper)' }} onClick={() => setVerQr(true)}>Enseñar QR</button>}
         {verQr && grupo.codigo && <Suspense fallback={null}><QrGrupo grupo={grupo} onClose={cerrarQr} /></Suspense>}
         <p style={{ ...nota, marginTop: 8 }}>Quien tenga el enlace o el QR puede entrar, así que mándalo solo a tu gente.</p>

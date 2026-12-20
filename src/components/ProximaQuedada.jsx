@@ -7,12 +7,15 @@ export default function ProximaQuedada({ quedadas, userId, onAbrir, onProponer, 
   const boton = { flexShrink: 0, border: 'none', borderRadius: 20, padding: '9px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-display)' }
 
   if (!q) return (
-    <div style={caja}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>📅 ¿Quedamos?</div>
-        <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 2 }}>No hay ninguna quedada a la vista</div>
+    <div style={{ ...caja, borderColor: 'var(--red)', flexWrap: 'wrap' }}>
+      <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>🍻 ¿Quién se apunta hoy?</div>
+        <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 2 }}>Propón algo y avisamos al grupo</div>
       </div>
-      <button style={{ ...boton, background: 'var(--red)', color: 'white' }} onClick={onProponer}>Proponer</button>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button style={{ ...boton, background: 'var(--red)', color: 'white' }} onClick={() => onProponer(true)}>Hoy</button>
+        <button style={{ ...boton, background: 'var(--gray-100)', color: 'var(--ink)' }} onClick={() => onProponer(false)}>Otro día</button>
+      </div>
     </div>
   )
 
