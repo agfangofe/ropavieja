@@ -34,7 +34,7 @@ export function useQuedadas(userId) {
       // Avisar al resto del grupo
       try {
         const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
-        if (otros?.length) await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'quedada', bar_id: bar_id || null })))
+        if (otros?.length) await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'quedada', bar_id: bar_id || null, quedada_id: data.id })))
       } catch (e) { console.error('notif error', e) }
     }
     fetch()
