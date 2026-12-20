@@ -19,7 +19,7 @@ const IconoMenu = () => <b style={{ fontSize: 16, lineHeight: 1 }}>⋮</b>
 export default function InstalarApp({ variante = 'banner' }) {
   const [, refrescar] = useState(0)
   const [oculto, setOculto] = useState(instalarOcultado)
-  const [abierto, setAbierto] = useState(true)
+  const [abierto, setAbierto] = useState(variante === 'login') // dentro de la app va plegado: ocupa dos líneas, no media pantalla
 
   useEffect(() => alCambiarInstalable(() => refrescar(n => n + 1)), [])
 
@@ -28,7 +28,7 @@ export default function InstalarApp({ variante = 'banner' }) {
 
   const oscuro = variante === 'login'
   const c = {
-    caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? '#FDFCFA' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: '14px 16px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
+    caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? '#FDFCFA' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: variante === 'login' ? '14px 16px' : '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
     titulo: { fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 },
     paso: { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 8 },
     num: { flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: '#D94F3D', color: 'white', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 },

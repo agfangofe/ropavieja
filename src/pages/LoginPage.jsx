@@ -75,10 +75,10 @@ export default function LoginPage({ onLogin, invitacion }) {
           justify-content: center;
         }
         .login-pill {
-          font-size: 11px;
+          font-size: 12px;
           background: #2A2926;
-          color: #5C5852;
-          padding: 4px 10px;
+          color: #B5B1A9;
+          padding: 5px 11px;
           border-radius: 20px;
           border: 1px solid #333;
         }

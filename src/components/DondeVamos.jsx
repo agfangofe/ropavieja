@@ -69,7 +69,7 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
           {res.vacio ? <div className="donde-bar" style={{ fontSize: 14 }}>{res.vacio}</div> : <>
             <div style={{ fontSize: 11, color: 'var(--red)', marginBottom: 4, fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>El azar ha hablado</div>
             <div className="donde-bar" style={{ overflowWrap: 'break-word' }}>{res.bar.name?.trim()}</div>
-            <div className="donde-sub">{[res.metros != null && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
+            <div className="donde-sub">{[res.metros != null && res.metros < 20000 && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
             {res.aviso && <div style={{ fontSize: 11, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
               <button style={enlace} onClick={() => onQuedar(res.bar)}>📅 Quedar aquí hoy</button>
