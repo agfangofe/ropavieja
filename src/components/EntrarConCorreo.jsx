@@ -61,7 +61,12 @@ export default function EntrarConCorreo() {
   const aviso = error && <p role="alert" style={{ color: '#FF9C8F', fontSize: 14, margin: 0 }}>{error}</p>
   const caja = { width: '100%', maxWidth: 320, marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'center' }
 
-  if (paso === 'cerrado') return <button type="button" style={{ ...enlace, marginTop: 8 }} onClick={() => setPaso('correo')}>Entrar con mi correo, sin Google</button>
+  if (paso === 'cerrado') return (
+    <button type="button" className="google-btn" style={{ marginTop: 12, background: 'transparent', color: '#FDFCFA', border: '1.5px solid #9E9A92' }} onClick={() => setPaso('correo')}>
+      <svg className="google-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+      Entrar con mi correo
+    </button>
+  )
 
   if (paso === 'correo') return (
     <form style={caja} onSubmit={pedirCodigo}>
