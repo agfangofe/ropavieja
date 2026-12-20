@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 const ESPERA = 60 // segundos que pide Supabase entre un correo y el siguiente
 
 const campo = { width: '100%', boxSizing: 'border-box', background: '#2A2926', color: '#FDFCFA', border: '1px solid #5C5852', borderRadius: 12, padding: '14px 16px', fontFamily: 'inherit', fontSize: 16 }
-const boton = { width: '100%', background: '#D94F3D', color: '#FDFCFA', border: 'none', borderRadius: 12, padding: '14px 24px', fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700, cursor: 'pointer' }
+const boton = { width: '100%', background: '#D94F3D', color: '#FDFCFA', border: 'none', borderRadius: 12, padding: '14px 24px', fontFamily: "'Instrument Sans', sans-serif", fontSize: 15, fontWeight: 700, cursor: 'pointer' }
 const enlace = { background: 'none', border: 'none', color: '#C9C5BC', textDecoration: 'underline', fontFamily: 'inherit', fontSize: 14, padding: 10, cursor: 'pointer' }
 
 function explicar(error) {
@@ -79,7 +79,7 @@ export default function EntrarConCorreo() {
 
   return (
     <form style={caja} onSubmit={comprobar}>
-      <p style={{ color: '#C9C5BC', fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: 'anywhere' }}>Te hemos enviado un código a <b style={{ color: '#FDFCFA' }}>{correo.trim()}</b>. Si no lo ves, mira en spam.</p>
+      <p style={{ color: '#C9C5BC', fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: 'break-word' }}>Te hemos enviado un código a <b style={{ color: '#FDFCFA' }}>{correo.trim()}</b>. Si no lo ves, mira en spam.</p>
       <input style={{ ...campo, fontSize: 24, letterSpacing: 6, textAlign: 'center' }} type="text" inputMode="numeric" autoComplete="one-time-code" required autoFocus aria-label="Código" placeholder="Código" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 10))} />
       {aviso}
       <button style={{ ...boton, opacity: ocupado || codigo.length < 6 ? .6 : 1 }} disabled={ocupado || codigo.length < 6}>{ocupado ? 'Un momento…' : 'Entrar'}</button>

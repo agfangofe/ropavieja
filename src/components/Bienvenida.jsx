@@ -25,7 +25,7 @@ export default function Bienvenida({ bares, userId, onAbrir }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {pendientes.slice(0, META - puntuados).map(b => (
           <button key={b.id} onClick={() => onAbrir(b)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44, padding: '8px 12px', background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)' }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', minWidth: 0, overflowWrap: 'anywhere' }}>{b.name?.trim()}</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', minWidth: 0, overflowWrap: 'break-word' }}>{b.name?.trim()}</span>
             <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, color: 'var(--amber)' }}>⭐ Puntuar</span>
           </button>
         ))}

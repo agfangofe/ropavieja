@@ -26,7 +26,7 @@ export default function ProximaQuedada({ quedadas, userId, onAbrir, onProponer, 
     <div style={{ ...caja, borderColor: 'var(--red)' }}>
       <button onClick={onAbrir} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--red-dark)' }}>📅 Próxima quedada: {cuando(q.scheduled_at)}</div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, color: 'var(--ink)', marginTop: 3, overflowWrap: 'anywhere' }}>{q.title}</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, color: 'var(--ink)', marginTop: 3, overflowWrap: 'break-word' }}>{q.title}</div>
         <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 2 }}>
           {[q.bares?.name?.trim() && `📍 ${q.bares.name.trim()}`, van ? `Van: ${van}` : 'Nadie apuntado aún'].filter(Boolean).join(' · ')}
         </div>

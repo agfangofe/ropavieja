@@ -26,7 +26,7 @@ export default function ProblemasPanel({ onClose }) {
     } catch { toast('No se pudo guardar', 'error') }
   }
   const enlace = { background: 'none', border: 'none', color: 'var(--red-dark)', fontSize: 13, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', padding: '8px 0', fontFamily: 'var(--font-body)' }
-  const dato = { fontSize: 12, color: 'var(--gray-600)', marginTop: 4, overflowWrap: 'anywhere', lineHeight: 1.45 }
+  const dato = { fontSize: 12, color: 'var(--gray-600)', marginTop: 4, overflowWrap: 'break-word', lineHeight: 1.45 }
 
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -42,7 +42,7 @@ export default function ProblemasPanel({ onClose }) {
               <b style={{ color: 'var(--ink)' }}>{p.nombre || 'Alguien'}{p.resuelto ? ' · ✓ resuelto' : ''}</b>
               <span style={{ color: 'var(--gray-600)', flexShrink: 0 }}>{new Date(p.created_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             </div>
-            <div style={{ fontSize: 14, color: 'var(--ink)', lineHeight: 1.5, marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.texto}</div>
+            <div style={{ fontSize: 14, color: 'var(--ink)', lineHeight: 1.5, marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}>{p.texto}</div>
             <div style={dato}>{[movil(p.navegador || ''), p.pantalla].filter(Boolean).join(' · ')}</div>
             {p.ultimo_error && <div style={dato}>Error técnico: {p.ultimo_error}</div>}
             {foto?.id === p.id && <img src={foto.url} alt="Captura del problema" style={{ display: 'block', width: '100%', borderRadius: 12, border: '1px solid var(--border)', marginTop: 10 }} />}

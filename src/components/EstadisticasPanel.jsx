@@ -43,7 +43,7 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
         <div style={{ background:'var(--paper)', border:'1.5px solid var(--amber)', borderRadius:'var(--radius)', padding:12, marginBottom:8 }}>
           <div style={{ fontSize:10, color:'var(--amber)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}>👑 Bar más valorado</div>
           <div style={{ fontFamily:'var(--font-display)', fontSize:15, fontWeight:800, color:'var(--ink)' }}>{stats.topBar.name}</div>
-          <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>★ {stats.topBar.avgScore?.toFixed(1) || '—'} · {stats.topBar.reviewCount} opiniones</div>
+          <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>★ {stats.topBar.avgScore?.toFixed(1).replace('.', ',') || '—'} · {stats.topBar.reviewCount} opiniones</div>
         </div>
       )}
 

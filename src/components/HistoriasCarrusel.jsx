@@ -172,7 +172,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
                 <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
                   {grupos.map(g => {
                     const on = destinos.includes(g.id)
-                    return <button key={g.id} aria-pressed={on} disabled={saving} onClick={() => setDestinos(d => on ? d.filter(x => x !== g.id) : [...d, g.id])} style={{ maxWidth:'100%', overflowWrap:'anywhere', minHeight:40, padding:'8px 14px', borderRadius:20, border:`1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--paper)', color: on ? 'var(--paper)' : 'var(--ink)', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>{on ? '✓ ' : ''}{g.nombre}</button>
+                    return <button key={g.id} aria-pressed={on} disabled={saving} onClick={() => setDestinos(d => on ? d.filter(x => x !== g.id) : [...d, g.id])} style={{ maxWidth:'100%', overflowWrap:'break-word', minHeight:40, padding:'8px 14px', borderRadius:20, border:`1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--paper)', color: on ? 'var(--paper)' : 'var(--ink)', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>{on ? '✓ ' : ''}{g.nombre}</button>
                   })}
                 </div>
                 {!destinos.length && <div style={{ fontSize:13, color:'var(--red-dark)', marginTop:8 }}>Elige al menos un grupo</div>}

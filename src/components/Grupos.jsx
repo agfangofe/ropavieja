@@ -132,7 +132,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
         <div className="sheet-handle" />
         {nuevoNombre === null ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <div className="sheet-title" style={{ marginBottom: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{grupo.nombre}</div>
+            <div className="sheet-title" style={{ marginBottom: 0, minWidth: 0, overflowWrap: 'break-word' }}>{grupo.nombre}</div>
             {grupo.soyAdmin && <button style={enlace} onClick={() => setNuevoNombre(grupo.nombre)}>Cambiar nombre</button>}
           </div>
         ) : (
@@ -146,7 +146,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
           <div style={{ margin: '12px 0 14px' }}>
             {grupo.miembros.map(m => (
               <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44, borderBottom: '1px solid var(--border)', fontSize: 14, color: 'var(--ink)' }}>
-                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{m.display_name || 'Alguien'}{m.id === userId ? ' (tú)' : ''}</span>
+                <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>{m.display_name || 'Alguien'}{m.id === userId ? ' (tú)' : ''}</span>
                 {m.id !== userId && <button style={enlace} disabled={ocupado} onClick={() => expulsar(m)}>Expulsar</button>}
               </div>
             ))}
@@ -175,7 +175,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
             const on = g.id === grupo.id
             return (
               <button key={g.id} aria-pressed={on} onClick={() => { onCambiar(g.id); onClose() }} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textAlign: 'left', padding: '12px 14px', marginBottom: 6, borderRadius: 'var(--radius)', border: `1px solid ${on ? 'var(--red)' : 'var(--border)'}`, background: 'var(--paper)', cursor: 'pointer', color: 'var(--ink)', fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-body)' }}>
-                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{on ? '✓ ' : ''}{g.nombre}</span>
+                <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>{on ? '✓ ' : ''}{g.nombre}</span>
                 <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 400, color: 'var(--gray-600)' }}>{personas(g.miembros.length)}</span>
               </button>
             )

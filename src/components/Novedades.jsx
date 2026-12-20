@@ -7,7 +7,7 @@ function Punto({ emoji, titulo, children }) {
   return (
     <div style={fila}>
       <span style={{ fontSize: 22, lineHeight: 1.2 }} aria-hidden="true">{emoji}</span>
-      <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><b style={negrita}>{titulo}</b>{children}</div>
+      <div style={{ minWidth: 0, overflowWrap: 'break-word' }}><b style={negrita}>{titulo}</b>{children}</div>
     </div>
   )
 }

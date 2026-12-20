@@ -1,7 +1,7 @@
 import InstalarApp from '../components/InstalarApp'
 import EntrarConCorreo from '../components/EntrarConCorreo'
 
-const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap');`
+const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap');`
 
 export default function LoginPage({ onLogin, invitacion }) {
   return (
@@ -47,7 +47,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           border: none;
           border-radius: 12px;
           padding: 14px 24px;
-          font-family: 'Syne', sans-serif;
+          font-family: 'Instrument Sans', sans-serif;
           font-size: 15px;
           font-weight: 700;
           cursor: pointer;
@@ -94,8 +94,8 @@ export default function LoginPage({ onLogin, invitacion }) {
         </p>
         {/* Con una invitación, primero se entra: la app instalada no heredaría el enlace */}
         {invitacion
-          ? <div style={{ width: '100%', maxWidth: 320, boxSizing: 'border-box', margin: '0 0 20px', padding: '16px', background: '#2A2926', border: '1px solid #D94F3D', borderRadius: 16, color: '#FDFCFA', textAlign: 'center', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
-              Te han invitado a<br /><b style={{ fontFamily: "'Syne', sans-serif", fontSize: 20 }}>{invitacion.nombre}</b><br />
+          ? <div style={{ width: '100%', maxWidth: 320, boxSizing: 'border-box', margin: '0 0 20px', padding: '16px', background: '#2A2926', border: '1px solid #D94F3D', borderRadius: 16, color: '#FDFCFA', textAlign: 'center', fontSize: 14, lineHeight: 1.5, overflowWrap: 'break-word' }}>
+              Te han invitado a<br /><b style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: 20 }}>{invitacion.nombre}</b><br />
               <span style={{ color: '#9E9A92', fontSize: 13 }}>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}. Entra para unirte.</span>
             </div>
           : <InstalarApp variante="login" />}

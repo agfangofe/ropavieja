@@ -29,11 +29,11 @@ export default function InstalarApp({ variante = 'banner' }) {
   const oscuro = variante === 'login'
   const c = {
     caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? '#FDFCFA' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: '14px 16px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
-    titulo: { fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 },
+    titulo: { fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 },
     paso: { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 8 },
     num: { flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: '#D94F3D', color: 'white', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
     sub: { color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 12, marginTop: 8 },
-    boton: { marginTop: 10, width: '100%', background: '#D94F3D', color: 'white', border: 'none', borderRadius: 12, padding: '11px 14px', fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer' },
+    boton: { marginTop: 10, width: '100%', background: '#D94F3D', color: 'white', border: 'none', borderRadius: 12, padding: '11px 14px', fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer' },
     cerrar: { marginLeft: 'auto', background: 'none', border: 'none', color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0 },
     enlace: { background: 'none', border: 'none', padding: 0, color: oscuro ? '#FDFCFA' : 'var(--red-dark)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' },
   }

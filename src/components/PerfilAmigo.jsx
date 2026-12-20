@@ -84,7 +84,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
                   <div className="visit-name">{bar.name}</div>
                   <div className="visit-meta">{bar.reviewCount} reseña{bar.reviewCount !== 1 ? 's' : ''}</div>
                 </div>
-                <div className="with-chip">{bar.avgScore ? `★ ${bar.avgScore.toFixed(1)}` : 'sin votos'}</div>
+                <div className="with-chip">{bar.avgScore ? `★ ${bar.avgScore.toFixed(1).replace('.', ',')}` : 'sin votos'}</div>
               </div>
             ))}
           </div>

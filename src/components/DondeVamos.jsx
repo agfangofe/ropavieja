@@ -41,7 +41,7 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
       const cerca = r => conSitio.filter(b => distancia(yo, b) <= r)
       zona = cerca(CERCA)
       if (!zona.length) { zona = cerca(CERCA * 2); aviso = 'No hay nada a menos de 20 min: amplío un poco' }
-      if (!zona.length) { setRes({ vacio: 'No tenéis bares cerca de donde estás' }); return }
+      if (!zona.length) { zona = conSitio.length ? grupoPrincipal(conSitio, 3000) : bares; aviso = 'Estás lejos de vuestros bares: elijo entre los de la zona del grupo' }
     } else {
       zona = conSitio.length ? grupoPrincipal(conSitio, 3000) : bares
       aviso = 'Sin tu ubicación: elijo entre los bares de la zona'
@@ -68,7 +68,7 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
         <div className="donde-result" style={{ marginTop: 8 }} aria-live="polite">
           {res.vacio ? <div className="donde-bar" style={{ fontSize: 14 }}>{res.vacio}</div> : <>
             <div style={{ fontSize: 11, color: 'var(--red)', marginBottom: 4, fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>El azar ha hablado</div>
-            <div className="donde-bar" style={{ overflowWrap: 'anywhere' }}>{res.bar.name?.trim()}</div>
+            <div className="donde-bar" style={{ overflowWrap: 'break-word' }}>{res.bar.name?.trim()}</div>
             <div className="donde-sub">{[res.metros != null && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
             {res.aviso && <div style={{ fontSize: 11, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>

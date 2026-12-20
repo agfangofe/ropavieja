@@ -49,7 +49,7 @@ export default function RespuestasHistoria({ historiaId, onOpenProfile, onClose 
                 <b style={{ color: 'var(--ink)' }}>{r.profiles?.display_name || 'Alguien'}</b>
                 <span style={{ color: 'var(--gray-600)', flexShrink: 0 }}>{hora(r.created_at)}</span>
               </div>
-              <div style={{ fontSize: r.text ? 14 : 22, color: 'var(--ink)', lineHeight: 1.45, marginTop: 2, overflowWrap: 'anywhere' }}>{r.text || r.emoji}</div>
+              <div style={{ fontSize: r.text ? 14 : 22, color: 'var(--ink)', lineHeight: 1.45, marginTop: 2, overflowWrap: 'break-word' }}>{r.text || r.emoji}</div>
             </div>
           </div>
         ))}

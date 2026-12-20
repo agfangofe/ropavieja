@@ -51,18 +51,18 @@ const CSS = `
   --amber:#D4873A;--amber-light:#FDF0E4;
   --green:#3A7D5B;--green-light:#E4F2EB;
   --gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;
-  --gray-400:#9E9A92;--gray-600:#5C5852;
+  --gray-400:#75716A;--gray-600:#5C5852;
   --purple-light:#EEEAF8;--purple:#6B5EA8;
   --ink:#1A1916;--paper:#FDFCFA;
   --border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18);
   --radius:12px;--radius-lg:18px;
-  --font-display:"Syne",sans-serif;--font-body:"Instrument Sans",sans-serif;
+  --font-brand:"Syne",sans-serif;--font-display:"Instrument Sans",sans-serif;--font-body:"Instrument Sans",sans-serif;
 }
 body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-webkit-font-smoothing:antialiased}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
 .topbar{background:var(--ink);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
-.logo{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo{font-family:var(--font-brand);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
 .logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
 .viernes-chip{font-size:10px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
 .grupo-chip{display:flex;align-items:center;gap:4px;min-width:0;max-width:44vw;margin:0 auto 0 12px;padding:6px 12px;border-radius:20px;border:none;background:var(--gray-600);color:var(--paper);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
@@ -70,7 +70,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:11px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
 .user-chip img{width:100%;height:100%;object-fit:cover}
 .bottom-nav{background:var(--ink);display:flex;position:sticky;bottom:0;z-index:50}
-.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:var(--gray-600);font-family:var(--font-body);font-size:10px;transition:color 0.15s}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:#A9A59D;font-family:var(--font-body);font-size:11px;font-weight:500;transition:color 0.15s}
 .nav-item.active{color:var(--paper)}
 .nav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav-fab{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 4px 12px;background:none;border:none;cursor:pointer}
@@ -85,16 +85,16 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .bar-card.crown{border-color:var(--amber);border-width:1.5px}
 .bar-card.hot-card{border-color:var(--red);border-width:1.5px}
 .card-main{display:flex;align-items:center;gap:10px;padding:12px 14px}
-.rank-num{font-family:var(--font-display);font-size:20px;font-weight:800;min-width:26px;text-align:center;color:var(--gray-400)}
+.rank-num{font-family:var(--font-display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:center;color:var(--gray-400)}
 .rank-num.gold{color:var(--amber)}.rank-num.silver{color:var(--gray-400)}.rank-num.bronze{color:#A0563A}
 .bar-thumb{width:50px;height:50px;border-radius:10px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;border:1px solid var(--border);overflow:hidden}
 .bar-thumb img{width:100%;height:100%;object-fit:cover}
 .bar-info{flex:1;min-width:0}
-.bar-name{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:anywhere;line-height:1.2}
-.bar-meta{font-size:11px;color:var(--gray-400);margin-top:2px}
+.bar-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:break-word;line-height:1.25}
+.bar-meta{font-size:12px;color:var(--gray-400);margin-top:2px}
 .bar-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.score-num{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink);line-height:1}
-.score-sub{font-size:10px;color:var(--gray-400)}
+.score-num{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
+.score-sub{font-size:11px;color:var(--gray-400)}
 .fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:10px;font-weight:600;line-height:1;color:var(--gray-600)}
 .fav-btn.on{color:var(--red)}
 .pills-row{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
@@ -108,7 +108,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .donde-btn{width:100%;padding:12px;border:1.5px dashed var(--gray-200);border-radius:var(--radius);background:none;cursor:pointer;font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);display:flex;align-items:center;justify-content:center;gap:8px}
 .donde-btn:hover{border-color:var(--red);color:var(--red)}
 .donde-result{margin-top:8px;background:var(--red-light);border-radius:var(--radius);padding:14px;text-align:center;animation:popIn 0.25s ease}
-.donde-bar{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--red-dark)}
+.donde-bar{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--red-dark)}
 .donde-sub{font-size:11px;color:var(--red);margin-top:3px}
 @keyframes popIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
 .map-container{padding:12px}
@@ -215,7 +215,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .d-score-who{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--red-dark)}
 .d-score-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--red-dark);line-height:1;margin:4px 0}
 .d-vs{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--gray-400);flex-shrink:0}
-.loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px}
+.loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);font-family:var(--font-brand);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px}
 .skel{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-50) 50%,var(--gray-100) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear;border-radius:8px}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
@@ -394,7 +394,7 @@ export default function App() {
   const abrirFotosBar = barId => { const bar=bares.find(b=>b.id===barId); if(bar) abrirBar(bar,"galeria"); };
 
   const myPosts = feed.filter(f=>f.user_id===userId);
-  const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1) : "—";
+  const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1).replace(".",",") : "—";
 
   return (
     <GrupoContext.Provider value={grupo}>
@@ -448,9 +448,9 @@ export default function App() {
 
             {/* Filters */}
             {rankMode !== "stats" && (
-              <div style={{display:"flex",gap:5,padding:"0 12px 10px",overflowX:"auto"}}>
-                {[["score","⭐ Mejor valorado"],["precio","💸 Más barato"],["visitas","📍 Más visitado"]].map(([id,label])=>(
-                  <button key={id} onClick={()=>setRankFilter(id)} style={{flexShrink:0,padding:"5px 12px",border:"1px solid var(--border)",borderRadius:20,fontSize:11,fontWeight:600,cursor:"pointer",background:rankFilter===id?"var(--ink)":"var(--gray-50)",color:rankFilter===id?"var(--paper)":"var(--gray-600)",fontFamily:"var(--font-display)"}}>
+              <div style={{display:"flex",gap:6,padding:"0 12px 10px"}}>
+                {[["score","⭐ Mejor"],["precio","💸 Más barato"],["visitas","📍 Más visitado"]].map(([id,label])=>(
+                  <button key={id} onClick={()=>setRankFilter(id)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:36,padding:"6px 8px",border:"1px solid var(--border)",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",background:rankFilter===id?"var(--ink)":"var(--gray-50)",color:rankFilter===id?"var(--paper)":"var(--gray-600)",fontFamily:"var(--font-display)"}}>
                     {label}
                   </button>
                 ))}
@@ -480,11 +480,11 @@ export default function App() {
                   <div className="bar-thumb">{bar.image_url?<img src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
                     <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
-                    <div className="bar-meta">{bar.barrio} · {bar.reviewCount} reseña{bar.reviewCount!==1?"s":""}</div>
+                    {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
                   </div>
                   <div className="bar-right">
-                    <span className="score-num">{bar.avgScore?bar.avgScore.toFixed(1):"—"}</span>
-                    <span className="score-sub">{bar.reviewCount} votos</span>
+                    <span className="score-num">{bar.avgScore?bar.avgScore.toFixed(1).replace(".",","):"—"}</span>
+                    <span className="score-sub">{bar.reviewCount} {bar.reviewCount===1?"voto":"votos"}</span>
                   </div>
                   <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
                     <IconoFavorito activo={bar.isFav}/>
