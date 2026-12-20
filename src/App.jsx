@@ -33,6 +33,8 @@ import { cargar } from "./lib/carga";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
 import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo } from "./components/Grupos";
+import Novedades from "./components/Novedades";
+import { conocioLoAnterior, hayNovedades, marcarVistas } from "./lib/novedades";
 import { supabase } from "./lib/supabase";
 
 
@@ -276,6 +278,7 @@ export default function App() {
   const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
+  const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead} = useNotificaciones(userId);
@@ -322,6 +325,9 @@ export default function App() {
   if(!grupo) return <><style>{CSS}</style><div className="app-shell" style={{overflowY:"auto"}}>
     <SinGrupo nombre={profile?.display_name} onCrear={crearGrupo} onUnirse={unirse} onSalir={signOut}/>{modalInvitacion}<UIHost/>
   </div></>;
+
+  const verNovedades = !modalInvitacion && (novedades ?? hayNovedades(profile));
+  const cerrarNovedades = () => { if(hayNovedades(profile)) marcarVistas(userId); setNovedades(false); };
 
   const porPrecio = rankFilter === "precio" || (isViernes && rankMode === "global");
 
@@ -757,6 +763,7 @@ export default function App() {
               )}
             </div>
             <AvisosBanner userId={userId} variante="perfil"/>
+            {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
             <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>
           </div>
         )}
@@ -787,6 +794,7 @@ export default function App() {
 
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
+        {verNovedades&&<Novedades grupo={grupos[0]} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}

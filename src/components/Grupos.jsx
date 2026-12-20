@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { cargar } from '../lib/carga'
 import { toast, confirmar } from '../lib/ui'
 import { enlaceInvitacion, leerCodigo } from '../lib/invitacion'
+
+const QrGrupo = lazy(() => cargar(() => import('./QrGrupo')))
 
 const personas = n => `${n} ${n === 1 ? 'persona' : 'personas'}`
 const titulo = { fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--ink)', margin: '20px 0 8px' }
@@ -85,6 +88,8 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
 export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear, onUnirse, onRenombrar, onRenovarEnlace, onExpulsar, onSalir, onRecargar, onOpenProfile, onClose }) {
   const [nuevoNombre, setNuevoNombre] = useState(null)
   const [gestionando, setGestionando] = useState(false)
+  const [verQr, setVerQr] = useState(false)
+  const cerrarQr = useCallback(() => setVerQr(false), [])
   const [ocupado, setOcupado] = useState(false)
   useEffect(() => { onRecargar() }, []) // por si han anulado el enlace mientras tanto
 
@@ -151,7 +156,9 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
         </div>}
         {grupo.soyAdmin && <button style={{ ...enlace, display: 'block', marginBottom: 8 }} onClick={() => setGestionando(v => !v)}>{gestionando ? 'Listo' : 'Gestionar personas y enlace'}</button>}
         {grupo.codigo && <button className="primary-btn" onClick={() => compartirGrupo(grupo)}>Invitar a «{grupo.nombre}»</button>}
-        <p style={{ ...nota, marginTop: 8 }}>Quien tenga el enlace puede entrar, así que mándalo solo a tu gente.</p>
+        {grupo.codigo && <button className="primary-btn" style={{ marginTop: 8, background: 'var(--ink)', color: 'var(--paper)' }} onClick={() => setVerQr(true)}>Enseñar QR</button>}
+        {verQr && grupo.codigo && <Suspense fallback={null}><QrGrupo grupo={grupo} onClose={cerrarQr} /></Suspense>}
+        <p style={{ ...nota, marginTop: 8 }}>Quien tenga el enlace o el QR puede entrar, así que mándalo solo a tu gente.</p>
 
         {grupos.length > 1 && <>
           <div style={titulo}>Cambiar de grupo</div>
