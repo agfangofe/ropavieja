@@ -36,6 +36,7 @@ const CSS = `
 .mp-info{flex:1;min-width:0}
 .mp-nombre{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ink)}
 .mp-nombre span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-nombre .mp-fav{color:var(--red);align-self:center;display:flex;margin-right:-3px}
 .mp-nombre b{font-size:15px;white-space:nowrap}
 .mp-dato{font-size:13px;color:var(--gray-600);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-acc{display:flex;gap:8px;margin-top:10px}
@@ -45,7 +46,7 @@ const CSS = `
 .mp-panel{position:absolute;left:12px;right:12px;bottom:28px;z-index:5;background:var(--paper);border-radius:18px;padding:14px;box-shadow:0 3px 14px rgba(26,25,22,.2);font-size:14px;color:var(--ink)}
 .mp-panel p{font-size:13px;color:var(--gray-600);margin-top:2px}
 .mp-pin{cursor:pointer;display:flex;flex-direction:column;align-items:center}
-.mp-pin .globo{min-width:38px;height:30px;padding:0 9px;border-radius:15px;background:var(--red);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-body);font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(26,25,22,.35);transition:transform .15s;transform-origin:50% 130%}
+.mp-pin .globo{min-width:38px;height:30px;padding:0 9px;border-radius:15px;background:var(--red);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-body);font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(26,25,22,.35);transition:transform .15s;transform-origin:50% 130%}
 .mp-pin .pico{width:0;height:0;border:6px solid transparent;border-top-color:var(--red);border-bottom:none;margin-top:-2px}
 .mp-pin .rotulo{position:absolute;top:100%;margin-top:1px;font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .mp-pin.visto .globo{background:var(--green)}.mp-pin.visto .pico{border-top-color:var(--green)}
@@ -67,10 +68,14 @@ const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : n
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const comoLlegar = bar => `https://www.google.com/maps/dir/?api=1&destination=${bar.lat},${bar.lng}`
 
+// Mismo dibujo que IconoFavorito, para los pines (que no son de React)
+const MARCADOR = '<svg width="11" height="13" viewBox="4 2 16 20" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>'
+
 function elementoPin(bar) {
   const el = document.createElement('div')
   const poner = (clase, texto) => { const d = document.createElement('div'); d.className = clase; d.textContent = texto; el.append(d) }
-  poner('globo', `${bar.isCrown ? '👑 ' : ''}${nota(bar) || '🍺'}`)
+  poner('globo', nota(bar) || '🍺')
+  if (bar.isFav) el.firstChild.insertAdjacentHTML('afterbegin', MARCADOR)
   poner('pico', '')
   poner('rotulo', bar.name.trim())
   return el
@@ -172,7 +177,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
       const el = elementoPin(bar)
       el.className = `mp-pin${bar.visto ? ' visto' : ''}${bar.id === ahora.current.sel ? ' sel' : ''}`
       el.setAttribute('role', 'button')
-      el.setAttribute('aria-label', bar.name)
+      el.setAttribute('aria-label', bar.isFav ? `${bar.name}, en tus favoritos` : bar.name)
       el.addEventListener('click', e => { e.stopPropagation(); if (!ahora.current.nuevo) elegir(bar.id) })
       pines.current[bar.id] = new Marker({ element: el, anchor: 'bottom' }).setLngLat([bar.lng, bar.lat]).addTo(m)
     })
@@ -332,7 +337,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
               <div className="mp-fila">
                 {bar.image_url ? <img className="mp-foto" src={bar.image_url} alt="" loading="lazy" /> : <div className="mp-foto">🍺</div>}
                 <div className="mp-info">
-                  <div className="mp-nombre"><span>{bar.name}{bar.isCrown ? ' 👑' : ''}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
+                  <div className="mp-nombre">{bar.isFav && <i className="mp-fav" role="img" aria-label="En tus favoritos"><IconoFavorito activo size={14} /></i>}<span>{bar.name}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
                   <div className="mp-dato">{preciosDe(bar).map(p => `${p.nombre} ${p.texto}`).join(' · ') || 'Sin precios'}</div>
                   <div className="mp-dato">{bar.metros != null ? textoDistancia(bar.metros) : `${bar.reviewCount} reseña${bar.reviewCount === 1 ? '' : 's'}`}</div>
                 </div>
