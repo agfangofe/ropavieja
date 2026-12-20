@@ -2,11 +2,13 @@ import { useState, useRef } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
+import { useGrupo } from '../hooks/useGrupos'
 import SelectorAmigos from './SelectorAmigos'
 
 const MAX_FOTOS = 10
 
 export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage, onRefresh }) {
+  const grupo = useGrupo()
   // La foto con la que se creó el bar va primero, aunque no esté en la tabla de fotos
   const todas = [...(portada ? [{ id: 'portada', image_url: portada, esPortada: true }] : []), ...(fotos || [])]
   const [uploading, setUploading] = useState(false)
@@ -34,7 +36,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
     try {
       const urls = []
       for (const n of nuevas) urls.push(await uploadImage(n.file))
-      const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, bar_id: barId, text: texto.trim() || null }).select('id').single()
+      const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, grupo_id: grupo.id, bar_id: barId, text: texto.trim() || null }).select('id').single()
       if (error) throw error
       postId = post.id
       await chk(supabase.from('bar_fotos').insert(urls.map(image_url => ({ bar_id: barId, user_id: userId, image_url, post_id: postId }))))
@@ -49,9 +51,8 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
     } finally { setUploading(false) }
     // Aviso en la campanita, sin push al móvil (los etiquetados ya reciben el suyo)
     try {
-      const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
-      const avisar = (otros || []).filter(p => !amigos.includes(p.id))
-      if (avisar.length) await chk(supabase.from('notificaciones').insert(avisar.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
+      const avisar = grupo.ids.filter(id => id !== userId && !amigos.includes(id))
+      if (avisar.length) await chk(supabase.from('notificaciones').insert(avisar.map(id => ({ user_id: id, from_user_id: userId, type: 'new_photo', bar_id: barId }))))
     } catch(err) { console.error('notif error', err) }
   }
 

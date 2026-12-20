@@ -1,40 +1,47 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../lib/ui'
 
-export function useQuedadas(userId) {
+export function useQuedadas(userId, grupo) {
   const [quedadas, setQuedadas] = useState([])
 
+  const actual = useRef(null)
+  actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
+
+  const grupoId = grupo?.id
   const fetch = useCallback(async () => {
+    if (!grupoId) return
     const { data } = await supabase
       .from('quedadas')
       .select(`*, profiles!quedadas_user_id_fkey(display_name, avatar_url), bares(name), quedada_asistentes(user_id, profiles!quedada_asistentes_user_id_fkey(display_name, avatar_url))`)
+      .eq('grupo_id', grupoId)
       .gte('scheduled_at', new Date().toISOString())
       .order('scheduled_at', { ascending: true })
-    if (data) setQuedadas(data)
-  }, [])
+    if (data && actual.current === grupoId) setQuedadas(data)
+  }, [grupoId])
 
   useEffect(() => {
-    if (!userId) return // los datos solo se ven con sesión
+    if (!userId || !grupoId) return // los datos solo se ven con sesión
+    setQuedadas([])
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
-    const ch = supabase.channel('quedadas-changes')
+    const ch = supabase.channel(`quedadas-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quedadas' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quedada_asistentes' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [fetch, userId])
+  }, [fetch, userId, grupoId])
 
   async function createQuedada({ title, description, bar_id, scheduled_at }) {
-    const { data, error } = await supabase.from('quedadas').insert({ user_id: userId, title, description, bar_id, scheduled_at }).select().single()
+    const { data, error } = await supabase.from('quedadas').insert({ user_id: userId, grupo_id: grupoId, title, description, bar_id, scheduled_at }).select().single()
     if (error) throw error
     if (data) {
       await supabase.from('quedada_asistentes').insert({ quedada_id: data.id, user_id: userId })
       // Avisar al resto del grupo
       try {
-        const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
-        if (otros?.length) await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'quedada', bar_id: bar_id || null, quedada_id: data.id })))
+        const otros = grupo.ids.filter(id => id !== userId)
+        if (otros.length) await supabase.from('notificaciones').insert(otros.map(id => ({ user_id: id, from_user_id: userId, type: 'quedada', bar_id: bar_id || null, quedada_id: data.id })))
       } catch (e) { console.error('notif error', e) }
     }
     fetch()

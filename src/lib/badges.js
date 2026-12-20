@@ -39,6 +39,7 @@ export function computeStats(bares, feed, profiles) {
     userActivity[r.user_id].resenas++
   })
   bares.forEach(b => {
+    if (!b.added_by) return // añadido por otro grupo
     if (!userActivity[b.added_by]) userActivity[b.added_by] = { resenas: 0, bares: 0 }
     userActivity[b.added_by].bares = (userActivity[b.added_by].bares || 0) + 1
   })

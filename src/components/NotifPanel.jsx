@@ -27,7 +27,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
   function handleClick(n) {
     if (n.quedada_id || n.type === 'quedada') {
       onMarkRead()
-      onQuedadaClick()
+      onQuedadaClick(n.quedada_id)
       return
     }
     if (n.post_id && onPostClick) {

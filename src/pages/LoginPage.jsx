@@ -2,7 +2,7 @@ import InstalarApp from '../components/InstalarApp'
 
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap');`
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, invitacion }) {
   return (
     <>
       <style>{FONTS}{`
@@ -91,7 +91,13 @@ export default function LoginPage({ onLogin }) {
           El ranking de bares del barrio.<br />
           <em>Hecho entre amigos, para amigos.</em>
         </p>
-        <InstalarApp variante="login" />
+        {/* Con una invitación, primero se entra: la app instalada no heredaría el enlace */}
+        {invitacion
+          ? <div style={{ width: '100%', maxWidth: 320, boxSizing: 'border-box', margin: '0 0 20px', padding: '16px', background: '#2A2926', border: '1px solid #D94F3D', borderRadius: 16, color: '#FDFCFA', textAlign: 'center', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+              Te han invitado a<br /><b style={{ fontFamily: "'Syne', sans-serif", fontSize: 20 }}>{invitacion.nombre}</b><br />
+              <span style={{ color: '#9E9A92', fontSize: 13 }}>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}. Entra con Google para unirte.</span>
+            </div>
+          : <InstalarApp variante="login" />}
         <button className="google-btn" onClick={onLogin}>
           <svg className="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>

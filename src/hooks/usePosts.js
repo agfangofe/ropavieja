@@ -1,30 +1,38 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { chk, toast } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
 
-export function usePosts(userId) {
+export function usePosts(userId, grupo) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
 
+  const actual = useRef(null)
+  actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
+
+  const grupoId = grupo?.id
   const fetch = useCallback(async () => {
+    if (!grupoId) return
     const { data } = await supabase
       .from('posts')
       .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), bares!posts_bar_id_fkey(name), bar_fotos!bar_fotos_post_id_fkey(id, image_url, created_at), post_etiquetas(user_id, profiles!post_etiquetas_user_id_fkey(display_name)), post_likes(user_id), post_comentarios(id, text, created_at, user_id, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
+      .eq('grupo_id', grupoId)
       .order('created_at', { ascending: false })
       .limit(30)
+    if (actual.current !== grupoId) return
     if (data) {
       setPosts(data.map(p => ({ ...p, userLiked: p.post_likes.some(l => l.user_id === userId), likeCount: p.post_likes.length })))
     }
     setLoading(false)
-  }, [userId])
+  }, [userId, grupoId])
 
   useEffect(() => {
-    if (!userId) return // los datos solo se ven con sesión
+    if (!userId || !grupoId) return // los datos solo se ven con sesión
+    setPosts([])
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
-    const ch = supabase.channel('posts-changes')
+    const ch = supabase.channel(`posts-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bar_fotos' }, programar)
@@ -32,10 +40,10 @@ export function usePosts(userId) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [fetch, userId])
+  }, [fetch, userId, grupoId])
 
   async function createPost({ text, image_url, amigos }) {
-    const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, text, image_url }).select('id').single()
+    const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, grupo_id: grupoId, text, image_url }).select('id').single()
     if (error) throw error
     await etiquetar(post.id, amigos)
     fetch()

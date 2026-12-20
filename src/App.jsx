@@ -30,6 +30,10 @@ import { UIHost, confirmar } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
 import ProximaQuedada from "./components/ProximaQuedada";
 import { cargar } from "./lib/carga";
+import { olvidarInvitacion } from "./lib/invitacion";
+import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
+import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo } from "./components/Grupos";
+import { supabase } from "./lib/supabase";
 
 
 const CSS = `
@@ -53,6 +57,8 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .logo{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
 .logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
 .viernes-chip{font-size:10px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
+.grupo-chip{display:flex;align-items:center;gap:4px;min-width:0;max-width:44vw;margin:0 auto 0 12px;padding:6px 12px;border-radius:20px;border:none;background:var(--gray-600);color:var(--paper);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
+.grupo-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:11px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
 .user-chip img{width:100%;height:100%;object-fit:cover}
 .bottom-nav{background:var(--ink);display:flex;position:sticky;bottom:0;z-index:50}
@@ -267,12 +273,15 @@ const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--g
 export default function App() {
   const {session,profile,loading:authLoading,signInWithGoogle,signOut} = useAuth();
   const userId = session?.user?.id;
-  const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId);
-  const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId);
+  const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,recargar:recargarGrupos} = useGrupos(userId);
+  const invitacion = useInvitacion();
+  const [showGrupos,setShowGrupos] = useState(false);
+  const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
+  const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead} = useNotificaciones(userId);
-  const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId);
-  const {posts,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId);
-  const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId);
+  const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId,grupo);
+  const {posts,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId,grupo);
+  const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId,grupo);
 
   const [tab,setTab] = useState("ranking");
   const [rankMode,setRankMode] = useState("global");
@@ -300,7 +309,19 @@ export default function App() {
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
-  if(!session) return <LoginPage onLogin={signInWithGoogle}/>;
+  if(!session) return <LoginPage onLogin={signInWithGoogle} invitacion={invitacion.codigo&&invitacion.info}/>;
+  if(gruposCargando) return <><style>{CSS}</style><div className="loading-screen" style={{flexDirection:"column",gap:16}}>
+    <div>Barrio<span style={{color:"#D94F3D"}}>.</span></div>
+    {gruposError&&<button onClick={recargarGrupos} style={{background:"#D94F3D",color:"white",border:"none",borderRadius:12,padding:"12px 20px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Sin conexión. Reintentar</button>}
+  </div></>;
+
+  const cerrarInvitacion = () => { olvidarInvitacion(); invitacion.quitar(); };
+  const yaDentro = invitacion.info && grupos.some(g=>g.id===invitacion.info.grupo_id);
+  const modalInvitacion = invitacion.codigo && invitacion.info && !yaDentro &&
+    <InvitacionModal info={invitacion.info} onAceptar={async()=>{await unirse(invitacion.codigo);cerrarInvitacion()}} onRechazar={cerrarInvitacion}/>;
+  if(!grupo) return <><style>{CSS}</style><div className="app-shell" style={{overflowY:"auto"}}>
+    <SinGrupo nombre={profile?.display_name} onCrear={crearGrupo} onUnirse={unirse} onSalir={signOut}/>{modalInvitacion}<UIHost/>
+  </div></>;
 
   const porPrecio = rankFilter === "precio" || (isViernes && rankMode === "global");
 
@@ -334,14 +355,20 @@ export default function App() {
   };
 
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
-  const abrirPost = postId => { setTab("feed"); setFeedTab("posts"); setTimeout(()=>document.getElementById(`post-${postId}`)?.scrollIntoView({behavior:"smooth",block:"start"}),300); };
+  // Un aviso puede ser de otro de tus grupos: se cambia a él antes de abrirlo
+  const irAlGrupoDe = async(tabla,id) => {
+    if(!id) return;
+    const {data} = await supabase.from(tabla).select("grupo_id").eq("id",id).maybeSingle();
+    if(data&&data.grupo_id!==grupo.id) cambiarGrupo(data.grupo_id);
+  };
+  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); setTab("feed"); setFeedTab("posts"); let n=0; const ver=()=>{ const el=document.getElementById(`post-${postId}`); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else if(n++<15) setTimeout(ver,200); }; setTimeout(ver,300); };
   const abrirFotosBar = barId => { const bar=bares.find(b=>b.id===barId); if(bar) abrirBar(bar,"galeria"); };
 
   const myPosts = feed.filter(f=>f.user_id===userId);
   const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1) : "—";
 
   return (
-    <>
+    <GrupoContext.Provider value={grupo}>
       <style>{CSS}</style>
       <div className={`app-shell${tab==="mapa"?" en-mapa":""}`}>
 
@@ -349,8 +376,8 @@ export default function App() {
           <div className="logo">
             <span className="logo-dot"/>
             Barrio
-            {isViernes && <span className="viernes-chip">Modo Viernes 🍺</span>}
           </div>
+          <button className="grupo-chip" aria-label={`Grupo: ${grupo.nombre}. Cambiar o invitar`} onClick={()=>setShowGrupos(true)}><span>{grupo.nombre}</span> ▾</button>
           <div style={{display:'flex',alignItems:'center',gap:12}}>
             <div style={{position:'relative',cursor:'pointer'}} onClick={()=>setShowNotifs(p=>!p)}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
@@ -368,6 +395,14 @@ export default function App() {
         {tab==="ranking" && (
           <div className="section">
             <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={()=>proponerQuedada(null)} onToggleAsistencia={toggleAsistencia}/>
+
+            {grupo.ids.length===1 && grupo.codigo && (
+              <div style={{margin:"12px 12px 0",padding:"14px",background:"var(--red-light)",borderRadius:"var(--radius-lg)"}}>
+                <div style={{fontFamily:"var(--font-display)",fontSize:14,fontWeight:700,color:"var(--ink)"}}>Estás solo en «{grupo.nombre}»</div>
+                <div style={{fontSize:13,color:"var(--gray-600)",margin:"4px 0 10px"}}>Manda el enlace a tus amigos y empezad a puntuar.</div>
+                <button className="primary-btn" onClick={()=>compartirGrupo(grupo)}>Invitar a mis amigos</button>
+              </div>
+            )}
 
             {/* ¿Dónde vamos hoy? */}
             <div style={{padding:'12px 12px 0'}}>
@@ -408,6 +443,8 @@ export default function App() {
                 ))}
               </div>
             )}
+
+            {isViernes && rankMode==="global" && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
 
             {rankMode !== "stats" && porPrecio && (
               <div style={{padding:"0 12px 10px"}}>
@@ -748,18 +785,20 @@ export default function App() {
           ))}
         </div>
 
+        {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
+        {modalInvitacion}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
         {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onQuedar={proponerQuedada} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
-        {showNotifs&&<NotifPanel onQuedadaClick={()=>{setShowNotifs(false);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
         <UIHost/>
       </div>
-    </>
+    </GrupoContext.Provider>
   );
 }

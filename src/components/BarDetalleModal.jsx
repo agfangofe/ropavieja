@@ -3,11 +3,13 @@ import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
+import { useGrupo } from '../hooks/useGrupos'
 import IconoFavorito from './IconoFavorito'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 
 export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile, esFav, onToggleFav, onQuedar, tabInicial = 'info' }) {
+  const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
@@ -25,8 +27,9 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   useEffect(() => { fetchFotos() }, [])
 
   async function fetchFotos() {
-    const { data } = await supabase.from('bar_fotos').select('*, profiles!bar_fotos_user_id_fkey(display_name)').eq('bar_id', bar.id).order('created_at', { ascending: false })
-    if (data) setFotos(data)
+    const { data } = await supabase.from('bar_fotos').select('*, profiles!bar_fotos_user_id_fkey(display_name), posts!bar_fotos_post_id_fkey(grupo_id)').eq('bar_id', bar.id).eq('es_portada', false).order('created_at', { ascending: false })
+    // Las fotos de un post son de su grupo; las sueltas, de quien las subió
+    if (data) setFotos(data.filter(f => f.post_id ? f.posts?.grupo_id === grupo.id : grupo.ids.includes(f.user_id)))
   }
 
   async function saveBarEdit() {
@@ -42,7 +45,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   async function deleteBar() {
     if (!(await confirmar(`¿Eliminar "${bar.name}"?`, { detalle: 'Se borrarán también sus opiniones y fotos. No se puede deshacer.' }))) return
     try {
-      await chk(supabase.from('bares').delete().eq('id', bar.id))
+      const { data: borrados } = await chk(supabase.from('bares').delete().eq('id', bar.id).select('id'))
+      if (!borrados?.length) { toast('No se puede borrar: lo usa otro grupo', 'error'); return }
       toast('Bar eliminado')
       onRefresh()
     } catch(e) { console.error(e); toast('No se pudo eliminar el bar', 'error') }

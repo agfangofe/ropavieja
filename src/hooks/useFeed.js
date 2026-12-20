@@ -1,11 +1,15 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
-export function useFeed(userId) {
+export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
   const [loading, setLoading] = useState(true)
 
+  const actual = useRef(null)
+  actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
+
   const fetchFeed = useCallback(async () => {
+    if (!grupo) return
     const { data, error } = await supabase
       .from('resenas')
       .select(`
@@ -19,12 +23,16 @@ export function useFeed(userId) {
           reacciones(emoji, user_id)
         )
       `)
+      .in('user_id', grupo.ids)
       .order('created_at', { ascending: false })
       .limit(30)
 
     if (error) { console.error(error); return }
 
-    const enriched = data.map(post => {
+    if (actual.current !== grupo.id) return
+    const del = x => grupo.ids.includes(x.user_id) // solo gente de este grupo
+    const enriched = data.map(r => {
+      const post = { ...r, likes: r.likes.filter(del), comentarios: r.comentarios.filter(del).map(c => ({ ...c, reacciones: c.reacciones.filter(del) })) }
       const userLiked = post.likes.some(l => l.user_id === userId)
       return { ...post, userLiked, likeCount: post.likes.length }
     })
@@ -44,10 +52,10 @@ export function useFeed(userId) {
 
     setFeed(enriched.map(p => ({ ...p, isHot: hotBars.has(p.bar_id) })))
     setLoading(false)
-  }, [userId])
+  }, [userId, grupo])
 
   useEffect(() => {
-    if (!userId) return // los datos solo se ven con sesión
+    if (!userId || !grupo) return // los datos solo se ven con sesión
     fetchFeed()
 
     let t
@@ -55,7 +63,7 @@ export function useFeed(userId) {
     const programar = () => { clearTimeout(t); t = setTimeout(fetchFeed, 300) }
 
     const channel = supabase
-      .channel('feed-changes')
+      .channel(`feed-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comentarios' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, programar)
@@ -63,7 +71,7 @@ export function useFeed(userId) {
       .subscribe()
 
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
-  }, [fetchFeed, userId])
+  }, [fetchFeed, userId, grupo])
 
   async function toggleLike(resenaId, currentlyLiked) {
     if (currentlyLiked) {

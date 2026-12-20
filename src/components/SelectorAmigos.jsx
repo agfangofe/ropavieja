@@ -1,14 +1,8 @@
-import { useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import { useGrupo } from '../hooks/useGrupos'
 
 // "¿Con quién estabas?": se tocan los nombres para etiquetar
 export default function SelectorAmigos({ userId, elegidos, onChange, disabled }) {
-  const [amigos, setAmigos] = useState([])
-
-  useEffect(() => {
-    supabase.from('profiles').select('id, display_name, avatar_url').neq('id', userId).order('display_name')
-      .then(({ data }) => setAmigos((data || []).filter(a => a.display_name)))
-  }, [userId])
+  const amigos = useGrupo().miembros.filter(m => m.id !== userId && m.display_name)
 
   if (!amigos.length) return null
   return (

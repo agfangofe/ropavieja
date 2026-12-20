@@ -1,13 +1,17 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
 import { toast } from '../lib/ui'
 
-export function useBares(userId) {
+export function useBares(userId, grupo) {
   const [bares, setBares] = useState([])
   const [loading, setLoading] = useState(true)
 
+  const actual = useRef(null)
+  actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
+
   const fetchBares = useCallback(async () => {
+    if (!grupo) return
     const { data, error } = await supabase
       .from('bares')
       .select(`
@@ -16,10 +20,11 @@ export function useBares(userId) {
           id, score, tapa_score, review_text, user_id, created_at,
           profiles!resenas_user_id_fkey(id, display_name, avatar_url),
           comentarios(
-            id, text, created_at,
+            id, text, created_at, user_id,
             profiles!comentarios_user_id_fkey(display_name, avatar_url)
           )
         ),
+        bar_fotos!bar_fotos_bar_id_fkey(image_url, user_id, es_portada),
         favoritos(user_id),
         checkins(user_id, created_at, profiles!checkins_user_id_fkey(display_name))
       `)
@@ -37,7 +42,18 @@ export function useBares(userId) {
       ;(notas || []).forEach(n => { misNotas[n.bar_id] = n.nota })
     }
 
-    const enriched = data.map(bar => {
+    if (actual.current !== grupo.id) return
+    // La ficha del bar es común a todos los grupos; el resto, solo de la gente de este
+    const del = x => grupo.ids.includes(x.user_id)
+    const enriched = data.map(b => {
+      const bar = {
+        ...b,
+        added_by: grupo.ids.includes(b.added_by) ? b.added_by : null,
+        image_url: b.bar_fotos.find(f => f.es_portada && del(f))?.image_url || null,
+        resenas: b.resenas.filter(del).map(r => ({ ...r, comentarios: r.comentarios.filter(del) })),
+        favoritos: b.favoritos.filter(del),
+        checkins: b.checkins.filter(del),
+      }
       const scores = bar.resenas.map(r => r.score).filter(Boolean)
       const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : null
       const isFav = bar.favoritos.some(f => f.user_id === userId)
@@ -53,17 +69,17 @@ export function useBares(userId) {
     const crowned = enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 0 }))
     setBares(crowned)
     setLoading(false)
-  }, [userId])
+  }, [userId, grupo])
 
   useEffect(() => {
-    if (!userId) return // los datos solo se ven con sesión
+    if (!userId || !grupo) return // los datos solo se ven con sesión
     fetchBares()
 
     // Realtime subscription
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetchBares, 300) }
     const channel = supabase
-      .channel('bares-changes')
+      .channel(`bares-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bares' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'resenas' }, programar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'favoritos' }, programar)
@@ -71,7 +87,7 @@ export function useBares(userId) {
       .subscribe()
 
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
-  }, [fetchBares, userId])
+  }, [fetchBares, userId, grupo])
 
   async function addBar(data) {
     const { data: nuevo, error } = await supabase.from('bares').insert({
@@ -109,9 +125,9 @@ export function useBares(userId) {
 
     // Avisar al resto
     try {
-      const { data: otros } = await supabase.from('profiles').select('id').neq('id', userId)
-      if (otros?.length) {
-        await supabase.from('notificaciones').insert(otros.map(p => ({ user_id: p.id, from_user_id: userId, type: 'new_bar', bar_id: nuevo.id })))
+      const otros = grupo.ids.filter(id => id !== userId)
+      if (otros.length) {
+        await supabase.from('notificaciones').insert(otros.map(id => ({ user_id: id, from_user_id: userId, type: 'new_bar', bar_id: nuevo.id })))
       }
     } catch(e) { console.error('notif error', e) }
   }
