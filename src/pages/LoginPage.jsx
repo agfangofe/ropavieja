@@ -1,4 +1,5 @@
 import InstalarApp from '../components/InstalarApp'
+import EntrarConCorreo from '../components/EntrarConCorreo'
 
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500&display=swap');`
 
@@ -95,7 +96,7 @@ export default function LoginPage({ onLogin, invitacion }) {
         {invitacion
           ? <div style={{ width: '100%', maxWidth: 320, boxSizing: 'border-box', margin: '0 0 20px', padding: '16px', background: '#2A2926', border: '1px solid #D94F3D', borderRadius: 16, color: '#FDFCFA', textAlign: 'center', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
               Te han invitado a<br /><b style={{ fontFamily: "'Syne', sans-serif", fontSize: 20 }}>{invitacion.nombre}</b><br />
-              <span style={{ color: '#9E9A92', fontSize: 13 }}>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}. Entra con Google para unirte.</span>
+              <span style={{ color: '#9E9A92', fontSize: 13 }}>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}. Entra para unirte.</span>
             </div>
           : <InstalarApp variante="login" />}
         <button className="google-btn" onClick={onLogin}>
@@ -107,6 +108,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           </svg>
           Entrar con Google
         </button>
+        <EntrarConCorreo />
         <div className="login-pills">
           <span className="login-pill">👑 Ranking del barrio</span>
           <span className="login-pill">🔥 Opiniones calientes</span>
