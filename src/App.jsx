@@ -27,6 +27,7 @@ import ConQuien from "./components/ConQuien";
 import FotosPost from "./components/FotosPost";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar } from "./lib/ui";
+import IconoFavorito from "./components/IconoFavorito";
 
 
 const CSS = `
@@ -73,12 +74,13 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .bar-thumb{width:50px;height:50px;border-radius:10px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;border:1px solid var(--border);overflow:hidden}
 .bar-thumb img{width:100%;height:100%;object-fit:cover}
 .bar-info{flex:1;min-width:0}
-.bar-name{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-name{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:anywhere;line-height:1.2}
 .bar-meta{font-size:11px;color:var(--gray-400);margin-top:2px}
 .bar-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .score-num{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink);line-height:1}
 .score-sub{font-size:10px;color:var(--gray-400)}
-.fav-btn{background:none;border:none;cursor:pointer;font-size:18px;padding:2px;line-height:1}
+.fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:10px;font-weight:600;line-height:1;color:var(--gray-600)}
+.fav-btn.on{color:var(--red)}
 .pills-row{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
 .pill{font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px}
 .pill-beer{background:var(--amber-light);color:var(--amber);font-size:12px;font-weight:700}
@@ -426,8 +428,9 @@ export default function App() {
                     <span className="score-num">{bar.avgScore?bar.avgScore.toFixed(1):"—"}</span>
                     <span className="score-sub">{bar.reviewCount} votos</span>
                   </div>
-                  <button className="fav-btn" onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}} style={{color:bar.isFav?"#D94F3D":"#9E9A92"}}>
-                    {bar.isFav?"❤️":"🤍"}
+                  <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
+                    <IconoFavorito activo={bar.isFav}/>
+                    Favorito
                   </button>
                 </div>
                 <div className="pills-row">

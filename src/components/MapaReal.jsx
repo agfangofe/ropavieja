@@ -1,3 +1,4 @@
+import IconoFavorito from './IconoFavorito'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { crearMapa, pinSuelto, Marker } from '../lib/mapa'
 import { buscarSitio, distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
@@ -58,7 +59,7 @@ const CSS = `
 const FILTROS = [
   ['todos', 'Todos', () => true],
   ['probar', 'Por probar', b => !b.visto],
-  ['fav', '❤️ Favoritos', b => b.isFav],
+  ['fav', <><IconoFavorito activo size={12} /> Favoritos</>, b => b.isFav],
   ['top', '★ 4 o más', b => b.avgScore >= 4],
   ['vermut', '🍸 Con vermut', b => !!b.precio_vermut],
 ]

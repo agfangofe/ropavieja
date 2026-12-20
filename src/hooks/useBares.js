@@ -118,11 +118,11 @@ export function useBares(userId) {
   async function toggleFav(barId, currentlyFav) {
     // Se marca al instante; la recarga confirma después
     setBares(prev => prev.map(b => b.id === barId ? { ...b, isFav: !currentlyFav, favCount: b.favCount + (currentlyFav ? -1 : 1) } : b))
-    if (currentlyFav) {
-      await supabase.from('favoritos').delete().eq('bar_id', barId).eq('user_id', userId)
-    } else {
-      await supabase.from('favoritos').insert({ bar_id: barId, user_id: userId })
-    }
+    const { error } = currentlyFav
+      ? await supabase.from('favoritos').delete().eq('bar_id', barId).eq('user_id', userId)
+      : await supabase.from('favoritos').insert({ bar_id: barId, user_id: userId })
+    if (error) toast('No se pudo cambiar el favorito', 'error')
+    else toast(currentlyFav ? 'Quitado de favoritos' : 'Añadido a favoritos ✓')
     await fetchBares()
   }
 
