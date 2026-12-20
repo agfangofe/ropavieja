@@ -27,7 +27,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
     const bar = proponer.bar
     setShowForm(true)
     const hoy = proponer.hoy ? paraHoy() : { date:'', time:'' }
-    const titulo = bar ? `Quedada en ${bar.name.trim()}` : proponer.hoy ? '¿Quién se apunta hoy?' : ''
+    const titulo = bar ? `${proponer.hoy ? 'Hoy en' : 'Quedada en'} ${bar.name.trim()}` : proponer.hoy ? '¿Quién se apunta hoy?' : ''
     setForm({ title: titulo, description:'', bar_id: bar?.id || '', ...hoy })
     onProponerUsado()
   }, [proponer])

@@ -36,6 +36,7 @@ import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
 import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo, invitarPorWhatsApp } from "./components/Grupos";
 import Bienvenida from "./components/Bienvenida";
+import DondeVamos from "./components/DondeVamos";
 import Novedades from "./components/Novedades";
 import ProblemaModal from "./components/ProblemaModal";
 import { anotarPantalla } from "./lib/problemas";
@@ -304,7 +305,6 @@ export default function App() {
   const [showAdd,setShowAdd] = useState(false);
   const [pendingCoords,setPendingCoords] = useState(null);
   const [debatePost,setDebatePost] = useState(null);
-  const [dondeResult,setDondeResult] = useState(null);
   const [commentInputs,setCommentInputs] = useState({});
   const [localCheckins,setLocalCheckins] = useState({});
   const [selectedBar,setSelectedBar] = useState(null);
@@ -436,26 +436,7 @@ export default function App() {
 
             <Bienvenida bares={bares} userId={userId} onAbrir={bar=>abrirBar(bar,"opinion")}/>
 
-            {/* ¿Dónde vamos hoy? */}
-            <div style={{padding:'12px 12px 0'}}>
-              <button
-                onClick={()=>setDondeResult(bares.length?bares[Math.floor(Math.random()*bares.length)].name:"¡Añade bares primero!")}
-                style={{width:'100%',padding:'13px 16px',background:'var(--ink)',border:'none',borderRadius:'var(--radius-lg)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'space-between',color:'var(--paper)',fontFamily:'var(--font-display)'}}
-              >
-                <div style={{textAlign:'left'}}>
-                  <div style={{fontSize:13,fontWeight:700,color:'var(--paper)'}}>🎰 ¿Dónde vamos hoy?</div>
-                  <div style={{fontSize:11,color:'var(--gray-400)',marginTop:2}}>Que decida el azar</div>
-                </div>
-                <div style={{fontSize:22}}>→</div>
-              </button>
-              {dondeResult && (
-                <div className="donde-result" style={{marginTop:8}}>
-                  <div style={{fontSize:11,color:'var(--red)',marginBottom:4,fontFamily:'var(--font-display)',fontWeight:700,textTransform:'uppercase',letterSpacing:1}}>El azar ha hablado</div>
-                  <div className="donde-bar">{dondeResult}</div>
-                  <div className="donde-sub">No se discute. Se va.</div>
-                </div>
-              )}
-            </div>
+            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onQuedar={bar=>proponerQuedada(bar,true)}/>
 
             <div className="rank-header">
               <div className="toggle-wrap">
