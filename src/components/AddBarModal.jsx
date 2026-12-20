@@ -1,7 +1,9 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, lazy, Suspense } from 'react'
 import { toast } from '../lib/ui'
-import { MiniMapa } from './MapaReal'
+import { buscarSitio } from '../lib/geo'
 import CamposPrecio from './CamposPrecio'
+
+const MiniMapa = lazy(() => import('./MiniMapa'))
 
 const MAX_FOTOS = 10
 
@@ -25,17 +27,10 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     setLocating(true)
     setSearchError('')
     try {
-      // Limit to Spain with countrycodes, and bias towards current map center if available
-      const centerLat = coords?.lat || 40.4168
-      const centerLng = coords?.lng || -3.7038
-      const q = encodeURIComponent(searchAddr)
-      const url = `https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=5&countrycodes=es&viewbox=${centerLng-0.5},${centerLat+0.5},${centerLng+0.5},${centerLat-0.5}&bounded=0`
-      const res = await fetch(url, { headers: { 'Accept-Language': 'es' } })
-      const data = await res.json()
-      if (data && data.length > 0) {
-        setCoords({ lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) })
-        setSearchSuggestions(data.slice(0, 4))
-        setSearchError('')
+      const sitios = await buscarSitio(searchAddr, coords || undefined)
+      if (sitios.length) {
+        setCoords({ lat: sitios[0].lat, lng: sitios[0].lng })
+        setSearchSuggestions(sitios.slice(0, 4))
       } else {
         setSearchError('No encontré ese bar o dirección en España. Prueba con más detalle o toca el mapa.')
       }
@@ -145,14 +140,14 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
                 <div
                   key={i}
                   onClick={() => {
-                    setCoords({ lat: parseFloat(s.lat), lng: parseFloat(s.lon) })
-                    setSearchAddr(s.display_name.split(',').slice(0, 2).join(','))
+                    setCoords({ lat: s.lat, lng: s.lng })
+                    setSearchAddr(s.titulo)
                     setSearchSuggestions([])
                   }}
                   style={{ padding:'9px 12px', borderBottom: i < searchSuggestions.length-1 ? '1px solid var(--border)' : 'none', cursor:'pointer', fontSize:12, color:'var(--ink)', background:'var(--paper)', lineHeight:1.4 }}
                 >
-                  <div style={{ fontWeight:600 }}>{s.display_name.split(',')[0]}</div>
-                  <div style={{ fontSize:10, color:'var(--gray-400)', marginTop:2 }}>{s.display_name.split(',').slice(1, 3).join(',').trim()}</div>
+                  <div style={{ fontWeight:600 }}>{s.titulo}</div>
+                  <div style={{ fontSize:10, color:'var(--gray-400)', marginTop:2 }}>{s.detalle}</div>
                 </div>
               ))}
             </div>
@@ -175,7 +170,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
 
           <div style={{ fontSize:11, color:'var(--gray-400)', marginBottom:6, textAlign:'center' }}>— o toca el mapa directamente —</div>
 
-          <MiniMapa onLocationPick={setCoords} initialCoords={coords} />
+          <Suspense fallback={<div style={{ height:220 }} />}><MiniMapa onLocationPick={setCoords} initialCoords={coords} /></Suspense>
         </div>
 
         <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:'none' }} onChange={elegirFotos} />

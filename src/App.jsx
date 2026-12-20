@@ -45,6 +45,7 @@ const CSS = `
 }
 body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-webkit-font-smoothing:antialiased}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
+.app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
 .topbar{background:var(--ink);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
 .logo{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
 .logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
@@ -333,7 +334,7 @@ export default function App() {
   return (
     <>
       <style>{CSS}</style>
-      <div className="app-shell">
+      <div className={`app-shell${tab==="mapa"?" en-mapa":""}`}>
 
         <div className="topbar">
           <div className="logo">
@@ -450,10 +451,9 @@ export default function App() {
         )}
 
         {tab==="mapa" && (
-          <div className="section" style={{display:"flex",flexDirection:"column",overflow:"hidden",height:"calc(100vh - 112px)"}}>
+          <div className="section" style={{display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,paddingBottom:0}}>
             <Suspense fallback={<Cargando/>}><MapaReal
               bares={bares}
-              userId={userId}
               localCheckins={localCheckins}
               onCheckin={handleCheckin}
               onBarClick={(bar) => setSelectedBar(bar)}

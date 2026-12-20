@@ -1,247 +1,354 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { crearMapa, pinSuelto, Marker } from '../lib/mapa'
+import { buscarSitio, distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 import { preciosDe } from '../lib/precio'
-import { useEffect, useRef, useState } from 'react'
-import L from 'leaflet'
+import { toast } from '../lib/ui'
 
-// Inject Leaflet CSS inline to avoid bundler issues
-const LEAFLET_CSS = ".leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0;}.leaflet-container{overflow:hidden;}.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none;}.leaflet-tile::selection{background:transparent;}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast;}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0;}.leaflet-marker-icon,.leaflet-marker-shadow{display:block;}.leaflet-container .leaflet-overlay-pane svg{max-width:none !important;max-height:none !important;}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer,.leaflet-container .leaflet-tile{max-width:none !important;max-height:none !important;width:auto;padding:0;}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter;}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y;}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom;}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none;}.leaflet-container{-webkit-tap-highlight-color:transparent;}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,0.4);}.leaflet-tile{filter:inherit;visibility:hidden;}.leaflet-tile-loaded{visibility:inherit;}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800;}.leaflet-overlay-pane svg{-moz-user-select:none;}.leaflet-pane{z-index:400;}.leaflet-tile-pane{z-index:200;}.leaflet-overlay-pane{z-index:400;}.leaflet-shadow-pane{z-index:500;}.leaflet-marker-pane{z-index:600;}.leaflet-tooltip-pane{z-index:650;}.leaflet-popup-pane{z-index:700;}.leaflet-map-pane canvas{z-index:100;}.leaflet-map-pane svg{z-index:200;}.leaflet-vml-shape{width:1px;height:1px;}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute;}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto;}.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none;}.leaflet-top{top:0;}.leaflet-right{right:0;}.leaflet-bottom{bottom:0;}.leaflet-left{left:0;}.leaflet-control{float:left;clear:both;}.leaflet-right .leaflet-control{float:right;}.leaflet-top .leaflet-control{margin-top:10px;}.leaflet-bottom .leaflet-control{margin-bottom:10px;}.leaflet-left .leaflet-control{margin-left:10px;}.leaflet-right .leaflet-control{margin-right:10px;}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity 0.2s linear;-moz-transition:opacity 0.2s linear;transition:opacity 0.2s linear;}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1;}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0;}svg.leaflet-zoom-animated{will-change:transform;}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform 0.25s cubic-bezier(0,0,0.25,1);-moz-transition:-moz-transform 0.25s cubic-bezier(0,0,0.25,1);transition:transform 0.25s cubic-bezier(0,0,0.25,1);}.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none;}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden;}.leaflet-interactive{cursor:pointer;}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab;}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair;}.leaflet-popup-pane,.leaflet-control{cursor:auto;}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing;}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-image-layer,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none;}.leaflet-marker-icon.leaflet-interactive,.leaflet-image-layer.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto;}.leaflet-container{background:#ddd;outline-offset:1px;}.leaflet-container a{color:#0078A8;}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,0.5);}.leaflet-container{font-family:\"Helvetica Neue\",Arial,Helvetica,sans-serif;font-size:12px;font-size:0.75rem;line-height:1.5;}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,0.65);border-radius:4px;}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:black;}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block;}.leaflet-bar a:hover,.leaflet-bar a:focus{background-color:#f4f4f4;}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px;}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none;}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb;}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px;}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px;}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px;}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px;}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px;}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,0.4);background:#fff;border-radius:5px;}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px;}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px;}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px;}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none;}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative;}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff;}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px;}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px;}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em;}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px;}.leaflet-default-icon-path{background-image:url(images/marker-icon.png);}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,0.8);margin:0;}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4;}.leaflet-control-attribution a{text-decoration:none;}.leaflet-control-attribution a:hover,.leaflet-control-attribution a:focus{text-decoration:underline;}.leaflet-attribution-flag{display:inline !important;vertical-align:baseline !important;width:1em;height:0.6669em;}.leaflet-left .leaflet-control-scale{margin-left:5px;}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px;}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,0.8);text-shadow:1px 1px #fff;}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px;}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777;}.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers,.leaflet-touch .leaflet-bar{box-shadow:none;}.leaflet-touch .leaflet-control-layers,.leaflet-touch .leaflet-bar{border:2px solid rgba(0,0,0,0.2);background-clip:padding-box;}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px;}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px;}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px;}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0;}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none;}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg);}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:white;color:#333;box-shadow:0 3px 14px rgba(0,0,0,0.4);}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:transparent;}.leaflet-container a.leaflet-popup-close-button:hover,.leaflet-container a.leaflet-popup-close-button:focus{color:#585858;}.leaflet-popup-scrolled{overflow:auto;}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1;}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto;-ms-filter:\"progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678,M12=0.70710678,M21=-0.70710678,M22=0.70710678)\";filter:progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678,M12=0.70710678,M21=-0.70710678,M22=0.70710678);}.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999;}.leaflet-div-icon{background:#fff;border:1px solid #666;}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.4);}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto;}.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{position:absolute;pointer-events:none;border:6px solid transparent;background:transparent;content:\"\";}.leaflet-tooltip-bottom{margin-top:6px;}.leaflet-tooltip-top{margin-top:-6px;}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px;}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff;}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff;}.leaflet-tooltip-left{margin-left:-6px;}.leaflet-tooltip-right{margin-left:6px;}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px;}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff;}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff;}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}";
-if (typeof document !== 'undefined' && !document.getElementById('leaflet-css')) {
-  const style = document.createElement('style');
-  style.id = 'leaflet-css';
-  style.textContent = LEAFLET_CSS;
-  document.head.appendChild(style);
-}
+const CSS = `
+.mp{position:relative;flex:1;min-height:0;overflow:hidden;background:#F4F2EE}
+.mp-lienzo{position:absolute!important;inset:0}
+.mp .maplibregl-ctrl-bottom-left{bottom:var(--mp-abajo);transition:bottom .2s}
+.mp button{font-family:var(--font-body)}
+.mp-arriba{position:absolute;top:10px;left:0;right:0;z-index:5;pointer-events:none}
+.mp-arriba>*{pointer-events:auto}
+.mp-busca{margin:0 12px;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px;background:var(--paper);border-radius:23px;box-shadow:0 2px 10px rgba(26,25,22,.2)}
+.mp-busca input{flex:1;min-width:0;border:none;background:none;outline:none;font-size:16px;color:var(--ink);font-family:var(--font-body)}
+.mp-busca input::placeholder{color:var(--gray-600)}
+.mp-busca button{width:36px;height:36px;border:none;background:none;font-size:15px;color:var(--gray-600);cursor:pointer}
+.mp-result{margin:6px 12px 0;background:var(--paper);border-radius:16px;box-shadow:0 4px 16px rgba(26,25,22,.2);overflow:hidden auto;max-height:280px}
+.mp-result button{display:block;width:100%;text-align:left;padding:11px 16px;border:none;border-bottom:1px solid var(--border);background:none;cursor:pointer;font-size:14px;color:var(--ink)}
+.mp-result button:last-child{border-bottom:none}
+.mp-result small{display:block;font-size:12px;color:var(--gray-600);margin-top:1px}
+.mp-chips{display:flex;gap:6px;padding:8px 12px 10px;overflow-x:auto;scrollbar-width:none}
+.mp-chips::-webkit-scrollbar,.mp-tarjetas::-webkit-scrollbar{display:none}
+.mp-chips button{flex-shrink:0;height:34px;padding:0 13px;border:none;border-radius:17px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 1px 5px rgba(26,25,22,.2)}
+.mp-chips button.on{background:var(--ink);color:var(--paper)}
+.mp-lado{position:absolute;right:12px;bottom:calc(var(--mp-abajo) + 12px);z-index:4;display:flex;flex-direction:column;gap:10px;transition:bottom .2s}
+.mp-lado button{width:46px;height:46px;border-radius:50%;border:none;background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(26,25,22,.25)}
+.mp-lado button.on{color:#2F6FB5}
+.mp-lado svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mp-tarjetas{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;padding:6px 16px 28px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.mp-tarjeta{scroll-snap-align:center;flex:0 0 min(86%,360px);background:var(--paper);border-radius:18px;box-shadow:0 3px 14px rgba(26,25,22,.2);padding:10px;cursor:pointer}
+.mp-tarjeta.sola{flex-basis:100%}
+.mp-fila{display:flex;gap:12px;align-items:center}
+.mp-foto{width:68px;height:68px;border-radius:12px;flex-shrink:0;object-fit:cover;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:26px}
+.mp-info{flex:1;min-width:0}
+.mp-nombre{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ink)}
+.mp-nombre span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-nombre b{font-size:15px;white-space:nowrap}
+.mp-dato{font-size:13px;color:var(--gray-600);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-acc{display:flex;gap:8px;margin-top:10px}
+.mp-acc a,.mp-acc button{flex:1;height:38px;border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--gray-100);color:var(--ink);font-family:var(--font-body)}
+.mp-acc .pri{background:var(--red);color:#fff}
+.mp-acc .hecho{background:var(--green-light);color:var(--green);cursor:default}
+.mp-panel{position:absolute;left:12px;right:12px;bottom:28px;z-index:5;background:var(--paper);border-radius:18px;padding:14px;box-shadow:0 3px 14px rgba(26,25,22,.2);font-size:14px;color:var(--ink)}
+.mp-panel p{font-size:13px;color:var(--gray-600);margin-top:2px}
+.mp-pin{cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.mp-pin .globo{min-width:38px;height:30px;padding:0 9px;border-radius:15px;background:var(--red);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-body);font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(26,25,22,.35);transition:transform .15s;transform-origin:50% 130%}
+.mp-pin .pico{width:0;height:0;border:6px solid transparent;border-top-color:var(--red);border-bottom:none;margin-top:-2px}
+.mp-pin .rotulo{position:absolute;top:100%;margin-top:1px;font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.mp-pin.visto .globo{background:var(--green)}.mp-pin.visto .pico{border-top-color:var(--green)}
+.mp-pin.sel{z-index:3}
+.mp-pin.sel .globo{background:var(--ink);transform:scale(1.2)}.mp-pin.sel .pico{border-top-color:var(--ink)}
+.mp-lejos .mp-pin:not(.sel) .rotulo{display:none}
+.mp-yo{width:18px;height:18px;border-radius:50%;background:#2F7DE1;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,125,225,.18),0 1px 4px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.mp *{transition:none!important}}
+`
 
-delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-})
+const FILTROS = [
+  ['todos', 'Todos', () => true],
+  ['probar', 'Por probar', b => !b.visto],
+  ['fav', '❤️ Favoritos', b => b.isFav],
+  ['top', '★ 4 o más', b => b.avgScore >= 4],
+  ['vermut', '🍸 Con vermut', b => !!b.precio_vermut],
+]
+const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : null
+const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const comoLlegar = bar => `https://www.google.com/maps/dir/?api=1&destination=${bar.lat},${bar.lng}`
 
-function makeBarIcon(bar) {
-  const color = bar.isCrown ? '#D4873A' : '#D94F3D'
-  const emoji = bar.isCrown ? '👑' : '🍺'
-  return L.divIcon({
-    className: '',
-    html: `<div style="display:flex;flex-direction:column;align-items:center;">
-      <div style="width:34px;height:34px;border-radius:50%;background:${color};border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">${emoji}</div>
-      <div style="background:white;border:1px solid ${color};border-radius:6px;padding:1px 5px;font-size:9px;font-weight:700;margin-top:2px;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis;color:#1A1916;">${bar.name}</div>
-    </div>`,
-    iconSize: [34, 56],
-    iconAnchor: [17, 56],
-    popupAnchor: [0, -58],
-  })
-}
-
-function MapBox({ heightPx, onReady }) {
-  const ref = useRef(null)
-  const map = useRef(null)
-
-  useEffect(() => {
-    if (!ref.current || map.current) return
-    const m = L.map(ref.current).setView([40.4168, -3.7038], 15)
-    // CARTO ahora exige una clave (gratis). Si está en VITE_CARTO_KEY usamos su mapa Voyager;
-    // si no, el mapa estándar de OpenStreetMap, que no necesita clave.
-    const cartoKey = import.meta.env.VITE_CARTO_KEY
-    if (cartoKey) {
-      L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${cartoKey}`, {
-        maxZoom: 19, attribution: '© OpenStreetMap contributors © CARTO',
-      }).addTo(m)
-    } else {
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '© OpenStreetMap contributors',
-      }).addTo(m)
-    }
-    map.current = m
-    setTimeout(() => { m.invalidateSize(); if (onReady) onReady(m) }, 300)
-    return () => { m.remove(); map.current = null }
-  }, [])
-
-  return <div ref={ref} style={{ width: '100%', height: heightPx + 'px' }} />
+function elementoPin(bar) {
+  const el = document.createElement('div')
+  const poner = (clase, texto) => { const d = document.createElement('div'); d.className = clase; d.textContent = texto; el.append(d) }
+  poner('globo', `${bar.isCrown ? '👑 ' : ''}${nota(bar) || '🍺'}`)
+  poner('pico', '')
+  poner('rotulo', bar.name.trim())
+  return el
 }
 
 export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, onBarClick }) {
-  const mapRef = useRef(null)
-  const layerRef = useRef(null)
-  const pinRef = useRef(null)
-  const addingRef = useRef(false)
-  const [adding, setAdding] = useState(false)
-  const [pinPos, setPinPos] = useState(null)
-  const [height, setHeight] = useState(300)
-  const wrapRef = useRef(null)
+  const caja = useRef(null)
+  const mapa = useRef(null)
+  const pines = useRef({})
+  const pinNuevo = useRef(null)
+  const pinYo = useRef(null)
+  const carril = useRef(null)
+  const encuadrado = useRef(false)
+  const gps = useRef(null)
+  const irAMi = useRef(false)
+  const [listo, setListo] = useState(false)
+  const [fallo, setFallo] = useState(false)
+  const [sel, setSel] = useState(null)
+  const [filtro, setFiltro] = useState('todos')
+  const [texto, setTexto] = useState('')
+  const [sitios, setSitios] = useState(null) // null | 'buscando' | [...]
+  const [yo, setYo] = useState(null)
+  const [nuevo, setNuevo] = useState(null) // null | {} (esperando toque) | { lat, lng }
 
+  const conSitio = useMemo(() => bares
+    .filter(b => b.lat != null && b.lng != null)
+    .map(b => ({ ...b, visto: b.userVisited || !!localCheckins?.[b.id], metros: yo ? distancia(yo, b) : null })), [bares, localCheckins, yo])
+  const visibles = useMemo(() => conSitio
+    .filter(FILTROS.find(f => f[0] === filtro)[2])
+    .sort((a, b) => yo ? a.metros - b.metros : (b.avgScore ?? 0) - (a.avgScore ?? 0)), [conSitio, filtro, yo])
+  const sinSitio = bares.length - conSitio.length
+
+  // Los manejadores del mapa se registran una vez; aquí leen siempre lo último
+  const ahora = useRef({})
+  useEffect(() => { ahora.current = { nuevo, sel, visibles } })
+
+  // ── Mapa ──
   useEffect(() => {
-    function measure() {
-      if (wrapRef.current) {
-        const h = window.innerHeight - 220
-        setHeight(Math.max(200, h))
+    let m
+    try { m = crearMapa(caja.current) } catch (e) { console.error(e); setFallo(true); return }
+    mapa.current = m
+    const alZoom = () => caja.current?.classList.toggle('mp-lejos', m.getZoom() < 14)
+    alZoom()
+    m.on('zoom', alZoom)
+    m.on('click', e => {
+      setSitios(null)
+      document.activeElement?.blur?.()
+      if (ahora.current.nuevo) setNuevo({ lat: e.lngLat.lat, lng: e.lngLat.lng })
+      else setSel(null)
+    })
+    // Mantener pulsado suelta un pin, como en Google Maps
+    let pulsacion
+    const soltar = () => clearTimeout(pulsacion)
+    m.on('touchstart', e => {
+      soltar()
+      if (e.points.length === 1 && !e.originalEvent.target.closest?.('.maplibregl-marker')) {
+        pulsacion = setTimeout(() => { navigator.vibrate?.(15); setNuevo({ lat: e.lngLat.lat, lng: e.lngLat.lng }) }, 550)
       }
+    })
+    ;['touchend', 'touchcancel', 'move', 'zoomstart'].forEach(ev => m.on(ev, soltar))
+    m.on('contextmenu', e => setNuevo({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
+    setListo(true)
+
+    // Si ya dio permiso otras veces, se le sitúa sin preguntar ni mover el mapa
+    navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && mapa.current === m) seguirme() }).catch(() => {})
+
+    return () => {
+      soltar()
+      if (gps.current != null) navigator.geolocation.clearWatch(gps.current)
+      gps.current = null
+      m.remove()
+      mapa.current = null; pines.current = {}; pinNuevo.current = null; pinYo.current = null; encuadrado.current = false
     }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
   }, [])
 
-  useEffect(() => { addingRef.current = adding }, [adding])
+  const abajo = nuevo ? 144 : visibles.length ? 170 : 110
+  const margen = { top: 160, bottom: abajo + 20, left: 50, right: 50 }
 
-  function onReady(m) {
-    mapRef.current = m
-    layerRef.current = L.layerGroup().addTo(m)
-    updateMarkers(m)
-    m.on('click', (e) => {
-      if (!addingRef.current) return
-      const { lat, lng } = e.latlng
-      if (pinRef.current) pinRef.current.remove()
-      const mk = L.marker([lat, lng], { draggable: true }).addTo(m)
-      mk.on('dragend', ev => {
-        const p = ev.target.getLatLng()
-        setPinPos({ lat: p.lat, lng: p.lng })
-      })
-      pinRef.current = mk
-      setPinPos({ lat, lng })
+  function encuadrar(lista, duration = 600, radio) {
+    const g = grupoPrincipal(lista, radio)
+    if (!g.length) return
+    const lats = g.map(b => b.lat), lngs = g.map(b => b.lng)
+    mapa.current.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: margen, maxZoom: 16, duration })
+  }
+
+  useEffect(() => {
+    if (!listo || encuadrado.current || !conSitio.length) return
+    encuadrado.current = true
+    encuadrar(conSitio, 0, 3000) // se abre en el barrio, con las notas legibles
+  }, [listo, conSitio])
+
+  // ── Pines ──
+  useEffect(() => {
+    const m = mapa.current
+    if (!listo || !m) return
+    Object.values(pines.current).forEach(p => p.remove())
+    pines.current = {}
+    visibles.forEach(bar => {
+      const el = elementoPin(bar)
+      el.className = `mp-pin${bar.visto ? ' visto' : ''}${bar.id === ahora.current.sel ? ' sel' : ''}`
+      el.setAttribute('role', 'button')
+      el.setAttribute('aria-label', bar.name)
+      el.addEventListener('click', e => { e.stopPropagation(); if (!ahora.current.nuevo) elegir(bar.id) })
+      pines.current[bar.id] = new Marker({ element: el, anchor: 'bottom' }).setLngLat([bar.lng, bar.lat]).addTo(m)
     })
+  }, [listo, visibles])
+
+  useEffect(() => {
+    Object.entries(pines.current).forEach(([id, p]) => p.getElement().classList.toggle('sel', id === String(sel)))
+  }, [sel])
+
+  // ── Tarjetas sincronizadas con el mapa ──
+  function centrarTarjeta(id, behavior = 'smooth') {
+    const c = carril.current, t = c?.querySelector(`[data-bar="${id}"]`)
+    if (t) c.scrollTo({ left: t.offsetLeft - (c.clientWidth - t.offsetWidth) / 2, behavior })
+  }
+  function volar(bar) {
+    const m = mapa.current
+    m?.easeTo({ center: [bar.lng, bar.lat], zoom: Math.max(m.getZoom(), 15.5), offset: [0, (120 - abajo) / 2], duration: 500 })
+  }
+  function elegir(id) {
+    const bar = ahora.current.visibles.find(b => b.id === id)
+    if (!bar) return
+    setSel(id)
+    volar(bar)
+    centrarTarjeta(id)
+  }
+  const pausa = useRef()
+  const callar = useRef(false) // ignora el deslizamiento que provocan los filtros
+  function alDeslizar() {
+    clearTimeout(pausa.current)
+    pausa.current = setTimeout(() => {
+      const c = carril.current
+      if (callar.current) { callar.current = false; return }
+      if (!c) return
+      const medio = c.scrollLeft + c.clientWidth / 2
+      const t = [...c.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - medio) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - medio) ? b : a)
+      const bar = ahora.current.visibles.find(b => String(b.id) === t.dataset.bar)
+      if (bar && bar.id !== ahora.current.sel) { setSel(bar.id); volar(bar) }
+    }, 140)
+  }
+  useEffect(() => () => clearTimeout(pausa.current), [])
+  // Si cambia el orden (al saber dónde estás), la tarjeta elegida sigue a la vista
+  const orden = visibles.map(b => b.id).join()
+  useEffect(() => { if (sel) centrarTarjeta(sel, 'auto') }, [orden])
+
+  function filtrar(id) {
+    setFiltro(id)
+    setSel(null)
+    if (carril.current?.scrollLeft) { callar.current = true; carril.current.scrollTo({ left: 0 }) }
+    const lista = conSitio.filter(FILTROS.find(f => f[0] === id)[2])
+    if (lista.length) encuadrar(lista)
   }
 
-  function updateMarkers(m) {
-    if (!layerRef.current) return
-    layerRef.current.clearLayers()
-    const map = m || mapRef.current
-    if (!map) return
-    bares.forEach(bar => {
-      if (!bar.lat || !bar.lng) return
-      const visited = bar.userVisited || localCheckins?.[bar.id]
-      const mk = L.marker([bar.lat, bar.lng], { icon: makeBarIcon(bar) })
-      mk.bindPopup(`
-        <div style="font-family:system-ui,sans-serif;min-width:160px;">
-          <b style="font-size:14px;color:#1A1916;">${bar.name}</b><br/>
-          <span style="font-size:11px;color:#9E9A92;">${bar.barrio || ''}</span><br/>
-          <div style="display:flex;gap:5px;margin:6px 0;flex-wrap:wrap;">
-            ${preciosDe(bar).map(p => `<span style="font-size:10px;background:#FDF0E4;color:#D4873A;padding:2px 7px;border-radius:10px;font-weight:600;">${p.emoji} ${p.nombre} ${p.texto}</span>`).join('')}
-            <span style="font-size:10px;background:#F5E8E6;color:#9C3327;padding:2px 7px;border-radius:10px;font-weight:600;">★ ${bar.avgScore ? bar.avgScore.toFixed(1) : '—'}</span>
-          </div>
-          <div style="display:flex;gap:6px;margin-top:4px;">
-            <button id="detail-${bar.id}" style="flex:1;padding:5px 8px;background:#1A1916;color:white;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;">Ver detalle</button>
-            ${!visited ? `<button id="ci-${bar.id}" style="flex:1;padding:5px 8px;background:#EEEAF8;color:#6B5EA8;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;">Estuve aquí</button>` : '<span style="font-size:11px;color:#3A7D5B;font-weight:600;padding:5px 0;">✓ Estuviste</span>'}
-          </div>
-        </div>
-      `)
-      mk.on('popupopen', () => {
-        const btn = document.getElementById('ci-' + bar.id)
-        if (btn) btn.onclick = () => { onCheckin(bar.id); mk.closePopup() }
-        const detailBtn = document.getElementById('detail-' + bar.id)
-        if (detailBtn) detailBtn.onclick = () => { mk.closePopup(); if (onBarClick) onBarClick(bar) }
-      })
-      layerRef.current.addLayer(mk)
-    })
+  // ── Mi ubicación ──
+  function seguirme() {
+    if (gps.current != null) return
+    gps.current = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        const p = { lat: coords.latitude, lng: coords.longitude }
+        const m = mapa.current
+        if (!m) return
+        if (!pinYo.current) {
+          const el = document.createElement('div')
+          el.className = 'mp-yo'
+          pinYo.current = new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(m)
+        } else pinYo.current.setLngLat([p.lng, p.lat])
+        // Las distancias solo se recalculan al moverse de verdad
+        setYo(antes => antes && distancia(antes, p) < 25 ? antes : p)
+        if (irAMi.current) { irAMi.current = false; m.flyTo({ center: [p.lng, p.lat], zoom: 15.5, duration: 900 }) }
+      },
+      err => {
+        if (err.code === 1) { navigator.geolocation.clearWatch(gps.current); gps.current = null }
+        if (irAMi.current) toast(err.code === 1 ? 'Activa el permiso de ubicación para verte en el mapa' : 'No encuentro tu ubicación', 'error')
+        irAMi.current = false
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 },
+    )
+  }
+  function dondeEstoy() {
+    if (!navigator.geolocation) return toast('Tu navegador no da la ubicación', 'error')
+    if (pinYo.current) { mapa.current.flyTo({ center: pinYo.current.getLngLat(), zoom: 15.5, duration: 900 }); return }
+    irAMi.current = true
+    seguirme()
   }
 
-  useEffect(() => { updateMarkers() }, [bares, localCheckins])
-
-  function toggleAdding() {
-    if (adding) {
-      if (pinRef.current) { pinRef.current.remove(); pinRef.current = null }
-      setPinPos(null)
-    }
-    setAdding(p => !p)
+  // ── Buscador ──
+  const q = limpio(texto)
+  const encontrados = q ? conSitio.filter(b => limpio(b.name).includes(q)).slice(0, 5) : []
+  async function buscar() {
+    if (!q) return
+    setSitios('buscando')
+    try {
+      const c = mapa.current.getCenter()
+      setSitios(await buscarSitio(texto.trim(), { lat: c.lat, lng: c.lng }))
+    } catch (e) { console.error(e); setSitios(null); toast('No se pudo buscar. Prueba otra vez', 'error') }
+  }
+  function cerrarBusqueda() { setTexto(''); setSitios(null); document.activeElement?.blur?.() }
+  function verBar(bar) {
+    cerrarBusqueda()
+    setNuevo(null)
+    setFiltro('todos')
+    setTimeout(() => elegir(bar.id), 60)
   }
 
-  function confirm() {
-    if (!pinPos) return
-    onAddBar(pinPos)
-    if (pinRef.current) { pinRef.current.remove(); pinRef.current = null }
-    setPinPos(null)
-    setAdding(false)
-  }
+  // ── Añadir un bar ──
+  useEffect(() => {
+    const m = mapa.current
+    if (nuevo?.lat == null || !m) { pinNuevo.current?.remove(); pinNuevo.current = null; return }
+    if (pinNuevo.current) pinNuevo.current.setLngLat([nuevo.lng, nuevo.lat])
+    else pinNuevo.current = pinSuelto(m, nuevo, setNuevo)
+  }, [nuevo])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div ref={wrapRef} style={{ position: 'relative' }}>
-        <MapBox heightPx={height} onReady={onReady} />
-        {adding && (
-          <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.8)', color: 'white', padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 1000, pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-            👆 Toca el mapa para marcar el bar
+    <div className="mp" style={{ '--mp-abajo': `${abajo}px` }}>
+      <style>{CSS}</style>
+      <div ref={caja} className="mp-lienzo" />
+      {fallo && <div className="empty-state" style={{ paddingTop: 140, position: 'relative' }}><div className="title">Este navegador no puede mostrar el mapa</div><div>Desliza las tarjetas de abajo para ver los bares</div></div>}
+
+      <div className="mp-arriba">
+        <form className="mp-busca" onSubmit={e => { e.preventDefault(); encontrados.length === 1 && !sitios ? verBar(encontrados[0]) : buscar() }}>
+          <input type="text" enterKeyHint="search" aria-label="Buscar un bar o una calle" placeholder="Busca un bar o una calle" value={texto} onChange={e => { setTexto(e.target.value); setSitios(null) }} />
+          {texto && <button type="button" aria-label="Borrar" onClick={cerrarBusqueda}>✕</button>}
+        </form>
+        {q ? (
+          <div className="mp-result">
+            {encontrados.map(b => <button key={b.id} onClick={() => verBar(b)}>🍺 {b.name}<small>{[nota(b) && `★ ${nota(b)}`, b.metros != null && textoDistancia(b.metros)].filter(Boolean).join(' · ')}</small></button>)}
+            {sitios === null && <button onClick={buscar}>Buscar «{texto.trim()}» en el mapa<small>Calles, plazas y otros sitios</small></button>}
+            {sitios === 'buscando' && <button disabled>Buscando…</button>}
+            {Array.isArray(sitios) && (sitios.length
+              ? sitios.map((s, i) => <button key={i} onClick={() => { cerrarBusqueda(); setSel(null); mapa.current?.flyTo({ center: [s.lng, s.lat], zoom: 16, duration: 900 }) }}>📍 {s.titulo}<small>{s.detalle}</small></button>)
+              : <button disabled>No encontré nada con ese nombre</button>)}
+          </div>
+        ) : (
+          <div className="mp-chips">
+            {FILTROS.map(([id, rotulo]) => <button key={id} className={filtro === id ? 'on' : ''} aria-pressed={filtro === id} onClick={() => filtrar(id)}>{rotulo}</button>)}
           </div>
         )}
-        <button onClick={toggleAdding} style={{ position: 'absolute', bottom: 14, right: 14, zIndex: 450, width: 44, height: 44, borderRadius: '50%', background: adding ? '#666' : '#D94F3D', border: 'none', color: 'white', fontSize: 22, cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {adding ? '✕' : '+'}
-        </button>
       </div>
 
-      {pinPos && adding && (
-        <div style={{ background: '#fff', borderTop: '1px solid #eee', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 13 }}>📍 Ubicación marcada</div>
-            <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>Arrastra el pin para ajustar</div>
-          </div>
-          <button onClick={confirm} style={{ background: '#D94F3D', color: 'white', border: 'none', borderRadius: 10, padding: '9px 18px', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
-            Continuar →
-          </button>
-        </div>
-      )}
+      <div className="mp-lado">
+        {!nuevo && <button aria-label="Añadir un bar en el mapa" onClick={() => { setSel(null); setNuevo({}) }}><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21zM12 6.5v6M9 9.5h6" /></svg></button>}
+        <button aria-label="Ver dónde estoy" className={yo ? 'on' : ''} onClick={dondeEstoy}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" /></svg></button>
+      </div>
 
-      <div style={{ padding: '10px 14px', borderTop: '1px solid #eee', background: '#fff' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#999', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
-          {bares.filter(b => b.lat && b.lng).length} de {bares.length} bares en el mapa
+      {nuevo ? (
+        <div className="mp-panel">
+          <b>{nuevo.lat == null ? 'Toca dónde está el bar' : '¿Está aquí el bar?'}</b>
+          <p>{nuevo.lat == null ? 'Acércate todo lo que puedas para afinar' : 'Arrastra el pin si hace falta'}</p>
+          <div className="mp-acc">
+            <button onClick={() => setNuevo(null)}>Cancelar</button>
+            {nuevo.lat != null && <button className="pri" onClick={() => { onAddBar(nuevo); setNuevo(null) }}>Añadir bar aquí</button>}
+          </div>
         </div>
-        <div style={{ maxHeight: 130, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5 }}>
-          {bares.map(bar => (
-            <div key={bar.id} onClick={() => bar.lat && mapRef.current?.setView([bar.lat, bar.lng], 17)}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', background: '#f7f7f5', border: '1px solid #eee', borderRadius: 10, cursor: bar.lat ? 'pointer' : 'default', opacity: bar.lat ? 1 : 0.5 }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: bar.isCrown ? '#D4873A' : '#D94F3D', flexShrink: 0 }} />
-              <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{bar.name} {bar.isCrown ? '👑' : ''}</span>
-              <span style={{ fontSize: 11, color: '#999' }}>{bar.lat ? `★ ${bar.avgScore ? bar.avgScore.toFixed(1) : '—'}` : 'sin ubicación'}</span>
+      ) : visibles.length ? (
+        <div className="mp-tarjetas" ref={carril} onScroll={alDeslizar}>
+          {visibles.map(bar => (
+            <div key={bar.id} data-bar={bar.id} className={`mp-tarjeta${visibles.length === 1 ? ' sola' : ''}`} onClick={() => onBarClick(bar)}>
+              <div className="mp-fila">
+                {bar.image_url ? <img className="mp-foto" src={bar.image_url} alt="" loading="lazy" /> : <div className="mp-foto">🍺</div>}
+                <div className="mp-info">
+                  <div className="mp-nombre"><span>{bar.name}{bar.isCrown ? ' 👑' : ''}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
+                  <div className="mp-dato">{preciosDe(bar).map(p => `${p.nombre} ${p.texto}`).join(' · ') || 'Sin precios'}</div>
+                  <div className="mp-dato">{bar.metros != null ? textoDistancia(bar.metros) : `${bar.reviewCount} reseña${bar.reviewCount === 1 ? '' : 's'}`}</div>
+                </div>
+              </div>
+              <div className="mp-acc" onClick={e => e.stopPropagation()}>
+                <a className="pri" href={comoLlegar(bar)} target="_blank" rel="noreferrer">Cómo llegar</a>
+                {bar.visto ? <button className="hecho" disabled>✓ Estuviste</button> : <button onClick={() => onCheckin(bar.id)}>Estuve aquí</button>}
+              </div>
             </div>
           ))}
         </div>
-      </div>
-    </div>
-  )
-}
-
-export function MiniMapa({ onLocationPick, initialCoords }) {
-  const mapRef = useRef(null)
-  const pinRef = useRef(null)
-
-  function onReady(m) {
-    mapRef.current = m
-
-    if (initialCoords) {
-      const mk = L.marker([initialCoords.lat, initialCoords.lng], { draggable: true }).addTo(m)
-      mk.on('dragend', ev => { const p = ev.target.getLatLng(); onLocationPick({ lat: p.lat, lng: p.lng }) })
-      pinRef.current = mk
-    }
-
-    m.on('click', e => {
-      const { lat, lng } = e.latlng
-      if (pinRef.current) pinRef.current.remove()
-      const mk = L.marker([lat, lng], { draggable: true }).addTo(m)
-      mk.on('dragend', ev => { const p = ev.target.getLatLng(); onLocationPick({ lat: p.lat, lng: p.lng }) })
-      pinRef.current = mk
-      onLocationPick({ lat, lng })
-    })
-  }
-
-  // React to coords changing AFTER mount (e.g. from geolocation)
-  useEffect(() => {
-    if (!initialCoords || !mapRef.current) return
-    const { lat, lng } = initialCoords
-
-    // Move map to new location
-    mapRef.current.setView([lat, lng], 17)
-
-    // Update or create pin
-    if (pinRef.current) pinRef.current.remove()
-    const mk = L.marker([lat, lng], { draggable: true }).addTo(mapRef.current)
-    mk.on('dragend', ev => { const p = ev.target.getLatLng(); onLocationPick({ lat: p.lat, lng: p.lng }) })
-    pinRef.current = mk
-  }, [initialCoords?.lat, initialCoords?.lng])
-
-  return (
-    <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid #ddd', position: 'relative' }}>
-      <MapBox heightPx={180} onReady={onReady} />
-      <div style={{ position: 'absolute', top: 6, left: 6, zIndex: 999, background: 'rgba(0,0,0,0.7)', color: 'white', fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 8, pointerEvents: 'none' }}>
-        👆 Toca para marcar la ubicación
-      </div>
+      ) : (
+        <div className="mp-panel">
+          <b>{bares.length ? 'Ningún bar con este filtro' : 'Aún no hay bares'}</b>
+          <p>{sinSitio ? `${sinSitio} sin ubicación en el mapa` : bares.length ? 'Prueba con otro filtro' : 'Añade el primero con el botón del pin'}</p>
+        </div>
+      )}
     </div>
   )
 }
