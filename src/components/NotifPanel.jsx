@@ -1,7 +1,8 @@
 import { cuando } from '../lib/fecha'
 
-const ICONS = { quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
+const ICONS = { problema:'🛠️', quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
 const TEXTS = {
+  problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
   new_bar: (n) => `${n.from_user?.display_name} añadió ${n.bares?.name}`,
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
   mention: (n) => `${n.from_user?.display_name} te mencionó en ${n.bares?.name}`,
@@ -23,8 +24,9 @@ function timeAgo(d) {
   return `hace ${Math.floor(s/86400)}d`
 }
 
-export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, onQuedadaClick, bares }) {
+export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, onQuedadaClick, onProblemaClick, bares }) {
   function handleClick(n) {
+    if (n.type === 'problema') { onMarkRead(); onProblemaClick(); return }
     if (n.quedada_id || n.type === 'quedada') {
       onMarkRead()
       onQuedadaClick(n.quedada_id)
@@ -59,7 +61,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
             <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Sin notificaciones</div>
           )}
           {notifs.map(n => (
-            <div key={n.id} onClick={() => handleClick(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.quedada_id ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={() => handleClick(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.quedada_id || n.problema_id ? 'pointer' : 'default' }}>
               <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
                 {ICONS[n.type] || '🔔'}
               </div>

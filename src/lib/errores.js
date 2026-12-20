@@ -5,10 +5,13 @@ import { supabase } from './supabase'
 const VERSION = '2026-12'
 const vistos = new Set()
 let enviados = 0
+let ultimo = null
+export const ultimoError = () => ultimo
 
 export async function reportarError(error, extra = '') {
   try {
     const mensaje = String(error?.message || error || 'Error desconocido').slice(0, 1000)
+    ultimo = mensaje
     if (vistos.has(mensaje) || enviados >= 5) return
     vistos.add(mensaje); enviados++
     const { data } = await supabase.auth.getSession()

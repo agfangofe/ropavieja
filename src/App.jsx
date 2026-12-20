@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useBares } from "./hooks/useBares";
 import { useFeed } from "./hooks/useFeed";
@@ -11,6 +11,7 @@ import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib
 import LoginPage from "./pages/LoginPage";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
+const ProblemasPanel = lazy(() => cargar(() => import("./components/ProblemasPanel")));
 const MapaReal = lazy(() => cargar(() => import("./components/MapaReal")));
 const BarDetalleModal = lazy(() => cargar(() => import("./components/BarDetalleModal")));
 const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilModal")));
@@ -34,6 +35,8 @@ import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
 import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo } from "./components/Grupos";
 import Novedades from "./components/Novedades";
+import ProblemaModal from "./components/ProblemaModal";
+import { anotarPantalla } from "./lib/problemas";
 import { conocioLoAnterior, hayNovedades, marcarVistas } from "./lib/novedades";
 import { supabase } from "./lib/supabase";
 
@@ -270,6 +273,12 @@ function SkelFeed({n=2}) {
   ));
 }
 
+// La nota que le ha puesto esta persona, no la media del grupo
+function MiNota({bar,userId}) {
+  const r = (bar.resenas||[]).filter(x=>x.user_id===userId&&x.score!=null).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+  return <div className="with-chip">{r?`Tu nota: ${Number(r.score).toFixed(1).replace(".",",")}`:"Sin puntuar"}</div>;
+}
+
 const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
 export default function App() {
@@ -308,6 +317,17 @@ export default function App() {
   const [quedarEn,setQuedarEn] = useState(null); // null | { bar } : abre el formulario de quedada
   const verQuedadas = () => { setSelectedBar(null); setTab("feed"); setFeedTab("quedadas"); };
   const proponerQuedada = bar => { setQuedarEn({bar}); verQuedadas(); };
+
+  const [contarProblema,setContarProblema] = useState(false);
+  const [verProblemas,setVerProblemas] = useState(false);
+  const [llevaLaApp,setLlevaLaApp] = useState(false);
+  useEffect(()=>{
+    if(!userId) return;
+    let vivo=true;
+    supabase.from("app_admins").select("user_id").maybeSingle().then(({data})=>{ if(vivo) setLlevaLaApp(!!data); });
+    return ()=>{vivo=false};
+  },[userId]);
+  useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); },[tab,feedTab]);
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
@@ -738,9 +758,9 @@ export default function App() {
                     <div className="visit-icon">{bar.isCrown?'👑':'🍺'}</div>
                     <div style={{flex:1}}>
                       <div className="visit-name">{bar.name}</div>
-                      <div className="visit-meta">{bar.barrio||''} · {bar.reviewCount} reseña{bar.reviewCount!==1?'s':''}</div>
+                      {bar.barrio&&<div className="visit-meta">{bar.barrio}</div>}
                     </div>
-                    <div className="with-chip">{bar.avgScore?`★ ${bar.avgScore.toFixed(1)}`:'sin votos'}</div>
+                    <MiNota bar={bar} userId={userId}/>
                   </div>
                 ))}
               </div>
@@ -755,7 +775,7 @@ export default function App() {
                     <div className="visit-name">{bar.name}</div>
                     <div className="visit-meta">{bar.barrio}</div>
                   </div>
-                  <div className="with-chip">{bar.avgScore?`★ ${bar.avgScore.toFixed(1)}`:"sin nota"}</div>
+                  <MiNota bar={bar} userId={userId}/>
                 </div>
               ))}
               {bares.filter(b=>b.userVisited||localCheckins[b.id]).length===0&&(
@@ -763,6 +783,8 @@ export default function App() {
               )}
             </div>
             <AvisosBanner userId={userId} variante="perfil"/>
+            <button onClick={()=>setContarProblema(true)} style={{display:"block",width:"calc(100% - 24px)",margin:"12px 12px 0",padding:"13px 14px",textAlign:"left",background:"var(--paper)",border:"1px solid var(--border-strong)",borderRadius:"var(--radius-lg)",fontFamily:"var(--font-body)",fontSize:14,fontWeight:600,color:"var(--ink)",cursor:"pointer"}}>🛠️ ¿Algo no va bien? Cuéntanoslo</button>
+            {llevaLaApp&&<button className="signout-btn" style={{marginBottom:0,color:"var(--gray-600)"}} onClick={()=>setVerProblemas(true)}>Ver problemas avisados</button>}
             {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
             <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>
           </div>
@@ -794,6 +816,7 @@ export default function App() {
 
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
+        {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
@@ -801,7 +824,8 @@ export default function App() {
         {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onQuedar={proponerQuedada} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
-        {showNotifs&&<NotifPanel onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
+        {showNotifs&&<NotifPanel onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
