@@ -18,6 +18,7 @@ const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilM
 const PerfilAmigo = lazy(() => cargar(() => import("./components/PerfilAmigo")));
 const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
+import RespuestasHistoria from "./components/RespuestasHistoria";
 const NuevoPostModal = lazy(() => cargar(() => import("./components/NuevoPostModal")));
 const QuedadasPanel = lazy(() => cargar(() => import("./components/QuedadasPanel")));
 const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
@@ -320,6 +321,7 @@ export default function App() {
 
   const [contarProblema,setContarProblema] = useState(false);
   const [verProblemas,setVerProblemas] = useState(false);
+  const [respuestasDe,setRespuestasDe] = useState(null); // id de la historia cuyas respuestas se leen
   const [llevaLaApp,setLlevaLaApp] = useState(false);
   useEffect(()=>{
     if(!userId) return;
@@ -543,7 +545,7 @@ export default function App() {
 
         {tab==="feed" && (
           <div className="section">
-            <HistoriasCarrusel historias={historias} userId={userId} onAdd={addHistoria} uploadImage={uploadImage} onDelete={refetchHistorias} />
+            <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} onVerRespuestas={setRespuestasDe} historias={historias} userId={userId} onAdd={addHistoria} uploadImage={uploadImage} onDelete={refetchHistorias} />
 
             {/* Feed sub-tabs */}
             <div style={{display:"flex",gap:3,background:"var(--gray-100)",borderRadius:10,padding:3,margin:"10px 12px 0"}}>
@@ -817,6 +819,7 @@ export default function App() {
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
         {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
+        {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
@@ -825,7 +828,7 @@ export default function App() {
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
-        {showNotifs&&<NotifPanel onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel onRespuestaClick={id=>{setShowNotifs(false);setRespuestasDe(id)}} onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}

@@ -14,7 +14,8 @@ export function useNotificaciones(userId) {
         from_user:profiles!notificaciones_from_user_id_fkey(display_name, avatar_url),
         bares(name),
         quedadas(title, scheduled_at),
-        problemas(nombre, texto)
+        problemas(nombre, texto),
+        historia_respuestas(historia_id, text, emoji)
       `)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })

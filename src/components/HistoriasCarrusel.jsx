@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { toast, confirmar } from '../lib/ui'
+import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
 function Avatar({ profile, size = 52 }) {
@@ -11,13 +11,14 @@ function Avatar({ profile, size = 52 }) {
   )
 }
 
-export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImage, onDelete }) {
+export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, historias, userId, onAdd, uploadImage, onDelete }) {
   const [viewing, setViewing] = useState(null)
   const [viewIdx, setViewIdx] = useState(0)
   const [adding, setAdding] = useState(false)
   const [caption, setCaption] = useState('')
   const [preview, setPreview] = useState(null)
   const [file, setFile] = useState(null)
+  const [destinos, setDestinos] = useState([grupo.id]) // grupos donde saldrá
   const [saving, setSaving] = useState(false)
   const [replyText, setReplyText] = useState('')
   const [sendingReply, setSendingReply] = useState(false)
@@ -31,12 +32,12 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
   const groups = Object.values(byUser)
 
   async function submitHistoria() {
-    if (!file) return
+    if (!file || !destinos.length) return
     setSaving(true)
     try {
       const url = await uploadImage(file)
-      await onAdd({ image_url: url, caption })
-      setAdding(false); setCaption(''); setPreview(null); setFile(null)
+      await onAdd({ image_url: url, caption: caption.trim() || null, grupos: destinos })
+      setAdding(false); setDestinos([grupo.id]); setCaption(''); setPreview(null); setFile(null)
       toast('Historia publicada ✓')
     } catch(e) { console.error(e); toast('No se pudo subir la historia', 'error') }
     finally { setSaving(false) }
@@ -44,27 +45,26 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
 
   async function deleteHistoria(historia) {
     if (!(await confirmar('¿Eliminar esta historia?'))) return
-    await supabase.from('historias').delete().eq('id', historia.id)
+    try { await chk(supabase.from('historias').delete().eq('id', historia.id)) } catch { toast('No se pudo eliminar', 'error'); return }
     setViewing(null)
     if (onDelete) onDelete()
   }
 
   async function sendReply(emoji) {
     const historia = viewing?.items?.[viewIdx]
-    if (!historia) return
+    if (!historia || sendingReply) return
     setSendingReply(true)
     try {
-      await supabase.from('historia_respuestas').insert({
+      // El aviso a quien la subió lo crea la base de datos
+      await chk(supabase.from('historia_respuestas').insert({
         historia_id: historia.id,
         user_id: userId,
-        text: replyText.trim() || null,
+        text: emoji ? null : replyText.trim(),
         emoji: emoji || null,
-      })
-      if (historia.user_id !== userId) {
-        await supabase.from('notificaciones').insert({ user_id: historia.user_id, from_user_id: userId, type: 'mention' })
-      }
-      setReplyText('')
-    } catch(e) { console.error(e) }
+      }))
+      if (!emoji) setReplyText('')
+      toast(`Enviado ✓ Solo lo verá ${viewing.profile?.display_name?.split(' ')[0] || 'quien la subió'}`)
+    } catch(e) { console.error(e); toast('No se pudo enviar', 'error') }
     finally { setSendingReply(false) }
   }
 
@@ -124,19 +124,27 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
             </div>
           )}
 
+          {currentHistoria.user_id === userId ? (
+            <div style={{ padding:'10px 14px 24px', textAlign:'center' }}>
+              <button onClick={() => { setViewing(null); onVerRespuestas(currentHistoria.id) }} style={{ width:'100%', background:'rgba(255,255,255,0.15)', border:'1px solid rgba(255,255,255,0.3)', borderRadius:20, padding:'11px 14px', color:'white', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>Ver respuestas</button>
+              {grupos.length > 1 && <div style={{ color:'rgba(255,255,255,0.75)', fontSize:12, marginTop:8 }}>Sale en {grupos.filter(g => currentHistoria.grupos.includes(g.id)).map(g => g.nombre).join(', ')}</div>}
+            </div>
+          ) : <>
           <div style={{ display:'flex', gap:8, padding:'8px 16px', justifyContent:'center' }}>
             {['❤️','🔥','😂','👏','🍺'].map(e => (
-              <button key={e} onClick={() => sendReply(e)} style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:20, padding:'6px 10px', fontSize:18, cursor:'pointer' }}>{e}</button>
+              <button key={e} aria-label={`Responder ${e}`} disabled={sendingReply} onClick={() => sendReply(e)} style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:20, padding:'6px 10px', fontSize:18, cursor:'pointer' }}>{e}</button>
             ))}
           </div>
 
           <div style={{ display:'flex', gap:8, padding:'8px 14px 20px', background:'rgba(0,0,0,0.4)' }}>
             <input
               value={replyText}
+              maxLength={500}
               onChange={e => setReplyText(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && replyText.trim() && sendReply(null)}
-              placeholder={`Responder a ${viewing.profile?.display_name?.split(' ')[0]}...`}
-              style={{ flex:1, background:'rgba(255,255,255,0.15)', border:'1px solid rgba(255,255,255,0.3)', borderRadius:20, padding:'8px 14px', color:'white', fontSize:13, outline:'none' }}
+              placeholder="Responder en privado…"
+              aria-label={`Responder en privado a ${viewing.profile?.display_name?.split(' ')[0]}`}
+              style={{ flex:1, background:'rgba(255,255,255,0.15)', border:'1px solid rgba(255,255,255,0.3)', borderRadius:20, padding:'8px 14px', color:'white', fontSize:16, outline:'none', minWidth:0 }}
             />
             {replyText.trim() && (
               <button onClick={() => sendReply(null)} disabled={sendingReply} style={{ background:'var(--red)', border:'none', borderRadius:20, padding:'8px 14px', color:'white', fontSize:12, fontWeight:700, cursor:'pointer' }}>
@@ -144,6 +152,7 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
               </button>
             )}
           </div>
+          </>}
         </div>
       )}
 
@@ -157,7 +166,19 @@ export default function HistoriasCarrusel({ historias, userId, onAdd, uploadImag
               {preview ? <img src={preview} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <div style={{ textAlign:'center', color:'var(--gray-400)' }}><div style={{ fontSize:36 }}>📸</div><div style={{ fontSize:13, marginTop:6 }}>Toca para añadir foto</div></div>}
             </div>
             <input className="form-input" placeholder="¿Qué está pasando? (opcional)" value={caption} onChange={e => setCaption(e.target.value)} style={{ marginBottom:12 }} />
-            <button className="primary-btn" onClick={submitHistoria} disabled={!file||saving}>{saving?'Publicando...':'Publicar historia'}</button>
+            {grupos.length > 1 && (
+              <div role="group" aria-label="Grupos donde sale" style={{ marginBottom:14 }}>
+                <div style={{ fontSize:13, fontWeight:600, color:'var(--ink)', marginBottom:8 }}>¿En qué grupos sale?</div>
+                <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+                  {grupos.map(g => {
+                    const on = destinos.includes(g.id)
+                    return <button key={g.id} aria-pressed={on} disabled={saving} onClick={() => setDestinos(d => on ? d.filter(x => x !== g.id) : [...d, g.id])} style={{ maxWidth:'100%', overflowWrap:'anywhere', minHeight:40, padding:'8px 14px', borderRadius:20, border:`1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--paper)', color: on ? 'var(--paper)' : 'var(--ink)', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>{on ? '✓ ' : ''}{g.nombre}</button>
+                  })}
+                </div>
+                {!destinos.length && <div style={{ fontSize:13, color:'var(--red-dark)', marginTop:8 }}>Elige al menos un grupo</div>}
+              </div>
+            )}
+            <button className="primary-btn" onClick={submitHistoria} disabled={!file||saving||!destinos.length}>{saving?'Publicando...':'Publicar historia'}</button>
             <button className="cancel-lnk" onClick={() => setAdding(false)}>Cancelar</button>
           </div>
         </div>

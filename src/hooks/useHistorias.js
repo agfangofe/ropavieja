@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import { chk } from '../lib/ui'
 
 export function useHistorias(userId, grupo) {
   const [historias, setHistorias] = useState([])
@@ -13,6 +14,7 @@ export function useHistorias(userId, grupo) {
       .from('historias')
       .select(`*, profiles!historias_user_id_fkey(display_name, avatar_url), bares(name)`)
       .in('user_id', grupo.ids)
+      .contains('grupos', [grupo.id])
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
     if (data && actual.current === grupo.id) setHistorias(data)
@@ -30,15 +32,10 @@ export function useHistorias(userId, grupo) {
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetch, userId, grupo])
 
-  async function addHistoria({ bar_id, image_url, caption }) {
-    await supabase.from('historias').insert({ user_id: userId, bar_id, image_url, caption })
+  async function addHistoria({ bar_id, image_url, caption, grupos }) {
+    await chk(supabase.from('historias').insert({ user_id: userId, bar_id, image_url, caption, grupos }))
     fetch()
   }
 
-  async function uploadAndAddHistoria(file, bar_id, caption, uploadFn) {
-    const url = await uploadFn(file)
-    await addHistoria({ bar_id, image_url: url, caption })
-  }
-
-  return { historias, addHistoria, uploadAndAddHistoria, refetch: fetch }
+  return { historias, addHistoria, refetch: fetch }
 }
