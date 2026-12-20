@@ -150,6 +150,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .action-btn{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-600);background:none;border:none;cursor:pointer;padding:0}
 .action-btn.liked{color:var(--red)}
 .action-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.action-btn.liked svg{fill:currentColor}
 .debate-open-btn{margin-left:auto;font-size:10px;font-weight:600;background:var(--red-light);color:var(--red-dark);border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:var(--font-display)}
 .profile-hero{background:var(--ink);padding:20px 16px 16px;text-align:center}
 .profile-big-avatar{width:76px;height:76px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
