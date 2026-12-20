@@ -1,9 +1,10 @@
+import { cargar } from '../lib/carga'
 import { useState, useRef, lazy, Suspense } from 'react'
 import { toast } from '../lib/ui'
 import { buscarSitio } from '../lib/geo'
 import CamposPrecio from './CamposPrecio'
 
-const MiniMapa = lazy(() => import('./MiniMapa'))
+const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 const MAX_FOTOS = 10
 

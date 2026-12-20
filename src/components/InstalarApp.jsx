@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ocultar } from '../lib/ocultar'
 import { esIOS, esAndroid, esMovil, esNavegadorInterno, estaInstalada, instalarOcultado, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
 
 const IconoCompartir = () => (
@@ -36,7 +37,7 @@ export default function InstalarApp({ variante = 'banner' }) {
     cerrar: { marginLeft: 'auto', background: 'none', border: 'none', color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0 },
     enlace: { background: 'none', border: 'none', padding: 0, color: oscuro ? '#FDFCFA' : 'var(--red-dark)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' },
   }
-  const cerrar = () => { setOculto(true); try { localStorage.setItem(CLAVE_INSTALAR_OCULTO, '1') } catch { /* sin almacenamiento */ } }
+  const cerrar = () => { setOculto(true); ocultar(CLAVE_INSTALAR_OCULTO) }
 
   const Paso = ({ n, children }) => <div style={c.paso}><span style={c.num}>{n}</span><span>{children}</span></div>
 

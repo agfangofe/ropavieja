@@ -3,10 +3,11 @@ import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
+import IconoFavorito from './IconoFavorito'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 
-export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile, tabInicial = 'info' }) {
+export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile, esFav, onToggleFav, onQuedar, tabInicial = 'info' }) {
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
@@ -164,6 +165,13 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
             )}
           </div>
         </div>
+
+        {!editing && (
+          <div style={{ display:'flex', gap:8, marginBottom:14 }}>
+            <button onClick={()=>onQuedar(bar)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}>📅 Quedar aquí</button>
+            <button aria-pressed={esFav} onClick={()=>onToggleFav(bar.id,esFav)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:esFav?'var(--red-light)':'var(--gray-100)',color:esFav?'var(--red-dark)':'var(--ink)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)',display:'flex',alignItems:'center',justifyContent:'center',gap:6 }}><IconoFavorito activo={esFav} size={16}/> Favorito</button>
+          </div>
+        )}
 
         {editing && (
           <div style={{ marginBottom:14 }}>

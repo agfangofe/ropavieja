@@ -9,17 +9,17 @@ import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
-const AddBarModal = lazy(() => import("./components/AddBarModal"));
-const DebateModal = lazy(() => import("./components/DebateModal"));
-const MapaReal = lazy(() => import("./components/MapaReal"));
-const BarDetalleModal = lazy(() => import("./components/BarDetalleModal"));
-const EditPerfilModal = lazy(() => import("./components/EditPerfilModal"));
-const PerfilAmigo = lazy(() => import("./components/PerfilAmigo"));
-const NotifPanel = lazy(() => import("./components/NotifPanel"));
+const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
+const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
+const MapaReal = lazy(() => cargar(() => import("./components/MapaReal")));
+const BarDetalleModal = lazy(() => cargar(() => import("./components/BarDetalleModal")));
+const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilModal")));
+const PerfilAmigo = lazy(() => cargar(() => import("./components/PerfilAmigo")));
+const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
-const NuevoPostModal = lazy(() => import("./components/NuevoPostModal"));
-const QuedadasPanel = lazy(() => import("./components/QuedadasPanel"));
-const EstadisticasPanel = lazy(() => import("./components/EstadisticasPanel"));
+const NuevoPostModal = lazy(() => cargar(() => import("./components/NuevoPostModal")));
+const QuedadasPanel = lazy(() => cargar(() => import("./components/QuedadasPanel")));
+const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
 import AvisosBanner from "./components/AvisosBanner";
 import InstalarApp from "./components/InstalarApp";
 import FotoAmpliada from "./components/FotoAmpliada";
@@ -28,6 +28,8 @@ import FotosPost from "./components/FotosPost";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
+import ProximaQuedada from "./components/ProximaQuedada";
+import { cargar } from "./lib/carga";
 
 
 const CSS = `
@@ -291,6 +293,10 @@ export default function App() {
   const [showNewPost,setShowNewPost] = useState(false);
   const [feedTab,setFeedTab] = useState("todo"); // todo | resenas | posts | quedadas | stats
 
+  const [quedarEn,setQuedarEn] = useState(null); // null | { bar } : abre el formulario de quedada
+  const verQuedadas = () => { setSelectedBar(null); setTab("feed"); setFeedTab("quedadas"); };
+  const proponerQuedada = bar => { setQuedarEn({bar}); verQuedadas(); };
+
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
@@ -361,7 +367,9 @@ export default function App() {
 
         {tab==="ranking" && (
           <div className="section">
-            {/* ¿Dónde vamos hoy? — prominente arriba */}
+            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={()=>proponerQuedada(null)} onToggleAsistencia={toggleAsistencia}/>
+
+            {/* ¿Dónde vamos hoy? */}
             <div style={{padding:'12px 12px 0'}}>
               <button
                 onClick={()=>setDondeResult(bares.length?bares[Math.floor(Math.random()*bares.length)].name:"¡Añade bares primero!")}
@@ -460,6 +468,7 @@ export default function App() {
               bares={bares}
               localCheckins={localCheckins}
               onCheckin={handleCheckin}
+              onToggleFav={toggleFav}
               onBarClick={(bar) => setSelectedBar(bar)}
               onAddBar={(coords) => {
                 setPendingCoords(coords);
@@ -475,7 +484,7 @@ export default function App() {
 
             {/* Feed sub-tabs */}
             <div style={{display:"flex",gap:3,background:"var(--gray-100)",borderRadius:10,padding:3,margin:"10px 12px 0"}}>
-              {[["todo","Todo"],["resenas","Reseñas"],["posts","Posts"],["quedadas","📅"]].map(([id,label])=>(
+              {[["todo","Todo"],["resenas","Reseñas"],["posts","Posts"],["quedadas","📅 Quedadas"]].map(([id,label])=>(
                 <button key={id} onClick={()=>setFeedTab(id)} style={{flex:1,padding:"6px 2px",border:"none",borderRadius:8,fontSize:10,fontWeight:600,cursor:"pointer",background:feedTab===id?"var(--paper)":"none",color:feedTab===id?"var(--ink)":"var(--gray-600)",boxShadow:feedTab===id?"0 1px 3px rgba(0,0,0,0.1)":"none",fontFamily:"var(--font-display)"}}>
                   {label}
                 </button>
@@ -494,7 +503,7 @@ export default function App() {
 
             {/* Quedadas tab */}
             {feedTab==="quedadas" && (
-              <Suspense fallback={<Cargando/>}><QuedadasPanel quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={createQuedada} onToggleAsistencia={toggleAsistencia} onDeleteQuedada={deleteQuedada} /></Suspense>
+              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={createQuedada} onToggleAsistencia={toggleAsistencia} onDeleteQuedada={deleteQuedada} /></Suspense>
             )}
 
             {/* Stats tab */}
@@ -710,6 +719,7 @@ export default function App() {
                 <div style={{fontSize:13,color:"var(--gray-400)",padding:"12px 0"}}>Aún no has marcado ninguna visita</div>
               )}
             </div>
+            <AvisosBanner userId={userId} variante="perfil"/>
             <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>
           </div>
         )}
@@ -741,10 +751,10 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onQuedar={proponerQuedada} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
-        {showNotifs&&<NotifPanel notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel onQuedadaClick={()=>{setShowNotifs(false);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}

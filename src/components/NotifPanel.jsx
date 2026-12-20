@@ -1,4 +1,6 @@
-const ICONS = { new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
+import { cuando } from '../lib/fecha'
+
+const ICONS = { quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
 const TEXTS = {
   new_bar: (n) => `${n.from_user?.display_name} añadió ${n.bares?.name}`,
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
@@ -9,7 +11,8 @@ const TEXTS = {
   post_tag: (n) => `${n.from_user?.display_name} te etiquetó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_reply: (n) => `${n.from_user?.display_name} también comentó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_like: (n) => `A ${n.from_user?.display_name} le gusta tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}`,
+  quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}${n.quedadas ? ', ' + cuando(n.quedadas.scheduled_at) : ''}`,
+  quedada_join: (n) => `${n.from_user?.display_name} se apunta a ${n.quedadas?.title || 'tu quedada'}`,
 }
 
 function timeAgo(d) {
@@ -20,8 +23,13 @@ function timeAgo(d) {
   return `hace ${Math.floor(s/86400)}d`
 }
 
-export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, bares }) {
+export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, onQuedadaClick, bares }) {
   function handleClick(n) {
+    if (n.quedada_id || n.type === 'quedada') {
+      onMarkRead()
+      onQuedadaClick()
+      return
+    }
     if (n.post_id && onPostClick) {
       onMarkRead()
       onPostClick(n.post_id)
@@ -51,7 +59,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
             <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Sin notificaciones</div>
           )}
           {notifs.map(n => (
-            <div key={n.id} onClick={() => handleClick(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={() => handleClick(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.quedada_id ? 'pointer' : 'default' }}>
               <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
                 {ICONS[n.type] || '🔔'}
               </div>

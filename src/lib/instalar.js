@@ -1,3 +1,5 @@
+import { estaOculto } from './ocultar'
+
 // Detección de plataforma y del aviso de instalación de Android/Chrome.
 export const CLAVE_INSTALAR_OCULTO = 'barrio.instalar.oculto'
 
@@ -15,7 +17,7 @@ export function estaInstalada() {
 }
 
 export function instalarOcultado() {
-  try { return localStorage.getItem(CLAVE_INSTALAR_OCULTO) === '1' } catch { return false }
+  return estaOculto(CLAVE_INSTALAR_OCULTO)
 }
 
 // Android/Chrome avisa de que se puede instalar con este evento; lo guardamos para usarlo en un botón.

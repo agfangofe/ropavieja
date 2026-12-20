@@ -14,6 +14,7 @@ export function useHistorias(userId) {
   }, [])
 
   useEffect(() => {
+    if (!userId) return // los datos solo se ven con sesión
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
@@ -22,7 +23,7 @@ export function useHistorias(userId) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'historias' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
-  }, [fetch])
+  }, [fetch, userId])
 
   async function addHistoria({ bar_id, image_url, caption }) {
     await supabase.from('historias').insert({ user_id: userId, bar_id, image_url, caption })

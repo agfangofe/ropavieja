@@ -20,6 +20,7 @@ export function usePosts(userId) {
   }, [userId])
 
   useEffect(() => {
+    if (!userId) return // los datos solo se ven con sesión
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
@@ -31,7 +32,7 @@ export function usePosts(userId) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [fetch])
+  }, [fetch, userId])
 
   async function createPost({ text, image_url, amigos }) {
     const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, text, image_url }).select('id').single()

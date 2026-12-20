@@ -47,6 +47,7 @@ export function useFeed(userId) {
   }, [userId])
 
   useEffect(() => {
+    if (!userId) return // los datos solo se ven con sesión
     fetchFeed()
 
     let t
@@ -62,7 +63,7 @@ export function useFeed(userId) {
       .subscribe()
 
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
-  }, [fetchFeed])
+  }, [fetchFeed, userId])
 
   async function toggleLike(resenaId, currentlyLiked) {
     if (currentlyLiked) {

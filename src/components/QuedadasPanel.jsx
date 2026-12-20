@@ -1,24 +1,30 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { cuando } from '../lib/fecha'
 import { toast, confirmar } from '../lib/ui'
-
-function timeStr(dt) {
-  const d = new Date(dt)
-  return d.toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' }) + ' · ' + d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' })
-}
 
 function initials(name) {
   return name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
 }
 
-export default function QuedadasPanel({ quedadas, userId, bares, onCreateQuedada, onToggleAsistencia, onDeleteQuedada }) {
+export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, userId, bares, onCreateQuedada, onToggleAsistencia, onDeleteQuedada }) {
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ title:'', description:'', bar_id:'', date:'', time:'' })
   const [saving, setSaving] = useState(false)
+
+  // Se llega desde "Quedar aquí" o "Proponer": abre el formulario ya relleno
+  useEffect(() => {
+    if (!proponer) return
+    const bar = proponer.bar
+    setShowForm(true)
+    setForm({ title: bar ? `Quedada en ${bar.name.trim()}` : '', description:'', bar_id: bar?.id || '', date:'', time:'' })
+    onProponerUsado()
+  }, [proponer])
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
   async function submit() {
     if (!form.title.trim() || !form.date || !form.time) return
+    if (new Date(`${form.date}T${form.time}`) < new Date()) { toast('Esa fecha ya ha pasado', 'error'); return }
     setSaving(true)
     try {
       const scheduled_at = new Date(`${form.date}T${form.time}`).toISOString()
@@ -87,7 +93,7 @@ export default function QuedadasPanel({ quedadas, userId, bares, onCreateQuedada
               <div style={{ flex:1 }}>
                 <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)' }}>{q.title}</div>
                 <div style={{ fontSize:11, color:'var(--gray-400)', marginTop:3 }}>
-                  🕐 {timeStr(q.scheduled_at)}
+                  🕐 {cuando(q.scheduled_at)}
                   {q.bares && <span> · 📍 {q.bares.name}</span>}
                 </div>
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}

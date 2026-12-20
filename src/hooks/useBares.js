@@ -56,6 +56,7 @@ export function useBares(userId) {
   }, [userId])
 
   useEffect(() => {
+    if (!userId) return // los datos solo se ven con sesión
     fetchBares()
 
     // Realtime subscription
@@ -70,7 +71,7 @@ export function useBares(userId) {
       .subscribe()
 
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
-  }, [fetchBares])
+  }, [fetchBares, userId])
 
   async function addBar(data) {
     const { data: nuevo, error } = await supabase.from('bares').insert({

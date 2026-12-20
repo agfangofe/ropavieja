@@ -36,11 +36,11 @@ const CSS = `
 .mp-info{flex:1;min-width:0}
 .mp-nombre{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ink)}
 .mp-nombre span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mp-nombre .mp-fav{color:var(--red);align-self:center;display:flex;margin-right:-3px}
 .mp-nombre b{font-size:15px;white-space:nowrap}
 .mp-dato{font-size:13px;color:var(--gray-600);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-acc{display:flex;gap:8px;margin-top:10px}
 .mp-acc a,.mp-acc button{flex:1;height:38px;border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--gray-100);color:var(--ink);font-family:var(--font-body)}
+.mp-acc .mp-fav{flex:0 0 46px;color:var(--gray-600)}.mp-acc .mp-fav.on{background:var(--red-light);color:var(--red)}
 .mp-acc .pri{background:var(--red);color:#fff}
 .mp-acc .hecho{background:var(--green-light);color:var(--green);cursor:default}
 .mp-panel{position:absolute;left:12px;right:12px;bottom:28px;z-index:5;background:var(--paper);border-radius:18px;padding:14px;box-shadow:0 3px 14px rgba(26,25,22,.2);font-size:14px;color:var(--ink)}
@@ -81,7 +81,7 @@ function elementoPin(bar) {
   return el
 }
 
-export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, onBarClick }) {
+export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, localCheckins, onBarClick }) {
   const caja = useRef(null)
   const mapa = useRef(null)
   const pines = useRef({})
@@ -337,7 +337,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
               <div className="mp-fila">
                 {bar.image_url ? <img className="mp-foto" src={bar.image_url} alt="" loading="lazy" /> : <div className="mp-foto">🍺</div>}
                 <div className="mp-info">
-                  <div className="mp-nombre">{bar.isFav && <i className="mp-fav" role="img" aria-label="En tus favoritos"><IconoFavorito activo size={14} /></i>}<span>{bar.name}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
+                  <div className="mp-nombre"><span>{bar.name}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
                   <div className="mp-dato">{preciosDe(bar).map(p => `${p.nombre} ${p.texto}`).join(' · ') || 'Sin precios'}</div>
                   <div className="mp-dato">{bar.metros != null ? textoDistancia(bar.metros) : `${bar.reviewCount} reseña${bar.reviewCount === 1 ? '' : 's'}`}</div>
                 </div>
@@ -345,6 +345,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, localCheckins, on
               <div className="mp-acc" onClick={e => e.stopPropagation()}>
                 <a className="pri" href={comoLlegar(bar)} target="_blank" rel="noreferrer">Cómo llegar</a>
                 {bar.visto ? <button className="hecho" disabled>✓ Estuviste</button> : <button onClick={() => onCheckin(bar.id)}>Estuve aquí</button>}
+                <button className={`mp-fav${bar.isFav ? ' on' : ''}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav ? 'Quitar de' : 'Añadir a'} favoritos: ${bar.name}`} onClick={() => onToggleFav(bar.id, bar.isFav)}><IconoFavorito activo={bar.isFav} /></button>
               </div>
             </div>
           ))}

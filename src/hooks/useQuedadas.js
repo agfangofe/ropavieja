@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { toast } from '../lib/ui'
 
 export function useQuedadas(userId) {
   const [quedadas, setQuedadas] = useState([])
@@ -14,6 +15,7 @@ export function useQuedadas(userId) {
   }, [])
 
   useEffect(() => {
+    if (!userId) return // los datos solo se ven con sesión
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
@@ -22,7 +24,7 @@ export function useQuedadas(userId) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quedada_asistentes' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [fetch])
+  }, [fetch, userId])
 
   async function createQuedada({ title, description, bar_id, scheduled_at }) {
     const { data, error } = await supabase.from('quedadas').insert({ user_id: userId, title, description, bar_id, scheduled_at }).select().single()
@@ -39,8 +41,11 @@ export function useQuedadas(userId) {
   }
 
   async function toggleAsistencia(quedadaId, attending) {
-    if (attending) await supabase.from('quedada_asistentes').delete().eq('quedada_id', quedadaId).eq('user_id', userId)
-    else await supabase.from('quedada_asistentes').insert({ quedada_id: quedadaId, user_id: userId })
+    const { error } = attending
+      ? await supabase.from('quedada_asistentes').delete().eq('quedada_id', quedadaId).eq('user_id', userId)
+      : await supabase.from('quedada_asistentes').insert({ quedada_id: quedadaId, user_id: userId })
+    if (error) toast('No se pudo guardar', 'error')
+    else toast(attending ? 'Ya no estás apuntado' : 'Apuntado ✓')
     fetch()
   }
 
