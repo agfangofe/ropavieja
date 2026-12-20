@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { comprimirImagen } from './imagen'
+import { comprimirImagen, CAPTURA } from './imagen'
 import { ultimoError } from './errores'
 import { estaInstalada } from './instalar'
 
@@ -15,7 +15,7 @@ export async function contarProblema({ texto, imagen }) {
   if (!userId) throw new Error('sin sesión')
   let captura = null
   if (imagen) {
-    const file = await comprimirImagen(imagen)
+    const file = await comprimirImagen(imagen, CAPTURA)
     const ext = (file.name?.split('.').pop() || 'jpg').toLowerCase()
     captura = `${userId}/${Date.now()}.${ext}`
     const { error } = await supabase.storage.from('capturas').upload(captura, file, { contentType: file.type || 'image/jpeg' })

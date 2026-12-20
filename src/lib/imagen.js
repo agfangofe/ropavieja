@@ -1,20 +1,28 @@
-// Reduce las fotos del móvil antes de subirlas: lado mayor 1600 px y JPEG al 80 %.
-// Una foto de 3-4 MB queda en unos 200-400 KB. Si algo falla, se sube la original.
-const LADO_MAX = 1600
-const CALIDAD = 0.8
+// Reduce las fotos del móvil antes de subirlas, para que quepan muchas más en el plan gratis.
+// Se baja la calidad poco a poco hasta entrar en el peso. Si algo falla, se sube la original.
+const FOTO = { lado: 1280, peso: 250 * 1024 }
+export const AVATAR = { lado: 512, peso: 80 * 1024 }
+export const CAPTURA = { lado: 1600, peso: 400 * 1024 } // más grande: hay que poder leer el texto
+const CALIDADES = [0.8, 0.7, 0.6, 0.5]
 
-export async function comprimirImagen(file) {
+export async function comprimirImagen(file, { lado, peso } = FOTO) {
   if (!file || !file.type?.startsWith('image/') || file.type === 'image/gif') return file
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-    const escala = Math.min(1, LADO_MAX / Math.max(bitmap.width, bitmap.height))
+    const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height))
     const w = Math.round(bitmap.width * escala)
     const h = Math.round(bitmap.height * escala)
     const canvas = document.createElement('canvas')
     canvas.width = w; canvas.height = h
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h)
+    const ctx = canvas.getContext('2d')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(bitmap, 0, 0, w, h)
     bitmap.close?.()
-    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', CALIDAD))
+    let blob = null
+    for (const calidad of CALIDADES) {
+      blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', calidad)) || blob
+      if (blob && blob.size <= peso) break
+    }
     if (!blob || blob.size >= file.size) return file
     return new File([blob], (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
   } catch (e) {

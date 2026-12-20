@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { comprimirImagen } from '../lib/imagen'
+import { comprimirImagen, AVATAR } from '../lib/imagen'
 import { toast, chk } from '../lib/ui'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
@@ -34,7 +34,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
       let avatar_url = profile?.avatar_url
       if (avatarFile) {
         // Nombre nuevo cada vez: así el móvil no sigue enseñando la foto anterior guardada en caché
-        const file = await comprimirImagen(avatarFile)
+        const file = await comprimirImagen(avatarFile, AVATAR)
         const path = `avatars/${profile.id}-${Date.now()}.jpg`
         await chk(supabase.storage.from('bar-images').upload(path, file, { contentType: file.type || 'image/jpeg', cacheControl: '31536000' }))
         avatar_url = supabase.storage.from('bar-images').getPublicUrl(path).data.publicUrl
