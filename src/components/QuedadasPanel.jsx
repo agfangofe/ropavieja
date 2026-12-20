@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { cuando } from '../lib/fecha'
+import { useGrupo } from '../hooks/useGrupos'
 import { toast, confirmar } from '../lib/ui'
 
 function initials(name) {
@@ -7,6 +8,7 @@ function initials(name) {
 }
 
 export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, userId, bares, onCreateQuedada, onToggleAsistencia, onDeleteQuedada }) {
+  const grupo = useGrupo()
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ title:'', description:'', bar_id:'', date:'', time:'' })
   const [saving, setSaving] = useState(false)
@@ -98,7 +100,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
                 </div>
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
-              {q.user_id === userId && (
+              {(q.user_id === userId || (grupo.soyAdmin && !grupo.ids.includes(q.user_id))) && (
                 <button onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}>✕</button>
               )}
             </div>

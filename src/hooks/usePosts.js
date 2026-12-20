@@ -21,7 +21,8 @@ export function usePosts(userId, grupo) {
       .limit(30)
     if (actual.current !== grupoId) return
     if (data) {
-      setPosts(data.map(p => ({ ...p, userLiked: p.post_likes.some(l => l.user_id === userId), likeCount: p.post_likes.length })))
+      const ex = x => x.profiles ? x : { ...x, profiles: { display_name: 'Antiguo miembro' } }
+      setPosts(data.map(p => ({ ...ex(p), post_comentarios: p.post_comentarios.map(ex), post_etiquetas: p.post_etiquetas.map(ex), userLiked: p.post_likes.some(l => l.user_id === userId), likeCount: p.post_likes.length })))
     }
     setLoading(false)
   }, [userId, grupoId])
@@ -41,6 +42,10 @@ export function usePosts(userId, grupo) {
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
   }, [fetch, userId, grupoId])
+
+  // Alguien ha entrado o salido del grupo
+  const gente = grupo?.ids.join()
+  useEffect(() => { fetch() }, [fetch, gente])
 
   async function createPost({ text, image_url, amigos }) {
     const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, grupo_id: grupoId, text, image_url }).select('id').single()

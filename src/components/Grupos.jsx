@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { toast } from '../lib/ui'
+import { useEffect, useState } from 'react'
+import { toast, confirmar } from '../lib/ui'
 import { enlaceInvitacion, leerCodigo } from '../lib/invitacion'
 
 const personas = n => `${n} ${n === 1 ? 'persona' : 'personas'}`
@@ -82,8 +82,33 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
   )
 }
 
-export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear, onUnirse, onRenombrar, onOpenProfile, onClose }) {
+export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear, onUnirse, onRenombrar, onRenovarEnlace, onExpulsar, onSalir, onRecargar, onOpenProfile, onClose }) {
   const [nuevoNombre, setNuevoNombre] = useState(null)
+  const [gestionando, setGestionando] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  useEffect(() => { onRecargar() }, []) // por si han anulado el enlace mientras tanto
+
+  async function hacer(fn, ok) {
+    setOcupado(true)
+    try { await fn(); toast(ok); return true } catch (e) { console.error(e); toast('No se pudo hacer el cambio', 'error') } finally { setOcupado(false) }
+  }
+  async function expulsar(m) {
+    const quien = m.display_name || 'esta persona'
+    if (!(await confirmar(`¿Expulsar a ${quien}?`, { boton: 'Expulsar', detalle: 'Dejará de ver el grupo. Sus posts se quedan y podrás borrarlos. El enlace actual dejará de funcionar y se creará otro.' }))) return
+    hacer(() => onExpulsar(grupo.id, m.id), `${quien} ya no está en el grupo`)
+  }
+  async function renovar() {
+    if (!(await confirmar('¿Anular el enlace actual?', { boton: 'Anular y crear otro', detalle: 'Nadie más podrá entrar con el enlace que ya has mandado. Quien ya está dentro se queda.' }))) return
+    hacer(() => onRenovarEnlace(grupo.id), 'Enlace nuevo creado ✓')
+  }
+  async function salir() {
+    const solo = grupo.miembros.length === 1
+    const unicoAdmin = grupo.soyAdmin && grupo.miembros.filter(m => m.rol === 'admin').length === 1
+    const detalle = solo ? 'Eres la última persona: se borrará el grupo con sus posts y quedadas. No se puede deshacer.'
+      : `Dejarás de ver lo del grupo y ellos tus opiniones. Tus posts se quedan: si no quieres, bórralos antes.${unicoAdmin ? ' Pasará a administrarlo quien lleve más tiempo.' : ''}`
+    if (!(await confirmar(`¿Salir de «${grupo.nombre}»?`, { boton: solo ? 'Salir y borrar el grupo' : 'Salir', detalle }))) return
+    if (await hacer(() => onSalir(grupo.id), 'Has salido del grupo')) onClose()
+  }
   async function guardarNombre() {
     try { await onRenombrar(grupo.id, nuevoNombre.trim()); setNuevoNombre(null); toast('Nombre cambiado ✓') } catch (e) { console.error(e); toast('No se pudo cambiar el nombre', 'error') }
   }
@@ -104,7 +129,17 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
             <button style={{ ...enlace, color: 'var(--gray-600)' }} onClick={() => setNuevoNombre(null)}>Cancelar</button>
           </div>
         )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '12px 0 14px' }}>
+        {gestionando ? (
+          <div style={{ margin: '12px 0 14px' }}>
+            {grupo.miembros.map(m => (
+              <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44, borderBottom: '1px solid var(--border)', fontSize: 14, color: 'var(--ink)' }}>
+                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{m.display_name || 'Alguien'}{m.id === userId ? ' (tú)' : ''}</span>
+                {m.id !== userId && <button style={enlace} disabled={ocupado} onClick={() => expulsar(m)}>Expulsar</button>}
+              </div>
+            ))}
+            <button style={{ ...enlace, marginTop: 6 }} disabled={ocupado} onClick={renovar}>Anular el enlace y crear otro</button>
+          </div>
+        ) : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '12px 0 14px' }}>
           {grupo.miembros.map(m => (
             <button key={m.id} onClick={() => { onClose(); onOpenProfile(m.id) }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px 6px 6px', borderRadius: 20, border: '1px solid var(--border)', background: 'var(--gray-50)', fontSize: 13, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
               <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--red)', color: 'white', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -113,7 +148,8 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
               {m.id === userId ? 'Tú' : m.display_name || 'Alguien'}
             </button>
           ))}
-        </div>
+        </div>}
+        {grupo.soyAdmin && <button style={{ ...enlace, display: 'block', marginBottom: 8 }} onClick={() => setGestionando(v => !v)}>{gestionando ? 'Listo' : 'Gestionar personas y enlace'}</button>}
         {grupo.codigo && <button className="primary-btn" onClick={() => compartirGrupo(grupo)}>Invitar a «{grupo.nombre}»</button>}
         <p style={{ ...nota, marginTop: 8 }}>Quien tenga el enlace puede entrar, así que mándalo solo a tu gente.</p>
 
@@ -130,6 +166,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
           })}
         </>}
         <CrearOUnirse onCrear={onCrear} onUnirse={onUnirse} onHecho={onClose} />
+        <button style={{ ...enlace, display: 'block', margin: '22px auto 0' }} disabled={ocupado} onClick={salir}>Salir de «{grupo.nombre}»</button>
       </div>
     </div>
   )

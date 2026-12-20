@@ -273,7 +273,7 @@ const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--g
 export default function App() {
   const {session,profile,loading:authLoading,signInWithGoogle,signOut} = useAuth();
   const userId = session?.user?.id;
-  const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,recargar:recargarGrupos} = useGrupos(userId);
+  const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
@@ -562,7 +562,7 @@ export default function App() {
                           : <div className="feed-bar-ref">💬 Post libre</div>}
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
-                      {post.user_id===userId && (
+                      {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
                         <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
                       )}
                     </div>
@@ -785,7 +785,7 @@ export default function App() {
           ))}
         </div>
 
-        {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
+        {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}

@@ -33,6 +33,10 @@ export function useQuedadas(userId, grupo) {
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
   }, [fetch, userId, grupoId])
 
+  // Alguien ha entrado o salido del grupo
+  const gente = grupo?.ids.join()
+  useEffect(() => { fetch() }, [fetch, gente])
+
   async function createQuedada({ title, description, bar_id, scheduled_at }) {
     const { data, error } = await supabase.from('quedadas').insert({ user_id: userId, grupo_id: grupoId, title, description, bar_id, scheduled_at }).select().single()
     if (error) throw error

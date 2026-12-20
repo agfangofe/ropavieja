@@ -33,7 +33,10 @@ export function useGrupos(userId) {
     const ch = supabase.channel(`grupos-${userId}-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'grupo_miembros' }, cargar)
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    // Al volver a la app puede haber cambios que el móvil dormido no recibió
+    const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', alVolver) }
   }, [cargar, userId])
 
   const cambiar = useCallback(id => {
@@ -49,6 +52,13 @@ export function useGrupos(userId) {
     return data
   }
 
+  // Cambia algo del grupo y vuelve a cargarlo
+  async function gestionar(nombre, args) {
+    const { error } = await supabase.rpc(nombre, args)
+    if (error) throw error
+    await cargar()
+  }
+
   const { grupos } = estado
   const grupo = useMemo(() => grupos.find(g => g.id === activo) || grupos[0] || null, [grupos, activo])
   return {
@@ -56,6 +66,9 @@ export function useGrupos(userId) {
     cargando: !!userId && estado.de !== userId,
     crear: nombre => accion('crear_grupo', { p_nombre: nombre }),
     unirse: codigo => accion('unirse_a_grupo', { p_codigo: codigo }),
+    renovarEnlace: id => gestionar('renovar_invitacion', { p_grupo: id }),
+    expulsar: (id, persona) => gestionar('expulsar_de_grupo', { p_grupo: id, p_user: persona }),
+    salir: id => gestionar('salir_de_grupo', { p_grupo: id }),
     renombrar: async (id, nombre) => {
       const { error } = await supabase.from('grupos').update({ nombre }).eq('id', id)
       if (error) throw error

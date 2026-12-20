@@ -19,7 +19,7 @@ export function useNotificaciones(userId) {
       .order('created_at', { ascending: false })
       .limit(20)
     if (data) {
-      setNotifs(data)
+      setNotifs(data.map(n => n.from_user ? n : { ...n, from_user: { display_name: 'Alguien' } }))
       setUnread(data.filter(n => !n.read).length)
     }
   }, [userId])
