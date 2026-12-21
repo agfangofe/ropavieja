@@ -13,6 +13,7 @@ import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib
 import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
 import { borrarMiCuenta } from "./lib/cuenta";
+import { leerTema, guardarTema } from "./lib/tema";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
 const ProblemasPanel = lazy(() => cargar(() => import("./components/ProblemasPanel")));
@@ -64,7 +65,9 @@ const CSS = `
   --font-brand:"Syne",sans-serif;--font-display:"Instrument Sans",sans-serif;--font-body:"Instrument Sans",sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
+/* Tema oscuro: el del móvil (auto) o el que se elija en el perfil. La cabecera del perfil es oscura en los dos: dentro se usan los colores del tema claro */
+@media (prefers-color-scheme:dark){
+:root:not([data-tema=claro]){
   --red-light:#3B2420;--red-dark:#F0A090;
   --amber-light:#3A2B1A;
   --green:#6FBF93;--green-light:#1B3226;
@@ -75,9 +78,20 @@ const CSS = `
   --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
   color-scheme:dark;
 }
-/* La cabecera del perfil es oscura en los dos temas: dentro se usan los colores del tema claro */
-.profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
+:root:not([data-tema=claro]) .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
 }
+:root[data-tema=oscuro]{
+  --red-light:#3B2420;--red-dark:#F0A090;
+  --amber-light:#3A2B1A;
+  --green:#6FBF93;--green-light:#1B3226;
+  --gray-50:#1C1B18;--gray-100:#2A2925;--gray-200:#3C3A35;
+  --gray-400:#A39E95;--gray-600:#C4BFB6;
+  --purple-light:#2B2640;--purple:#A99BE0;
+  --ink:#F3F0EA;--paper:#131210;
+  --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
+  color-scheme:dark;
+}
+:root[data-tema=oscuro] .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
 body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-webkit-font-smoothing:antialiased}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
@@ -313,6 +327,7 @@ export default function App() {
   const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
+  const [tema,setTema] = useState(leerTema);
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
@@ -820,6 +835,14 @@ export default function App() {
               )}
             </div>
             <AvisosBanner userId={userId} variante="perfil"/>
+            <div style={{margin:"24px 12px 0"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"var(--gray-400)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Apariencia</div>
+              <div role="radiogroup" aria-label="Apariencia" style={{display:"flex",gap:4,background:"var(--gray-100)",borderRadius:12,padding:4}}>
+                {[["auto","Automático"],["claro","Claro"],["oscuro","Oscuro"]].map(([v,t])=>(
+                  <button key={v} role="radio" aria-checked={tema===v} onClick={()=>{setTema(v);guardarTema(v)}} style={{flex:1,minHeight:40,border:"none",borderRadius:9,cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,background:tema===v?"var(--paper)":"transparent",color:tema===v?"var(--ink)":"var(--gray-600)"}}>{t}</button>
+                ))}
+              </div>
+            </div>
             <button onClick={()=>setContarProblema(true)} style={{display:"block",width:"calc(100% - 24px)",margin:"12px 12px 0",padding:"13px 14px",textAlign:"left",background:"var(--paper)",border:"1px solid var(--border-strong)",borderRadius:"var(--radius-lg)",fontFamily:"var(--font-body)",fontSize:14,fontWeight:600,color:"var(--ink)",cursor:"pointer"}}><Icono n="ayuda"/>¿Algo no va bien? Cuéntanoslo</button>
             {llevaLaApp&&<button className="signout-btn" style={{marginBottom:0,color:"var(--gray-600)"}} onClick={()=>setVerProblemas(true)}>Ver problemas avisados</button>}
             {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
