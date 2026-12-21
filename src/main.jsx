@@ -5,9 +5,11 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { instalarRegistroErrores } from './lib/errores'
 import { instalarArrastreDeFichas } from './lib/arrastrar'
+import { registerSW } from './lib/push'
 
 instalarRegistroErrores()
 instalarArrastreDeFichas()
+registerSW() // la copia para abrir sin conexión se prepara desde la primera visita
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

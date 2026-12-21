@@ -1,10 +1,19 @@
 // Service worker: avisos push y copia de la app para abrirla sin conexión.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const CACHE = 'barrio-app-' + VERSION
 
 self.addEventListener('install', (e) => {
-  // La página de inicio se guarda de entrada para que haya algo que enseñar sin red
-  e.waitUntil(caches.open(CACHE).then((c) => c.add('/').catch(() => {})).then(() => self.skipWaiting()))
+  // Se guarda de entrada la página y todos los archivos de la app, para que haya algo que
+  // enseñar sin red desde la primera visita (también las pantallas que cargan al abrirlas)
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE)
+    await c.add('/').catch(() => {})
+    try {
+      const lista = await (await fetch('/precache.json', { cache: 'no-store' })).json()
+      await Promise.all(lista.map((f) => c.add(f).catch(() => {})))
+    } catch { /* sin lista (p. ej. en desarrollo): se irán guardando al usarlos */ }
+    await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   const claves = await caches.keys()
