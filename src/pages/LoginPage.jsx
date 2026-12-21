@@ -31,13 +31,13 @@ export default function LoginPage({ onLogin, invitacion }) {
         .login-logo-dot { width: 14px; height: 14px; border-radius: 50%; background: #D94F3D; display: inline-block; }
         .login-sub {
           font-size: 15px;
-          color: #5C5852;
-          margin-bottom: 28px;
+          color: #B5B1A9;
+          margin-bottom: 24px;
           text-align: center;
           line-height: 1.5;
           max-width: 280px;
         }
-        .login-sub em { color: #9E9A92; font-style: normal; }
+        .login-sub em { color: #D8D4CC; font-style: normal; }
         .google-btn {
           display: flex;
           align-items: center;
@@ -60,34 +60,35 @@ export default function LoginPage({ onLogin, invitacion }) {
         .google-btn:active { transform: scale(0.98); opacity: 0.85; }
         .google-icon { width: 20px; height: 20px; }
         .login-footer {
-          margin-top: 32px;
-          font-size: 11px;
-          color: #5C5852;
+          margin-top: 28px;
+          font-size: 12px;
+          color: #9E9A92;
           text-align: center;
-          max-width: 240px;
           line-height: 1.6;
         }
-        .login-pills {
-          display: flex;
-          gap: 8px;
-          margin-top: 32px;
-          flex-wrap: wrap;
-          justify-content: center;
-        }
-        .login-pill {
-          font-size: 12px;
-          background: #2A2926;
-          color: #B5B1A9;
-          padding: 5px 11px;
-          border-radius: 20px;
+        .login-footer a { color: #B5B1A9; padding: 8px 4px; }
+        .google-btn:focus-visible, .login-footer a:focus-visible { outline: 2px solid #FDFCFA; outline-offset: 3px; }
+        .login-preview {
+          width: 100%;
+          max-width: 320px;
+          background: #232220;
           border: 1px solid #333;
+          border-radius: 16px;
+          padding: 6px 14px 10px;
+          margin-bottom: 22px;
         }
+        .login-preview-cab { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #9E9A92; padding: 8px 0 4px; }
+        .login-preview-fila { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #2E2D2A; color: #FDFCFA; font-size: 14px; font-weight: 600; }
+        .login-preview-fila:first-of-type { border-top: none; }
+        .login-preview-n { width: 22px; color: #9E9A92; font-weight: 700; }
+        .login-preview-fila span:nth-child(2) { flex: 1; }
+        .login-preview-nota { font-weight: 700; color: #FDFCFA; background: #D94F3D; border-radius: 10px; padding: 2px 9px; font-size: 13px; }
       `}</style>
       <div className="login-wrap">
-        <div className="login-logo">
+        <h1 className="login-logo">
           <span className="login-logo-dot" />
           Barrio
-        </div>
+        </h1>
         <p className="login-sub">
           El ranking de bares del barrio.<br />
           <em>Hecho entre amigos, para amigos.</em>
@@ -99,6 +100,14 @@ export default function LoginPage({ onLogin, invitacion }) {
               <span style={{ color: '#9E9A92', fontSize: 13 }}>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}. Entra para unirte.</span>
             </div>
           : <InstalarApp variante="login" />}
+        {!invitacion && (
+          <div className="login-preview" aria-hidden="true">
+            <div className="login-preview-cab">Ejemplo de ranking</div>
+            {[['1', 'La Esquina', '4,7'], ['2', 'Casa Paco', '4,3'], ['3', 'El Rincón', '4,1']].map(([n, nombre, nota]) => (
+              <div className="login-preview-fila" key={n}><span className="login-preview-n">{n}</span><span>{nombre}</span><span className="login-preview-nota">{nota}</span></div>
+            ))}
+          </div>
+        )}
         <button className="google-btn" onClick={onLogin}>
           <svg className="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -109,12 +118,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           Entrar con Google
         </button>
         <EntrarConCorreo />
-        <div className="login-pills">
-          <span className="login-pill">👑 Ranking del barrio</span>
-          <span className="login-pill">🔥 Opiniones calientes</span>
-          <span className="login-pill">🎰 ¿Dónde vamos?</span>
-        </div>
-        <p className="login-footer">Tu grupo, tus bares.</p>
+        <p className="login-footer">Tu grupo, tus bares. · <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a></p>
       </div>
     </>
   )

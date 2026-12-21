@@ -9,6 +9,8 @@ import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
+import { useAtras } from "./hooks/useAtras";
+import { borrarMiCuenta } from "./lib/cuenta";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
 const ProblemasPanel = lazy(() => cargar(() => import("./components/ProblemasPanel")));
@@ -28,7 +30,7 @@ import FotoAmpliada from "./components/FotoAmpliada";
 import ConQuien from "./components/ConQuien";
 import FotosPost from "./components/FotosPost";
 import PerfilExtras from "./components/PerfilExtras";
-import { UIHost, confirmar } from "./lib/ui";
+import { UIHost, confirmar, toast } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
 import ProximaQuedada from "./components/ProximaQuedada";
 import { cargar } from "./lib/carga";
@@ -332,6 +334,25 @@ export default function App() {
   },[userId]);
   useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); },[tab,feedTab]);
 
+  // Botón «atrás» del móvil: de la pantalla de abajo a la de arriba
+  const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
+  useAtras([
+    {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
+    {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
+    {abierta:showNotifs,cerrar:()=>setShowNotifs(false)},
+    {abierta:showNewPost,cerrar:()=>setShowNewPost(false)},
+    {abierta:showAdd,cerrar:()=>{setShowAdd(false);setPendingCoords(null)}},
+    {abierta:!!selectedBar,cerrar:()=>setSelectedBar(null)},
+    {abierta:!!perfilVer,cerrar:()=>setPerfilVer(null)},
+    {abierta:showEditPerfil,cerrar:()=>setShowEditPerfil(false)},
+    {abierta:!!debatePost,cerrar:()=>setDebatePost(null)},
+    {abierta:!!respuestasDe,cerrar:()=>setRespuestasDe(null)},
+    {abierta:contarProblema,cerrar:()=>setContarProblema(false)},
+    {abierta:verProblemas,cerrar:()=>setVerProblemas(false)},
+    {abierta:novedadesAbiertas,cerrar:()=>{ if(hayNovedades(profile)&&userId) marcarVistas(userId); setNovedades(false); }},
+    {abierta:!!fotoGrande,cerrar:()=>setFotoGrande(null)},
+  ]);
+
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
@@ -340,6 +361,13 @@ export default function App() {
     <div>Barrio<span style={{color:"#D94F3D"}}>.</span></div>
     {gruposError&&<button onClick={recargarGrupos} style={{background:"#D94F3D",color:"white",border:"none",borderRadius:12,padding:"12px 20px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Sin conexión. Reintentar</button>}
   </div></>;
+
+  const borrarCuenta = async () => {
+    const ok = await confirmar("¿Borrar tu cuenta?",{boton:"Borrar mi cuenta",detalle:"Se borran tu perfil, tus opiniones, fotos, posts y quedadas. Los bares que añadiste se quedan para el resto, sin tu nombre. No se puede deshacer."});
+    if(!ok) return;
+    try { await borrarMiCuenta(); toast("Cuenta borrada. Gracias por haber estado en Barrio"); setTimeout(()=>window.location.replace("/"),1200); }
+    catch(e) { console.error(e); toast("No se pudo borrar la cuenta. Prueba otra vez o cuéntanoslo","error"); }
+  };
 
   const cerrarInvitacion = () => { olvidarInvitacion(); invitacion.quitar(); };
   const yaDentro = invitacion.info && grupos.some(g=>g.id===invitacion.info.grupo_id);
@@ -774,6 +802,10 @@ export default function App() {
             {llevaLaApp&&<button className="signout-btn" style={{marginBottom:0,color:"var(--gray-600)"}} onClick={()=>setVerProblemas(true)}>Ver problemas avisados</button>}
             {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
             <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>
+            <div style={{display:"flex",justifyContent:"center",gap:18,flexWrap:"wrap",margin:"4px 12px 24px"}}>
+              <a href="/privacidad.html" target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:"var(--gray-400)",padding:"8px 0"}}>Política de privacidad</a>
+              <button className="signout-btn" style={{margin:0,padding:"8px 0"}} onClick={borrarCuenta}>Borrar mi cuenta</button>
+            </div>
           </div>
         )}
 
@@ -805,7 +837,7 @@ export default function App() {
         {modalInvitacion}
         {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
-        {verNovedades&&<Novedades grupo={grupos[0]} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
+        {verNovedades&&<Novedades grupo={grupos[0]} vistas={profile?.novedades_vistas??0} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
