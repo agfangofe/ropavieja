@@ -49,7 +49,7 @@ export default function NuevoPostModal({ onPost, onClose, uploadImage, userId })
           ? (
             <div style={{ position:'relative', marginBottom:12 }}>
               <img src={preview} alt="" style={{ width:'100%', height:160, objectFit:'cover', borderRadius:10 }} />
-              <button onClick={() => { setImageFile(null); setPreview(null) }} style={{ position:'absolute', top:8, right:8, background:'rgba(0,0,0,0.6)', border:'none', color:'white', borderRadius:'50%', width:26, height:26, cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
+              <button aria-label="Quitar foto" onClick={() => { setImageFile(null); setPreview(null) }} style={{ position:'absolute', top:8, right:8, background:'rgba(0,0,0,0.6)', border:'none', color:'white', borderRadius:'50%', width:26, height:26, cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
             </div>
           )
           : (

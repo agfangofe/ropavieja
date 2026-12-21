@@ -112,7 +112,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
               {(q.user_id === userId || (grupo.soyAdmin && !grupo.ids.includes(q.user_id))) && (
-                <button onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
+                <button aria-label="Cancelar quedada" onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
               )}
             </div>
 

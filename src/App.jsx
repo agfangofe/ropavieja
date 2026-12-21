@@ -14,6 +14,7 @@ import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
 import { borrarMiCuenta } from "./lib/cuenta";
 import { leerTema, guardarTema } from "./lib/tema";
+import { tecla } from "./lib/tecla";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
 const ProblemasPanel = lazy(() => cargar(() => import("./components/ProblemasPanel")));
@@ -472,11 +473,11 @@ export default function App() {
           </div>
           <button className="grupo-chip" aria-label={`Grupo: ${grupo.nombre}. Cambiar o invitar`} onClick={()=>setShowGrupos(true)}><span>{grupo.nombre}</span> ▾</button>
           <div style={{display:'flex',alignItems:'center',gap:12}}>
-            <div style={{position:'relative',cursor:'pointer'}} onClick={()=>setShowNotifs(p=>!p)}>
+            <div role="button" tabIndex={0} aria-label={unread>0?`Avisos, ${unread} sin leer`:"Avisos"} style={{position:'relative',cursor:'pointer',padding:10,margin:-10}} onClick={()=>setShowNotifs(p=>!p)} onKeyDown={tecla(()=>setShowNotifs(p=>!p))}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
               {unread>0 && <div style={{position:'absolute',top:-6,right:-8,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
             </div>
-            <div className="user-chip" onClick={()=>setTab("perfil")}>
+            <div className="user-chip" role="button" tabIndex={0} aria-label="Mi perfil" onClick={()=>setTab("perfil")} onKeyDown={tecla(()=>setTab("perfil"))}>
               {profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
             </div>
           </div>
@@ -539,7 +540,7 @@ export default function App() {
             {baresLoading && rankMode!=="stats" && <SkelBares/>}
 
             {rankMode !== "stats" && sorted.map((bar,i)=>(
-              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} onClick={()=>setSelectedBar(bar)}>
+              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
                 <div className="card-main">
                   <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>
                   <div className="bar-thumb">{bar.image_url?<img src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
@@ -634,14 +635,14 @@ export default function App() {
                     <div className="feed-header">
                       <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
-                        <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
+                        <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
                         {post.bar_id
-                          ? <div className="feed-bar-ref" style={{cursor:"pointer"}} onClick={()=>abrirFotosBar(post.bar_id)}><Icono n="pin"/>{post.bares?.name}</div>
+                          ? <div className="feed-bar-ref" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirFotosBar(post.bar_id)} onKeyDown={tecla(()=>abrirFotosBar(post.bar_id))}><Icono n="pin"/>{post.bares?.name}</div>
                           : <div className="feed-bar-ref"><Icono n="chat"/>Post libre</div>}
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
                       {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
-                        <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
+                        <button aria-label="Eliminar post" onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
                       )}
                     </div>
                     <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
@@ -655,10 +656,10 @@ export default function App() {
                         <div key={c.id} className="comment-row">
                           <Avatar profile={c.profiles} size={24} bgIdx={ci+5} onClick={()=>abrirPerfil(c.user_id)}/>
                           <div className="c-body">
-                            <div className="c-user" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(c.user_id)}>{c.profiles?.display_name||"Alguien"}</div>
+                            <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
                             <div className="c-text">{c.text}</div>
                           </div>
-                          {c.user_id===userId&&<button onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
+                          {c.user_id===userId&&<button aria-label="Eliminar comentario" onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
                         </div>
                       ))}
                       <div className="add-comment-row">
@@ -707,7 +708,7 @@ export default function App() {
                     <div className="feed-header">
                       <Avatar profile={post.profiles} size={30} bgIdx={pi} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
-                        <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
+                        <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
                         <div className="feed-bar-ref"><Icono n="pin"/>{post.bares?.name}</div>
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
@@ -729,7 +730,7 @@ export default function App() {
                           <div key={c.id} className="comment-row">
                             <Avatar profile={c.profiles} size={24} bgIdx={ci+2} onClick={()=>abrirPerfil(c.user_id)}/>
                             <div className="c-body">
-                              <div className="c-user" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(c.user_id)}>{c.profiles?.display_name||"Alguien"}</div>
+                              <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
                               <div className="c-text">{c.text}</div>
                               {Object.keys(rc).length>0&&(
                                 <div className="c-reactions">
@@ -806,7 +807,7 @@ export default function App() {
               <div className="profile-section">
                 <div className="section-label">Bares que añadí</div>
                 {bares.filter(b=>b.added_by===userId).map(bar=>(
-                  <div key={bar.id} className="visit-item" style={{cursor:'pointer'}} onClick={()=>setSelectedBar(bar)}>
+                  <div key={bar.id} className="visit-item" style={{cursor:'pointer'}} role="button" tabIndex={0} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
                     <div className="visit-icon">{bar.isCrown?'👑':'🍺'}</div>
                     <div style={{flex:1}}>
                       <div className="visit-name">{bar.name}</div>

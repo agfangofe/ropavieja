@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { reportarError } from './errores'
 
 // Para anunciar otro cambio grande: sube la versión y cambia el texto de Novedades.jsx (la fecha de abajo no se toca: marca quién conoció la app de antes)
-export const VERSION = 5
+export const VERSION = 6
 const DESDE = '2026-12-20T15:18:00Z' // cuando llegaron los grupos
 
 // Quien se registró después no conoció la app de antes: para esa persona no hay novedades

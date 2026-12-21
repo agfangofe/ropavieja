@@ -164,7 +164,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               {editing?'Cancelar':<><Icono n="lapiz"/>Editar</>}
             </button>
             {bar.added_by===userId && !editing && (
-              <button onClick={deleteBar} style={{ background:'var(--red-light)',border:'none',borderRadius:8,padding:'5px 10px',fontSize:12,cursor:'pointer',color:'var(--red)',fontWeight:600 }}>
+              <button aria-label="Eliminar bar" onClick={deleteBar} style={{ background:'var(--red-light)',border:'none',borderRadius:8,padding:'5px 10px',fontSize:12,cursor:'pointer',color:'var(--red)',fontWeight:600 }}>
                 <Icono n="papelera" solo/>
               </button>
             )}
@@ -284,7 +284,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
                       {c.text}
                     </div>
                     {c.user_id===userId && (
-                      <button onClick={()=>deleteComentario(c.id)} style={{ background:'none',border:'none',color:'var(--gray-400)',cursor:'pointer',fontSize:12,flexShrink:0,padding:0 }}><Icono n="cerrar" size={16} solo/></button>
+                      <button aria-label="Eliminar comentario" onClick={()=>deleteComentario(c.id)} style={{ background:'none',border:'none',color:'var(--gray-400)',cursor:'pointer',fontSize:12,flexShrink:0,padding:0 }}><Icono n="cerrar" size={16} solo/></button>
                     )}
                   </div>
                 ))}

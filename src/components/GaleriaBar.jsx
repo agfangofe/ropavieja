@@ -111,7 +111,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
             <img src={foto.image_url} alt="" style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block' }} />
             {foto.esPortada && <span style={{ position:'absolute', left:4, bottom:4, fontSize:12, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
             {!foto.esPortada && foto.user_id === userId && (
-              <button onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="cerrar" size={16} solo/></button>
+              <button aria-label="Eliminar foto" onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="cerrar" size={16} solo/></button>
             )}
           </div>
         ))}

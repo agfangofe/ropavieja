@@ -1,2 +1,23 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #F7F6F4; }
+
+/* Accesibilidad y manejo con el dedo */
+:focus-visible { outline: 2px solid var(--red, #D94F3D); outline-offset: 2px; }
+button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; } /* sin espera ni zoom al pulsar dos veces */
+
+/* Botones que son solo un icono: el área que responde al dedo llega a ~44 px aunque el icono sea pequeño */
+/* El resto de botones, si son más bajos de 44 px, ganan área hacia arriba y abajo (sin cambiar cómo se ven) */
+:where(button) { position: relative; }
+:where(button)::after { content: ""; position: absolute; inset: -8px -2px; }
+button:has(> .ico.solo)::after { inset: -12px; }
+.signout-btn { min-height: 44px; }
+
+/* En el iPhone, un campo con letra menor de 16 px hace zoom al tocarlo */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), textarea, select { font-size: 16px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+.user-chip { position: relative; }
+.user-chip::after { content: ""; position: absolute; inset: -6px; }

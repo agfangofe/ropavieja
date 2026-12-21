@@ -109,7 +109,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
               {currentHistoria.user_id === userId && (
                 <button onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:12, cursor:'pointer', fontWeight:600 }}><Icono n="papelera" solo/></button>
               )}
-              <button onClick={() => setViewing(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
+              <button aria-label="Cerrar" onClick={() => setViewing(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
             </div>
           </div>
 
