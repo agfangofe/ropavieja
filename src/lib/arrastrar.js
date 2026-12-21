@@ -1,7 +1,9 @@
-// Arrastrar hacia abajo la barrita de una ficha (.sheet-handle) la cierra, como en las apps del móvil.
+// Arrastrar hacia abajo la parte de arriba de una ficha (barrita y título) la cierra, como en las apps del móvil.
 // Se instala una sola vez para todas las fichas; cerrar = pulsar su fondo, que ya sabe cerrarla.
 const DISTANCIA = 110   // píxeles arrastrados a partir de los cuales se cierra
 const VELOCIDAD = 0.6   // o un gesto rápido (px por ms)
+const ZONA = 90         // alto de la franja superior de la ficha que se puede arrastrar
+const INTERACTIVO = 'button,a,input,textarea,select,label,summary,[role=button],[contenteditable]'
 
 export function instalarArrastreDeFichas() {
   let activo = null
@@ -22,13 +24,7 @@ export function instalarArrastreDeFichas() {
     setTimeout(() => { hoja.style.transition = ''; fondo.style.transition = '' }, 220)
   }
 
-  const alSoltar = e => {
-    if (!activo || e.pointerId !== activo.id) return
-    const { hoja, fondo, dy, t0 } = activo
-    activo = null
-    window.removeEventListener('pointermove', alMover)
-    window.removeEventListener('pointerup', alSoltar)
-    window.removeEventListener('pointercancel', alSoltar)
+  const terminar = (hoja, fondo, dy, t0) => {
     const rapido = dy / Math.max(1, performance.now() - t0) > VELOCIDAD
     if (dy > DISTANCIA || (rapido && dy > 30)) {
       hoja.style.transition = 'transform .18s ease'
@@ -42,6 +38,57 @@ export function instalarArrastreDeFichas() {
       volver(hoja, fondo)
     }
   }
+
+  const alSoltar = e => {
+    if (!activo || e.pointerId !== activo.id) return
+    const { hoja, fondo, dy, t0 } = activo
+    activo = null
+    window.removeEventListener('pointermove', alMover)
+    window.removeEventListener('pointerup', alSoltar)
+    window.removeEventListener('pointercancel', alSoltar)
+    terminar(hoja, fondo, dy, t0)
+  }
+
+  // Con el dedo: vale arrastrar desde cualquier punto de la franja superior (salvo botones y campos),
+  // siempre que la ficha esté arriba del todo. Si el gesto es lateral o hacia arriba, se deja pasar.
+  let zona = null
+  const poner = (z, dy) => {
+    z.dy = dy
+    z.hoja.style.transform = `translateY(${dy}px)`
+    z.fondo.style.opacity = String(Math.max(0.3, 1 - dy / 400))
+  }
+  document.addEventListener('touchstart', e => {
+    zona = null
+    if (activo || e.touches.length !== 1) return
+    const t = e.target
+    if (!t.closest || t.closest('.sheet-handle') || t.closest(INTERACTIVO)) return
+    const hoja = t.closest('.sheet')
+    const fondo = hoja?.parentElement
+    if (!hoja || !fondo?.classList.contains('overlay') || hoja.scrollTop > 0) return
+    const p = e.touches[0]
+    if (p.clientY - hoja.getBoundingClientRect().top > ZONA) return
+    zona = { x0: p.clientX, y0: p.clientY, dy: 0, t0: performance.now(), hoja, fondo, arrastrando: false }
+  }, { passive: true })
+  document.addEventListener('touchmove', e => {
+    if (!zona) return
+    const p = e.touches[0]
+    const dy = p.clientY - zona.y0, dx = p.clientX - zona.x0
+    if (!zona.arrastrando) {
+      if (Math.abs(dx) > Math.abs(dy) + 6 || dy < -6) { zona = null; return }
+      if (dy < 8) return
+      zona.arrastrando = true
+      zona.hoja.style.transition = 'none'
+      zona.hoja.style.animation = 'none'
+    }
+    e.preventDefault() // que no se mueva la página de detrás ni rebote
+    poner(zona, Math.max(0, dy))
+  }, { passive: false })
+  const finToque = () => {
+    const z = zona; zona = null
+    if (z?.arrastrando) terminar(z.hoja, z.fondo, z.dy, z.t0)
+  }
+  document.addEventListener('touchend', finToque)
+  document.addEventListener('touchcancel', finToque)
 
   document.addEventListener('pointerdown', e => {
     if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return
