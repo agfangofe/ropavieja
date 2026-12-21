@@ -23,7 +23,7 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Novedades en Barrio">
         <div className="sheet-handle" />
         <div className="sheet-title">Novedades en Barrio</div>
-        <Punto emoji="↩️" titulo="El botón atrás ya funciona">En el móvil, atrás cierra la ficha o el panel en el que estés, en vez de sacarte de la app.</Punto>
+        <Punto emoji="↩️" titulo="Cerrar y volver, más fácil">Las fichas y los paneles tienen un botón ✕ arriba a la derecha. Y en Android, el botón atrás los cierra en vez de sacarte de la app.</Punto>
         <Punto emoji="🔒" titulo="Tus datos, claros">Hemos publicado la política de privacidad y, en tu perfil, puedes borrar tu cuenta cuando quieras.</Punto>
         {vistas < 1 && <>
           <Punto emoji="👥" titulo="Ahora hay grupos">Todo lo que teníais sigue aquí, en «{grupo.nombre}». Tus opiniones, fotos y quedadas solo las ve la gente de tus grupos. El nombre, el sitio y los precios de cada bar son comunes a toda la app.</Punto>

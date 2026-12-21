@@ -198,6 +198,8 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .sheet{background:var(--paper);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:480px;margin:0 auto;animation:slideUp 0.22s ease;max-height:88vh;overflow-y:auto}
 @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
 .sheet-handle{width:36px;height:4px;background:var(--gray-200);border-radius:2px;margin:0 auto 16px}
+.sheet-cerrar{position:sticky;top:0;float:right;z-index:5;margin:-22px -4px 0 8px;width:40px;height:40px;border-radius:50%;background:var(--gray-50);border:1px solid var(--border);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sheet-cerrar:active{transform:scale(.94)}
 .sheet-title{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink);margin-bottom:16px}
 .form-group{margin-bottom:12px}
 .form-label{font-size:11px;font-weight:600;color:var(--gray-600);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;display:block;font-family:var(--font-display)}

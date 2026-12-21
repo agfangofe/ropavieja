@@ -1,3 +1,4 @@
+import CerrarHoja from './CerrarHoja'
 export default function DebateModal({ post, onClose }) {
   if (!post) return null
 
@@ -8,6 +9,7 @@ export default function DebateModal({ post, onClose }) {
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet">
         <div className="sheet-handle" />
+        <CerrarHoja onClose={onClose} />
         <div className="sheet-title" style={{ color: 'var(--red-dark)', display: 'flex', alignItems: 'center', gap: 8 }}>
           ⚖️ Debate abierto
         </div>

@@ -1,3 +1,4 @@
+import CerrarHoja from './CerrarHoja'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { chk, toast } from '../lib/ui'
@@ -32,6 +33,7 @@ export default function ProblemasPanel({ onClose }) {
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Problemas avisados">
         <div className="sheet-handle" />
+        <CerrarHoja onClose={onClose} />
         <div className="sheet-title" style={{ marginBottom: 6 }}>Problemas avisados</div>
         {lista === null && <p style={dato}>Cargando…</p>}
         {lista === false && <p style={dato}>No se han podido cargar. Cierra y prueba otra vez.</p>}
