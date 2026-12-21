@@ -41,10 +41,10 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
     setSaving(true)
     try {
       const scheduled_at = new Date(`${form.date}T${form.time}`).toISOString()
-      await onCreateQuedada({ title: form.title, description: form.description, bar_id: form.bar_id || null, scheduled_at })
+      const preguntando = await onCreateQuedada({ title: form.title, description: form.description, bar_id: form.bar_id || null, scheduled_at })
       setShowForm(false)
       setForm({ title:'', description:'', bar_id:'', date:'', time:'' })
-      toast('Quedada creada ✓ Avisamos al resto')
+      if (!preguntando) toast('Quedada creada ✓ Avisamos al resto')
     } catch(e) { console.error(e); toast('No se pudo crear la quedada', 'error') }
     finally { setSaving(false) }
   }
@@ -112,7 +112,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
               {(q.user_id === userId || (grupo.soyAdmin && !grupo.ids.includes(q.user_id))) && (
-                <button aria-label="Cancelar quedada" onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
+                <button aria-label="Cancelar quedada" onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Sí, cancelarla', volver: 'No, dejarla', detalle: attendees.some(a => a.user_id !== userId) && new Date(q.scheduled_at) > new Date() ? 'Avisaremos a quienes se han apuntado.' : '' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
               )}
             </div>
 

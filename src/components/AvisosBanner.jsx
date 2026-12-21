@@ -1,29 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Icono from './Icono'
-import { pushState, enablePush, syncPush, registerSW } from '../lib/push'
+import { useAvisos } from '../hooks/useAvisos'
+import { comoDesbloquear } from './PedirAvisos'
 import { esMovil, estaInstalada, instalarOcultado } from '../lib/instalar'
 import { estaOculto, ocultar } from '../lib/ocultar'
 
 const KEY = 'barrio.avisos.oculto'
 
-// variante "banner": arriba, se puede cerrar. Variante "perfil": fija, dice siempre cómo están los avisos.
+// variante "banner": arriba, se puede cerrar. Variante "ajustes": fija, dice siempre cómo están los avisos.
 export default function AvisosBanner({ userId, variante = 'banner' }) {
-  const [estado, setEstado] = useState(null)
-  const [cargando, setCargando] = useState(false)
+  const { estado, cargando, activar } = useAvisos(userId)
   const [oculto, setOculto] = useState(() => estaOculto(KEY))
 
-  useEffect(() => {
-    let vivo = true
-    ;(async () => {
-      await registerSW()
-      await syncPush(userId).catch(() => {})
-      const s = await pushState().catch(() => 'unsupported')
-      if (vivo) setEstado(s)
-    })()
-    return () => { vivo = false }
-  }, [userId])
-
-  const fijo = variante === 'perfil'
+  const fijo = variante === 'ajustes'
   if (!estado) return null
   if (!fijo) {
     if (estado === 'on' || estado === 'unsupported' || oculto) return null
@@ -34,13 +23,7 @@ export default function AvisosBanner({ userId, variante = 'banner' }) {
 
   const cerrar = () => { setOculto(true); ocultar(KEY) }
 
-  async function activar() {
-    setCargando(true)
-    try { setEstado(await enablePush(userId)) } catch (e) { console.error(e); setEstado('default') }
-    finally { setCargando(false) }
-  }
-
-  const box = { margin: '10px 12px 0', padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--amber-light)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.45, display: 'flex', gap: 10, alignItems: 'flex-start' }
+  const box = { margin: fijo ? 0 : '10px 12px 0', padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--amber-light)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.45, display: 'flex', gap: 10, alignItems: 'flex-start' }
   const x = { marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0, lineHeight: 1 }
 
   if (estado === 'on') return <div style={box}><span style={{ fontSize: 20, display: 'flex' }}><Icono n="campana" size={22} solo/></span><div><b>Avisos activados</b><br />Este móvil te avisa de quedadas, bares nuevos, opiniones y comentarios.</div></div>
@@ -57,7 +40,7 @@ export default function AvisosBanner({ userId, variante = 'banner' }) {
   if (estado === 'denied') return (
     <div style={box}>
       <span style={{ fontSize: 20, display: 'flex' }}><Icono n="campanaOff" size={22} solo/></span>
-      <div>Tienes los avisos bloqueados. Actívalos en los ajustes del navegador o del móvil para esta web.</div>
+      <div><b>Tienes los avisos bloqueados</b><br />{comoDesbloquear()}</div>
       {!fijo && <button style={x} onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" size={16} solo/></button>}
     </div>
   )

@@ -19,10 +19,10 @@ export function toast(mensaje, tipo = 'ok') {
   }, tipo === 'error' ? 4500 : 2200)
 }
 
-export function confirmar(mensaje, { boton = 'Eliminar', peligro = true, detalle = '' } = {}) {
+export function confirmar(mensaje, { boton = 'Eliminar', volver = 'Cancelar', peligro = true, detalle = '' } = {}) {
   return new Promise(resolve => {
     estado.dialogo?.resolve(false)
-    estado = { ...estado, dialogo: { mensaje, boton, peligro, detalle, resolve } }
+    estado = { ...estado, dialogo: { mensaje, boton, volver, peligro, detalle, resolve } }
     emitir()
   })
 }
@@ -78,7 +78,7 @@ export function UIHost() {
             <h3>{s.dialogo.mensaje}</h3>
             {s.dialogo.detalle && <p>{s.dialogo.detalle}</p>}
             <div className="acc">
-              <button onClick={() => cerrarDialogo(false)}>Cancelar</button>
+              <button onClick={() => cerrarDialogo(false)}>{s.dialogo.volver}</button>
               <button className={s.dialogo.peligro ? 'peligro' : 'pri'} onClick={() => cerrarDialogo(true)} autoFocus>{s.dialogo.boton}</button>
             </div>
           </div>

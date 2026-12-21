@@ -59,12 +59,15 @@ export function useQuedadas(userId, grupo) {
       ? await supabase.from('quedada_asistentes').delete().eq('quedada_id', quedadaId).eq('user_id', userId)
       : await supabase.from('quedada_asistentes').insert({ quedada_id: quedadaId, user_id: userId })
     if (error) toast('No se pudo guardar', 'error')
-    else toast(attending ? 'Ya no estás apuntado' : 'Apuntado ✓')
     fetch()
+    return !error
   }
 
   async function deleteQuedada(quedadaId) {
-    await supabase.from('quedadas').delete().eq('id', quedadaId)
+    // La base de datos avisa a quienes se habían apuntado
+    const { error } = await supabase.from('quedadas').delete().eq('id', quedadaId)
+    if (error) toast('No se pudo cancelar la quedada', 'error')
+    else toast('Quedada cancelada')
     fetch()
   }
 

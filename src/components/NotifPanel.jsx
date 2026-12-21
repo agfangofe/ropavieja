@@ -1,7 +1,7 @@
 import { cuando } from '../lib/fecha'
 import Icono from './Icono'
 
-const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', quedada_join:'amigos', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', quedada:'calendario', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
+const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', quedada_join:'amigos', quedada_cancel:'calendario', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', quedada:'calendario', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
 const TEXTS = {
   new_user: (n) => `${n.texto || 'Alguien'} se ha registrado en Barrio`,
   problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
@@ -16,6 +16,7 @@ const TEXTS = {
   post_reply: (n) => `${n.from_user?.display_name} también comentó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_like: (n) => `A ${n.from_user?.display_name} le gusta tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}${n.quedadas ? ', ' + cuando(n.quedadas.scheduled_at) : ''}`,
+  quedada_cancel: (n) => `${n.from_user_id ? `${n.from_user?.display_name} ha cancelado` : 'Se ha cancelado'} ${n.texto || 'una quedada'}`,
   quedada_join: (n) => `${n.from_user?.display_name} se apunta a ${n.quedadas?.title || 'tu quedada'}`,
 }
 
@@ -27,11 +28,11 @@ function timeAgo(d) {
   return `hace ${Math.floor(s/86400)}d`
 }
 
-export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, onQuedadaClick, onProblemaClick, onRespuestaClick, bares }) {
+export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, onPostClick, onQuedadaClick, onProblemaClick, onRespuestaClick, onAjustes, bares }) {
   function handleClick(n) {
     if (n.type === 'problema') { onMarkRead(); onProblemaClick(); return }
     if (n.historia_respuestas) { onMarkRead(); onRespuestaClick(n.historia_respuestas.historia_id); return }
-    if (n.quedada_id || n.type === 'quedada') {
+    if (n.quedada_id || n.type === 'quedada' || n.type === 'quedada_cancel') {
       onMarkRead()
       onQuedadaClick(n.quedada_id)
       return
@@ -77,6 +78,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
             </div>
           ))}
         </div>
+        <button onClick={onAjustes} style={{ display:'block', width:'100%', minHeight:46, flexShrink:0, background:'var(--gray-50)', border:'none', borderTop:'1px solid var(--border)', color:'var(--gray-600)', fontFamily:'var(--font-body)', fontSize:13, fontWeight:600, cursor:'pointer' }}><Icono n="ajustes" />Elegir qué avisos llegan al móvil</button>
       </div>
     </div>
   )

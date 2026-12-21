@@ -3,12 +3,12 @@ import Icono from './Icono'
 import { ocultar } from '../lib/ocultar'
 import { esIOS, esAndroid, esMovil, esNavegadorInterno, estaInstalada, instalarOcultado, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
 
-const IconoCompartir = () => (
+export const IconoCompartir = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-3px' }}>
     <path d="M12 3v12M8 7l4-4 4 4" /><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8" />
   </svg>
 )
-const IconoAnadir = () => (
+export const IconoAnadir = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ verticalAlign: '-3px' }}>
     <rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 8v8M8 12h8" />
   </svg>
@@ -29,7 +29,7 @@ export default function InstalarApp({ variante = 'banner' }) {
 
   const oscuro = variante === 'login'
   const c = {
-    caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? 'var(--on-chrome)' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: variante === 'login' ? '14px 16px' : '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
+    caja: { width: variante === 'login' ? '100%' : 'auto', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? 'var(--on-chrome)' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: variante === 'login' ? '14px 16px' : '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
     titulo: { fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 },
     paso: { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 8 },
     num: { flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: 'var(--red)', color: 'white', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 },

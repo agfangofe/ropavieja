@@ -13,7 +13,7 @@ import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib
 import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
 import { borrarMiCuenta } from "./lib/cuenta";
-import { leerTema, guardarTema } from "./lib/tema";
+import { tocaPreguntar } from "./lib/avisos";
 import { tecla } from "./lib/tecla";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
@@ -22,6 +22,7 @@ const MapaReal = lazy(() => cargar(() => import("./components/MapaReal")));
 const BarDetalleModal = lazy(() => cargar(() => import("./components/BarDetalleModal")));
 const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilModal")));
 const PerfilAmigo = lazy(() => cargar(() => import("./components/PerfilAmigo")));
+const Ajustes = lazy(() => cargar(() => import("./components/Ajustes")));
 const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
 import RespuestasHistoria from "./components/RespuestasHistoria";
@@ -29,6 +30,7 @@ const NuevoPostModal = lazy(() => cargar(() => import("./components/NuevoPostMod
 const QuedadasPanel = lazy(() => cargar(() => import("./components/QuedadasPanel")));
 const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
 import AvisosBanner from "./components/AvisosBanner";
+import PedirAvisos from "./components/PedirAvisos";
 import InstalarApp from "./components/InstalarApp";
 import FotoAmpliada from "./components/FotoAmpliada";
 import ConQuien from "./components/ConQuien";
@@ -287,7 +289,8 @@ export default function App() {
   const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
-  const [tema,setTema] = useState(leerTema);
+  const [showAjustes,setShowAjustes] = useState(false);
+  const [pedirAvisos,setPedirAvisos] = useState(null); // null | { motivo: "apuntado" | "propuesta", inicial }
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
@@ -295,6 +298,15 @@ export default function App() {
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId,grupo);
   const {posts,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId,grupo);
   const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId,grupo);
+  // Justo después de apuntarse o proponer es cuando un aviso sirve de algo: si no los tiene activados, se le pregunta
+  const preguntarAvisos = async motivo => { const inicial = await tocaPreguntar(); if(inicial) setPedirAvisos({motivo,inicial}); return !!inicial; };
+  const apuntarse = async(id,yaVoy) => {
+    if(!(await toggleAsistencia(id,yaVoy))) return;
+    if(yaVoy) { toast("Ya no estás apuntado"); return; }
+    const mia = quedadas.find(q=>q.id===id)?.user_id===userId;
+    if(mia||!(await preguntarAvisos("apuntado"))) toast("Apuntado ✓");
+  };
+  const proponer = async datos => { await createQuedada(datos); return preguntarAvisos("propuesta"); };
 
   const [tab,setTab] = useState("ranking");
   const [rankMode,setRankMode] = useState("global");
@@ -335,6 +347,8 @@ export default function App() {
   useAtras([
     {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
     {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
+    {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
+    {abierta:!!pedirAvisos,cerrar:()=>setPedirAvisos(null)},
     {abierta:showNotifs,cerrar:()=>setShowNotifs(false)},
     {abierta:showNewPost,cerrar:()=>setShowNewPost(false)},
     {abierta:showAdd,cerrar:()=>{setShowAdd(false);setPendingCoords(null)}},
@@ -446,7 +460,7 @@ export default function App() {
 
         {tab==="ranking" && (
           <div className="section">
-            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={hoy=>proponerQuedada(null,hoy)} onToggleAsistencia={toggleAsistencia}/>
+            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={hoy=>proponerQuedada(null,hoy)} onToggleAsistencia={apuntarse}/>
 
             {grupo.ids.length<3 && grupo.codigo && (
               <div style={{margin:"12px 12px 0",padding:"14px",background:"var(--red-light)",borderRadius:"var(--radius-lg)"}}>
@@ -576,7 +590,7 @@ export default function App() {
 
             {/* Quedadas tab */}
             {feedTab==="quedadas" && (
-              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={createQuedada} onToggleAsistencia={toggleAsistencia} onDeleteQuedada={deleteQuedada} /></Suspense>
+              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={proponer} onToggleAsistencia={apuntarse} onDeleteQuedada={deleteQuedada} /></Suspense>
             )}
 
             {/* Stats tab */}
@@ -744,9 +758,10 @@ export default function App() {
               <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>
               {profile?.bio && <div style={{fontSize:13,color:'rgba(253,252,250,0.75)',marginTop:8,padding:'0 16px',lineHeight:1.45}}>{profile.bio}</div>}
               <PerfilExtras perfil={profile} bares={bares} onOpenBar={setSelectedBar}/>
-              <button onClick={()=>setShowEditPerfil(true)} style={{marginTop:10,background:'none',border:'1px solid rgba(255,255,255,0.2)',color:'var(--gray-400)',borderRadius:20,padding:'4px 14px',fontSize:12,cursor:'pointer',fontFamily:'var(--font-body)'}}>
-                <Icono n="lapiz"/>Editar perfil
-              </button>
+              <div style={{display:'flex',justifyContent:'center',flexWrap:'wrap',gap:8,marginTop:12}}>
+                <button onClick={()=>setShowEditPerfil(true)} style={{display:'inline-flex',alignItems:'center',minHeight:36,background:'rgba(255,255,255,0.08)',border:'1px solid rgba(255,255,255,0.28)',color:'var(--on-chrome)',borderRadius:20,padding:'6px 16px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--font-body)'}}><Icono n="lapiz"/>Editar perfil</button>
+                <button onClick={()=>setShowAjustes(true)} style={{display:'inline-flex',alignItems:'center',minHeight:36,background:'rgba(255,255,255,0.08)',border:'1px solid rgba(255,255,255,0.28)',color:'var(--on-chrome)',borderRadius:20,padding:'6px 16px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--font-body)'}}><Icono n="ajustes"/>Ajustes</button>
+              </div>
               <div className="badge-strip">
                 {computeBadges(userId, bares, feed, posts).map(b => (
                   <span key={b.id} className="badge" style={{background:'var(--gray-600)',color:'var(--paper)'}}>{b.emoji} {b.label}</span>
@@ -792,23 +807,6 @@ export default function App() {
                 <div style={{fontSize:13,color:"var(--gray-400)",padding:"12px 0"}}>Aún no has marcado ninguna visita</div>
               )}
             </div>
-            <AvisosBanner userId={userId} variante="perfil"/>
-            <div style={{margin:"24px 12px 0"}}>
-              <div style={{fontSize:12,fontWeight:700,color:"var(--gray-400)",textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Apariencia</div>
-              <div role="radiogroup" aria-label="Apariencia" style={{display:"flex",gap:4,background:"var(--gray-100)",borderRadius:12,padding:4}}>
-                {[["auto","Automático"],["claro","Claro"],["oscuro","Oscuro"]].map(([v,t])=>(
-                  <button key={v} role="radio" aria-checked={tema===v} onClick={()=>{setTema(v);guardarTema(v)}} style={{flex:1,minHeight:40,border:"none",borderRadius:9,cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,background:tema===v?"var(--paper)":"transparent",color:tema===v?"var(--ink)":"var(--gray-600)"}}>{t}</button>
-                ))}
-              </div>
-            </div>
-            <button onClick={()=>setContarProblema(true)} style={{display:"block",width:"calc(100% - 24px)",margin:"12px 12px 0",padding:"13px 14px",textAlign:"left",background:"var(--paper)",border:"1px solid var(--border-strong)",borderRadius:"var(--radius-lg)",fontFamily:"var(--font-body)",fontSize:14,fontWeight:600,color:"var(--ink)",cursor:"pointer"}}><Icono n="ayuda"/>¿Algo no va bien? Cuéntanoslo</button>
-            {llevaLaApp&&<button className="signout-btn" style={{marginBottom:0,color:"var(--gray-600)"}} onClick={()=>setVerProblemas(true)}>Ver problemas avisados</button>}
-            {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
-            <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>
-            <div style={{display:"flex",justifyContent:"center",gap:18,flexWrap:"wrap",margin:"4px 12px 24px"}}>
-              <a href="/privacidad.html" target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:"var(--gray-400)",padding:"8px 0"}}>Política de privacidad</a>
-              <button className="signout-btn" style={{margin:0,padding:"8px 0"}} onClick={borrarCuenta}>Borrar mi cuenta</button>
-            </div>
           </div>
         )}
 
@@ -838,6 +836,8 @@ export default function App() {
 
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
+        {pedirAvisos&&<PedirAvisos userId={userId} {...pedirAvisos} onClose={()=>setPedirAvisos(null)}/>}
+        {showAjustes&&<Suspense fallback={null}><Ajustes userId={userId} correo={session.user.email} onProblema={()=>setContarProblema(true)} onVerProblemas={llevaLaApp?()=>{setShowAjustes(false);setVerProblemas(true)}:null} onNovedades={conocioLoAnterior(profile)?()=>{setShowAjustes(false);setNovedades(true)}:null} onSalir={()=>{setShowAjustes(false);signOut()}} onBorrarCuenta={borrarCuenta} onClose={()=>setShowAjustes(false)}/></Suspense>}
         {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} vistas={profile?.novedades_vistas??0} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
@@ -848,7 +848,7 @@ export default function App() {
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
-        {showNotifs&&<NotifPanel onRespuestaClick={id=>{setShowNotifs(false);setRespuestasDe(id)}} onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} onRespuestaClick={id=>{setShowNotifs(false);setRespuestasDe(id)}} onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
