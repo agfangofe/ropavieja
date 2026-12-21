@@ -12,6 +12,9 @@ function Punto({ emoji, titulo, children }) {
   )
 }
 
+// Pone el foco en el botón sin bajar la ficha hasta él: se empieza a leer por arriba
+const sinSaltar = el => el?.focus({ preventScroll: true })
+
 export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose() }
@@ -23,8 +26,8 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Novedades en Barrio">
         <div className="sheet-handle" />
         <div className="sheet-title">Novedades en Barrio</div>
-        <Punto emoji="🔔" titulo="Avisos a tu gusto">Si te apuntas a una quedada y se cancela, te avisamos. Y puedes elegir qué te llega al móvil: quedadas, bares nuevos, comentarios…</Punto>
-        <Punto emoji="⚙️" titulo="Ajustes, a mano">Están arriba en tu perfil: avisos, modo claro u oscuro, ayuda y tu cuenta.</Punto>
+        <Punto emoji="🏆" titulo="El ranking, antes">La pantalla de inicio va más despejada. Para ordenar por precio o por visitas, toca «Mejor nota».</Punto>
+        <Punto emoji="🔔" titulo="Avisos a tu gusto">Si te apuntas a una quedada y se cancela, te avisamos. Elige qué te llega al móvil en Perfil → Ajustes, que ahora está arriba.</Punto>
         <Punto emoji="🌙" titulo="Modo oscuro">Si tu móvil está en modo oscuro, Barrio también. Se cambia solo, según los ajustes de tu móvil.</Punto>
         <Punto emoji="📶" titulo="Sin cobertura, también">Si te quedas sin red, Barrio se abre igual y te enseña lo último que viste, con un aviso arriba. Para añadir o puntuar sí hace falta conexión.</Punto>
         <Punto emoji="↩️" titulo="Cerrar fichas, más fácil">Las fichas y los paneles se cierran arrastrando hacia abajo desde la parte de arriba (no hace falta acertar en la barrita). Y en Android, el botón atrás también los cierra.</Punto>
@@ -34,7 +37,7 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
           <Punto emoji="✉️" titulo="Monta otro con quien quieras">Toca el nombre del grupo, arriba, para crear uno nuevo o invitar con un enlace o un QR.</Punto>
           <Punto emoji="🗺️" titulo="Mapa nuevo">Mira qué bares tienes cerca y añade uno directamente en el mapa.</Punto>
         </>}
-        <button className="primary-btn" autoFocus onClick={onClose}>Entendido</button>
+        <button className="primary-btn" ref={sinSaltar} onClick={onClose}>Entendido</button>
         <button className="cancel-lnk" style={{ color: 'var(--gray-600)' }} onClick={onVerMapa}>Ver el mapa</button>
       </div>
     </div>

@@ -34,6 +34,9 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
   }, [proponer])
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
+  // Si se deja el título que ponemos nosotros, que no diga «hoy» cuando es otro día
+  const cambiarFecha = date => setForm(p => ({ ...p, date, title: !date || date === paraHoy().date ? p.title
+    : p.title === '¿Quién se apunta hoy?' ? '¿Quién se apunta?' : p.title.replace(/^Hoy en /, 'Quedada en ') }))
 
   async function submit() {
     if (!form.title.trim() || !form.date || !form.time) return
@@ -67,7 +70,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
           <div className="form-2col">
             <div className="form-group">
               <label className="form-label">Fecha *</label>
-              <input className="form-input" type="date" value={form.date} onChange={e => set('date', e.target.value)} />
+              <input className="form-input" type="date" value={form.date} onChange={e => cambiarFecha(e.target.value)} />
             </div>
             <div className="form-group">
               <label className="form-label">Hora *</label>

@@ -1,27 +1,18 @@
-import { useState } from 'react'
 import Icono from './Icono'
 import { useAvisos } from '../hooks/useAvisos'
 import { comoDesbloquear } from './PedirAvisos'
-import { esMovil, estaInstalada, instalarOcultado } from '../lib/instalar'
-import { estaOculto, ocultar } from '../lib/ocultar'
+import { ocultar } from '../lib/ocultar'
 
-const KEY = 'barrio.avisos.oculto'
+export const AVISOS_OCULTO = 'barrio.avisos.oculto'
 
-// variante "banner": arriba, se puede cerrar. Variante "ajustes": fija, dice siempre cómo están los avisos.
-export default function AvisosBanner({ userId, variante = 'banner' }) {
+// variante "banner": consejo de la pantalla principal, se puede cerrar (Consejo.jsx decide cuándo sale).
+// variante "ajustes": fija, dice siempre cómo están los avisos.
+export default function AvisosBanner({ userId, variante = 'banner', onCerrar }) {
   const { estado, cargando, activar } = useAvisos(userId)
-  const [oculto, setOculto] = useState(() => estaOculto(KEY))
-
   const fijo = variante === 'ajustes'
   if (!estado) return null
-  if (!fijo) {
-    if (estado === 'on' || estado === 'unsupported' || oculto) return null
-  // En el móvil, mientras no esté instalada, ya sale el aviso de instalar
-  if (esMovil && !estaInstalada() && !instalarOcultado()) return null
-  if (estado === 'ios-install') return null
-  }
 
-  const cerrar = () => { setOculto(true); ocultar(KEY) }
+  const cerrar = () => { ocultar(AVISOS_OCULTO); onCerrar() }
 
   const box = { margin: fijo ? 0 : '10px 12px 0', padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--amber-light)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.45, display: 'flex', gap: 10, alignItems: 'flex-start' }
   const x = { marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0, lineHeight: 1 }

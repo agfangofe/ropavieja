@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import Icono from './Icono'
 
 // Para quien acaba de llegar: puntuar unos pocos bares que ya conoce llena el ranking desde el primer día.
@@ -6,16 +5,20 @@ import Icono from './Icono'
 const CLAVE = 'barrio.bienvenida.cerrada'
 const META = 3
 
-export default function Bienvenida({ bares, userId, onAbrir }) {
-  const [cerrada, setCerrada] = useState(() => { try { return localStorage.getItem(CLAVE) === '1' } catch { return false } })
-  const puntuados = bares.filter(b => (b.resenas || []).some(r => r.user_id === userId && r.score != null)).length
-  const pendientes = bares
-    .filter(b => !(b.resenas || []).some(r => r.user_id === userId && r.score != null))
-    .sort((a, b) => (b.resenas?.length || 0) - (a.resenas?.length || 0))
-    .slice(0, META)
-  if (cerrada || puntuados >= META || !pendientes.length) return null
+const sinMiNota = userId => b => !(b.resenas || []).some(r => r.user_id === userId && r.score != null)
 
-  const cerrar = () => { setCerrada(true); try { localStorage.setItem(CLAVE, '1') } catch { /* sin almacenamiento */ } }
+export function tocaPuntuar(bares, userId) {
+  try { if (localStorage.getItem(CLAVE) === '1') return false } catch { /* sin almacenamiento */ }
+  const pendientes = bares.filter(sinMiNota(userId)).length
+  return pendientes > 0 && bares.length - pendientes < META
+}
+
+export default function Bienvenida({ bares, userId, onAbrir, onCerrar }) {
+  const sinNota = bares.filter(sinMiNota(userId))
+  const puntuados = bares.length - sinNota.length
+  const pendientes = sinNota.sort((a, b) => (b.resenas?.length || 0) - (a.resenas?.length || 0)).slice(0, META)
+
+  const cerrar = () => { try { localStorage.setItem(CLAVE, '1') } catch { /* sin almacenamiento */ } onCerrar() }
   return (
     <div style={{ margin: '12px 12px 0', padding: 14, background: 'var(--amber-light)', borderRadius: 'var(--radius-lg)', position: 'relative' }}>
       <button onClick={cerrar} aria-label="Cerrar" style={{ position: 'absolute', top: 6, right: 6, width: 36, height: 36, background: 'none', border: 'none', color: 'var(--gray-600)', fontSize: 16, cursor: 'pointer' }}><Icono n="cerrar" size={16} solo/></button>

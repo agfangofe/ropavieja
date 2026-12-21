@@ -54,6 +54,7 @@ button { touch-action: manipulation; } /* sin espera ni zoom al pulsar dos veces
 :where(button) { position: relative; }
 :where(button)::after { content: ""; position: absolute; inset: -8px -2px; }
 button:has(> .ico.solo)::after { inset: -12px; }
+.bottom-nav button::after { inset: 0; } /* ya miden más de 44 px; si sobresalen, la página se mueve de lado */
 .signout-btn { min-height: 44px; }
 
 /* En el iPhone, un campo con letra menor de 16 px hace zoom al tocarlo */

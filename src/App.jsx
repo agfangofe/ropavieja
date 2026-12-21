@@ -29,21 +29,19 @@ import RespuestasHistoria from "./components/RespuestasHistoria";
 const NuevoPostModal = lazy(() => cargar(() => import("./components/NuevoPostModal")));
 const QuedadasPanel = lazy(() => cargar(() => import("./components/QuedadasPanel")));
 const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
-import AvisosBanner from "./components/AvisosBanner";
 import PedirAvisos from "./components/PedirAvisos";
-import InstalarApp from "./components/InstalarApp";
+import Consejo from "./components/Consejo";
 import FotoAmpliada from "./components/FotoAmpliada";
 import ConQuien from "./components/ConQuien";
 import FotosPost from "./components/FotosPost";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar, toast } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
-import ProximaQuedada from "./components/ProximaQuedada";
+import ProximaQuedada, { ProponerHoy } from "./components/ProximaQuedada";
 import { cargar } from "./lib/carga";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
-import GruposModal, { SinGrupo, InvitacionModal, compartirGrupo, invitarPorWhatsApp } from "./components/Grupos";
-import Bienvenida from "./components/Bienvenida";
+import GruposModal, { SinGrupo, InvitacionModal } from "./components/Grupos";
 import DondeVamos from "./components/DondeVamos";
 import Novedades from "./components/Novedades";
 import ProblemaModal from "./components/ProblemaModal";
@@ -72,7 +70,13 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .nav-fab{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 4px 12px;background:none;border:none;cursor:pointer}
 .fab-circle{width:44px;height:44px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;margin-top:-20px;border:3px solid var(--chrome)}
 .section{flex:1;overflow-y:auto;padding-bottom:8px}
-.rank-header{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+.rank-header{padding:14px 12px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rank-header .toggle-opt{min-height:32px}
+.orden{position:relative;display:flex;align-items:center;gap:6px;min-width:0;min-height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:20px;background:var(--gray-50);color:var(--ink);font-family:var(--font-display);font-size:13px;font-weight:600;cursor:pointer}
+.orden span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orden b{font-size:11px;color:var(--gray-600)}
+.orden select{position:absolute;inset:-4px 0;width:100%;opacity:0;cursor:pointer}
+.orden:focus-within{outline:2px solid var(--red);outline-offset:2px}
 .rank-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:1px}
 .toggle-wrap{display:flex;background:var(--gray-100);border-radius:8px;padding:2px;gap:2px}
 .toggle-opt{font-size:12px;font-weight:500;padding:4px 10px;border-radius:6px;border:none;background:none;color:var(--gray-600);cursor:pointer;font-family:var(--font-body)}
@@ -287,6 +291,13 @@ function MiNota({bar,userId}) {
   return <div className="with-chip">{r?`Tu nota: ${Number(r.score).toFixed(1).replace(".",",")}`:"Sin puntuar"}</div>;
 }
 
+const ORDENES = [
+  {id:"score",filtro:"score",icono:"estrella",nombre:"Mejor nota"},
+  {id:"cerveza",filtro:"precio",bebida:"cerveza",icono:"cerveza",nombre:"Cerveza barata"},
+  {id:"vermut",filtro:"precio",bebida:"vermut",icono:"vermut",nombre:"Vermut barato"},
+  {id:"visitas",filtro:"visitas",icono:"pin",nombre:"Más visitados"},
+];
+
 const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
 export default function App() {
@@ -399,6 +410,7 @@ export default function App() {
   // Los viernes por la noche se empieza por los más baratos, pero se puede cambiar
   const rankFilter = filtroElegido ?? (isViernes && rankMode === "global" ? "precio" : "score");
   const porPrecio = rankFilter === "precio";
+  const ordenActual = ORDENES.find(o=>o.filtro===rankFilter&&(!o.bebida||o.bebida===bebidaPrecio));
 
   const sorted = (() => {
     let list = [...bares]
@@ -594,55 +606,32 @@ export default function App() {
         </div>
 
         <SinConexion/>
-        <InstalarApp/>
-        <AvisosBanner userId={userId}/>
 
         {tab==="ranking" && (
           <div className="section">
-            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onProponer={hoy=>proponerQuedada(null,hoy)} onToggleAsistencia={apuntarse}/>
+            <Consejo grupo={grupo} bares={bares} cargando={baresLoading} userId={userId} onAbrirBar={bar=>abrirBar(bar,"opinion")}/>
 
-            {grupo.ids.length<3 && grupo.codigo && (
-              <div style={{margin:"12px 12px 0",padding:"14px",background:"var(--red-light)",borderRadius:"var(--radius-lg)"}}>
-                <div style={{fontFamily:"var(--font-display)",fontSize:14,fontWeight:700,color:"var(--ink)"}}>{grupo.ids.length===1?`Estás solo en «${grupo.nombre}»`:`Sois ${grupo.ids.length} en «${grupo.nombre}»`}</div>
-                <div style={{fontSize:13,color:"var(--gray-600)",margin:"4px 0 10px"}}>Manda el enlace a tus amigos y empezad a puntuar.</div>
-                <button className="primary-btn" style={{background:"#1F9D55"}} onClick={()=>invitarPorWhatsApp(grupo)}>Invitar por WhatsApp</button>
-                <button className="cancel-lnk" style={{color:"var(--gray-600)",paddingBottom:0}} onClick={()=>compartirGrupo(grupo)}>Otras formas de compartir</button>
-              </div>
-            )}
+            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onToggleAsistencia={apuntarse}/>
 
-            <Bienvenida bares={bares} userId={userId} onAbrir={bar=>abrirBar(bar,"opinion")}/>
-
-            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onQuedar={bar=>proponerQuedada(bar,true)}/>
+            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onQuedar={bar=>proponerQuedada(bar,true)} alLado={quedadas.length===0&&<ProponerHoy onProponer={()=>proponerQuedada(null,true)}/>}/>
 
             <div className="rank-header">
-              <div className="toggle-wrap">
-                <button className={`toggle-opt${rankMode==="global"?" on":""}`} onClick={()=>setRankMode("global")}>Global</button>
-                <button className={`toggle-opt${rankMode==="personal"?" on":""}`} onClick={()=>setRankMode("personal")}>El mío</button>
-                <button className={`toggle-opt${rankMode==="stats"?" on":""}`} onClick={()=>setRankMode("stats")} aria-label="Estadísticas"><Icono n="estadisticas" solo/></button>
+              <div className="toggle-wrap" style={{flexShrink:0}}>
+                <button className={`toggle-opt${rankMode==="global"?" on":""}`} aria-pressed={rankMode==="global"} onClick={()=>setRankMode("global")}>Global</button>
+                <button className={`toggle-opt${rankMode==="personal"?" on":""}`} aria-pressed={rankMode==="personal"} onClick={()=>setRankMode("personal")}>El mío</button>
+                <button className={`toggle-opt${rankMode==="stats"?" on":""}`} aria-pressed={rankMode==="stats"} onClick={()=>setRankMode("stats")} aria-label="Estadísticas"><Icono n="estadisticas" solo/></button>
               </div>
+              {rankMode!=="stats"&&(
+                <label className="orden">
+                  <Icono n={ordenActual.icono} solo/><span>{ordenActual.nombre}</span><b aria-hidden="true">▾</b>
+                  <select aria-label="Ordenar el ranking" value={ordenActual.id} onChange={e=>{const o=ORDENES.find(x=>x.id===e.target.value);setRankFilter(o.filtro);if(o.bebida)setBebidaPrecio(o.bebida)}}>
+                    {ORDENES.map(o=><option key={o.id} value={o.id}>{o.nombre}</option>)}
+                  </select>
+                </label>
+              )}
             </div>
 
-            {/* Filters */}
-            {rankMode !== "stats" && (
-              <div style={{display:"flex",gap:6,padding:"0 12px 10px"}}>
-                {[["score",<><Icono n="estrella"/>Mejor</>],["precio",<><Icono n="euro"/>Más barato</>],["visitas",<><Icono n="pin"/>Más visitado</>]].map(([id,label])=>(
-                  <button key={id} onClick={()=>setRankFilter(id)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:36,padding:"6px 8px",border:"1px solid var(--border)",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",background:rankFilter===id?"var(--ink)":"var(--gray-50)",color:rankFilter===id?"var(--paper)":"var(--gray-600)",fontFamily:"var(--font-display)"}}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {isViernes && rankMode==="global" && porPrecio && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
-
-            {rankMode !== "stats" && porPrecio && (
-              <div style={{padding:"0 12px 10px"}}>
-                <div className="toggle-wrap" style={{width:"fit-content"}}>
-                  <button className={`toggle-opt${bebidaPrecio==="cerveza"?" on":""}`} onClick={()=>setBebidaPrecio("cerveza")}><Icono n="cerveza"/>Cerveza</button>
-                  <button className={`toggle-opt${bebidaPrecio==="vermut"?" on":""}`} onClick={()=>setBebidaPrecio("vermut")}><Icono n="vermut"/>Vermut</button>
-                </div>
-              </div>
-            )}
 
             {/* Stats panel inside ranking */}
             {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>}

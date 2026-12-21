@@ -13,8 +13,8 @@ export function useAvisos(userId, inicial = null) {
     const mirar = async () => { const s = await pushState().catch(() => 'unsupported'); if (vivo) setEstado(s) }
     ;(async () => {
       await registerSW()
-      await syncPush(userId).catch(() => {})
       await mirar()
+      syncPush(userId).catch(() => {})
     })()
     window.addEventListener(CAMBIO, mirar)
     return () => { vivo = false; window.removeEventListener(CAMBIO, mirar) }

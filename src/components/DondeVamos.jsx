@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icono from './Icono'
+import { mitad } from './ProximaQuedada'
 import { distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 
 // «¿Dónde vamos hoy?»: un bar al azar, pero cerca y que no esté mal puntuado.
@@ -27,7 +28,8 @@ function sortear(lista, evitar) {
   return opciones[opciones.length - 1]
 }
 
-export default function DondeVamos({ bares, onVerBar, onQuedar }) {
+// alLado: otro botón con el que compartir la fila; sin él, ocupa todo el ancho
+export default function DondeVamos({ bares, onVerBar, onQuedar, alLado }) {
   const [res, setRes] = useState(null) // { bar, metros, aviso } | { vacio }
   const [buscando, setBuscando] = useState(false)
 
@@ -57,14 +59,13 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
   const nota = res?.bar?.avgScore != null ? `★ ${res.bar.avgScore.toFixed(1).replace('.', ',')}` : res?.bar ? 'Aún sin nota' : null
   return (
     <div style={{ padding: '12px 12px 0' }}>
-      <button onClick={tirar} disabled={buscando}
-        style={{ width: '100%', padding: '13px 16px', background: 'var(--chrome)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-lg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--on-chrome)', fontFamily: 'var(--font-display)' }}>
-        <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-chrome)' }}><Icono n="dados"/>¿Dónde vamos hoy?</div>
-          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{buscando ? 'Mirando qué tienes cerca…' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
-        </div>
-        <div style={{ fontSize: 24 }}>→</div>
-      </button>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {alLado}
+        <button onClick={tirar} disabled={buscando} style={{ ...mitad, background: 'var(--chrome)', border: '1px solid var(--border-strong)', color: 'var(--on-chrome)' }}>
+          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="dados"/>{alLado ? '¿Dónde vamos?' : '¿Dónde vamos hoy?'}</div>
+          <div style={{ fontSize: 12, color: '#A9A59D', marginTop: 2 }}>{buscando ? 'Mirando cerca…' : alLado ? 'Que decida el azar' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
+        </button>
+      </div>
       {res && (
         <div className="donde-result" style={{ marginTop: 8 }} aria-live="polite">
           {res.vacio ? <div className="donde-bar" style={{ fontSize: 14 }}>{res.vacio}</div> : <>

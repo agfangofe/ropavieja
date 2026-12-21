@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { ocultar } from '../lib/ocultar'
-import { esIOS, esAndroid, esMovil, esNavegadorInterno, estaInstalada, instalarOcultado, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
+import { esIOS, esAndroid, esMovil, esNavegadorInterno, estaInstalada, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
 
 export const IconoCompartir = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-3px' }}>
@@ -16,16 +16,14 @@ export const IconoAnadir = () => (
 const IconoMenu = () => <b style={{ fontSize: 16, lineHeight: 1 }}>⋮</b>
 
 // variante "login": tarjeta en la pantalla de entrada (fondo oscuro)
-// variante "banner": aviso dentro de la app, se puede cerrar
-export default function InstalarApp({ variante = 'banner' }) {
+// variante "banner": consejo de la pantalla principal, se puede cerrar (Consejo.jsx decide cuándo sale)
+export default function InstalarApp({ variante = 'banner', onCerrar }) {
   const [, refrescar] = useState(0)
-  const [oculto, setOculto] = useState(instalarOcultado)
   const [abierto, setAbierto] = useState(variante === 'login') // dentro de la app va plegado: ocupa dos líneas, no media pantalla
 
   useEffect(() => alCambiarInstalable(() => refrescar(n => n + 1)), [])
 
   if (!esMovil || estaInstalada()) return null
-  if (variante === 'banner' && oculto) return null
 
   const oscuro = variante === 'login'
   const c = {
@@ -38,7 +36,7 @@ export default function InstalarApp({ variante = 'banner' }) {
     cerrar: { marginLeft: 'auto', background: 'none', border: 'none', color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0 },
     enlace: { background: 'none', border: 'none', padding: 0, color: oscuro ? 'var(--on-chrome)' : 'var(--red-dark)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' },
   }
-  const cerrar = () => { setOculto(true); ocultar(CLAVE_INSTALAR_OCULTO) }
+  const cerrar = () => { ocultar(CLAVE_INSTALAR_OCULTO); onCerrar() }
 
   const Paso = ({ n, children }) => <div style={c.paso}><span style={c.num}>{n}</span><span>{children}</span></div>
 
