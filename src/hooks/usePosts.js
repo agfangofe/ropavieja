@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { chk, toast } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
+import { leerCopia, guardarCopia } from '../lib/copia'
 
 export function usePosts(userId, grupo) {
   const [posts, setPosts] = useState([])
@@ -22,14 +23,19 @@ export function usePosts(userId, grupo) {
     if (actual.current !== grupoId) return
     if (data) {
       const ex = x => x.profiles ? x : { ...x, profiles: { display_name: 'Antiguo miembro' } }
-      setPosts(data.map(p => ({ ...ex(p), post_comentarios: p.post_comentarios.map(ex), post_etiquetas: p.post_etiquetas.map(ex), userLiked: p.post_likes.some(l => l.user_id === userId), likeCount: p.post_likes.length })))
+      const completo = data.map(p => ({ ...ex(p), post_comentarios: p.post_comentarios.map(ex), post_etiquetas: p.post_etiquetas.map(ex), userLiked: p.post_likes.some(l => l.user_id === userId), likeCount: p.post_likes.length }))
+      setPosts(completo)
+      guardarCopia(`posts.${userId}.${grupoId}`, completo)
     }
     setLoading(false)
   }, [userId, grupoId])
 
   useEffect(() => {
     if (!userId || !grupoId) return // los datos solo se ven con sesión
-    setPosts([])
+    // Se enseña enseguida lo último visto mientras llega lo nuevo (o si no hay red)
+    const copia = leerCopia(`posts.${userId}.${grupoId}`)
+    setPosts(copia || [])
+    setLoading(!copia)
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }

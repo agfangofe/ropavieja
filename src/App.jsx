@@ -246,6 +246,12 @@ function Avatar({profile,size=30,bgIdx=0,onClick}) {
   return <div style={s} {...extra}>{initials(profile?.display_name)}</div>;
 }
 
+// Posts y reseñas se piden de 30 en 30. Si una de las dos listas viene llena, puede faltar algo más antiguo
+// que su último elemento: «Todo» llega solo hasta ahí, para que no haya huecos en medio.
+function desdeCuando(...listas) {
+  return Math.max(0,...listas.filter(l=>l.length>=30).map(l=>new Date(l[l.length-1].created_at).getTime()));
+}
+
 function SkelBares({n=4}) {
   return Array.from({length:n}).map((_,i)=>(
     <div key={i} className="bar-card" style={{cursor:"default"}} aria-hidden="true">
@@ -296,7 +302,7 @@ export default function App() {
   const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead} = useNotificaciones(userId);
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId,grupo);
+  const {posts,loading:postsLoading,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId,grupo);
   const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId,grupo);
   // Justo después de apuntarse o proponer es cuando un aviso sirve de algo: si no los tiene activados, se le pregunta
   const preguntarAvisos = async motivo => { const inicial = await tocaPreguntar(); if(inicial) setPedirAvisos({motivo,inicial}); return !!inicial; };
@@ -431,6 +437,139 @@ export default function App() {
 
   const myPosts = feed.filter(f=>f.user_id===userId);
   const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1).replace(".",",") : "—";
+
+  const tarjetaPost = (post,pi) => (
+    <div key={`p-${post.id}`} id={`post-${post.id}`} className="feed-card">
+      <div className="feed-header">
+        <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
+        <div>
+          <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
+          {post.bar_id
+            ? <div className="feed-bar-ref" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirFotosBar(post.bar_id)} onKeyDown={tecla(()=>abrirFotosBar(post.bar_id))}><Icono n="pin"/>{post.bares?.name}</div>
+            : <div className="feed-bar-ref"><Icono n="chat"/>Post libre</div>}
+        </div>
+        <span className="feed-time">{timeAgo(post.created_at)}</span>
+        {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
+          <button aria-label="Eliminar post" onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
+        )}
+      </div>
+      <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
+      {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
+      {post.bar_fotos?.length>0&&<FotosPost fotos={post.bar_fotos} bar={post.bares?.name} onOpenBar={()=>abrirFotosBar(post.bar_id)}/>}
+      {post.text&&<div className="feed-body"><div className="feed-text">{post.text}</div></div>}
+
+      {/* Post comments */}
+      <div className="comments-wrap">
+        {(post.post_comentarios||[]).map((c,ci)=>(
+          <div key={c.id} className="comment-row">
+            <Avatar profile={c.profiles} size={24} bgIdx={ci+5} onClick={()=>abrirPerfil(c.user_id)}/>
+            <div className="c-body">
+              <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
+              <div className="c-text">{c.text}</div>
+            </div>
+            {c.user_id===userId&&<button aria-label="Eliminar comentario" onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
+          </div>
+        ))}
+        <div className="add-comment-row">
+          <Avatar profile={profile} size={24}/>
+          <input
+            value={commentInputs[`post-${post.id}`]||""}
+            onChange={e=>setCommentInputs(p=>({...p,[`post-${post.id}`]:e.target.value}))}
+            onKeyDown={e=>{ if(e.key==="Enter"){ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}}
+            placeholder="Comenta..."
+          />
+          <button className="send-btn" onClick={()=>{ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="feed-actions-row">
+        <button className={`action-btn${post.userLiked?" liked":""}`} onClick={()=>togglePostLike(post.id,post.userLiked)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={post.userLiked?"var(--red)":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          {post.likeCount}
+        </button>
+        <button className="action-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
+          {(post.post_comentarios||[]).length}
+        </button>
+      </div>
+    </div>
+  );
+  const tarjetaResena = (post,pi) => (
+    <div key={`r-${post.id}`} className={`feed-card${post.isHot?" hot":""}`}>
+      {post.isHot&&<div className="hot-banner"><Icono n="fuego"/>Opinión caliente en {post.bares?.name}</div>}
+      <div className="feed-header">
+        <Avatar profile={post.profiles} size={30} bgIdx={pi} onClick={()=>abrirPerfil(post.user_id)}/>
+        <div>
+          <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
+          <div className="feed-bar-ref"><Icono n="pin"/>{post.bares?.name}</div>
+        </div>
+        <span className="feed-time">{timeAgo(post.created_at)}</span>
+      </div>
+      {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
+      <div className="feed-body">
+        <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
+        {post.score!=null&&<span className="nota-chip">★ {String(post.score).replace(".",",")}/5</span>}
+      </div>
+      <div className="comments-wrap">
+        {(post.comentarios||[]).map((c,ci)=>{
+          const rc={};
+          (c.reacciones||[]).forEach(r=>{
+            if(!rc[r.emoji])rc[r.emoji]={count:0,mine:false};
+            rc[r.emoji].count++;
+            if(r.user_id===userId)rc[r.emoji].mine=true;
+          });
+          return (
+            <div key={c.id} className="comment-row">
+              <Avatar profile={c.profiles} size={24} bgIdx={ci+2} onClick={()=>abrirPerfil(c.user_id)}/>
+              <div className="c-body">
+                <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
+                <div className="c-text">{c.text}</div>
+                {Object.keys(rc).length>0&&(
+                  <div className="c-reactions">
+                    {Object.entries(rc).map(([emoji,{count,mine}])=>(
+                      <button key={emoji} className={`react-btn${mine?" active":""}`} onClick={()=>toggleReaccion(c.id,emoji)}>
+                        {emoji} {count}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        <div className="emoji-quick">
+          {["🍺","🤌","😂","🤣","💀"].map(e=>(
+            <button key={e} className="emoji-q" onClick={()=>addEmojiComment(post.id,e)}>{e}</button>
+          ))}
+        </div>
+        <div className="add-comment-row">
+          <Avatar profile={profile} size={24}/>
+          <input value={commentInputs[post.id]||""} onChange={e=>setCommentInputs(p=>({...p,[post.id]:e.target.value}))}
+            onKeyDown={e=>e.key==="Enter"&&sendComment(post.id)} placeholder="Añade un comentario..."/>
+          <button className="send-btn" onClick={()=>sendComment(post.id)}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div className="feed-actions-row">
+        <button className={`action-btn${post.userLiked?" liked":""}`} onClick={()=>toggleLike(post.id,post.userLiked)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={post.userLiked?"var(--red)":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          {post.likeCount}
+        </button>
+        <button className="action-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
+          {(post.comentarios||[]).length}
+        </button>
+        {post.isHot&&<button className="debate-open-btn" onClick={()=>setDebatePost(post)}><Icono n="debate"/>Debate</button>}
+      </div>
+    </div>
+  );
+  const enFeed = [
+    ...(feedTab==="resenas"?[]:posts.map((p,i)=>({fecha:p.created_at,pinta:()=>tarjetaPost(p,i)}))),
+    ...(feedTab==="posts"?[]:feed.map((r,i)=>({fecha:r.created_at,pinta:()=>tarjetaResena(r,i)}))),
+  ].filter(x=>feedTab!=="todo"||new Date(x.fecha)>=desdeCuando(posts,feed)).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
 
   return (
     <GrupoContext.Provider value={grupo}>
@@ -598,151 +737,17 @@ export default function App() {
               <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>
             )}
 
-            {/* Free posts */}
-            {(feedTab==="todo"||feedTab==="posts") && (
+            {/* Posts y reseñas, lo más reciente primero */}
+            {(feedTab==="todo"||feedTab==="posts"||feedTab==="resenas") && (
               <div className="feed-wrap">
-                {posts.map((post,pi)=>(
-                  <div key={post.id} id={`post-${post.id}`} className="feed-card" style={{marginTop:pi===0?8:0}}>
-                    <div className="feed-header">
-                      <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
-                      <div>
-                        <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
-                        {post.bar_id
-                          ? <div className="feed-bar-ref" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirFotosBar(post.bar_id)} onKeyDown={tecla(()=>abrirFotosBar(post.bar_id))}><Icono n="pin"/>{post.bares?.name}</div>
-                          : <div className="feed-bar-ref"><Icono n="chat"/>Post libre</div>}
-                      </div>
-                      <span className="feed-time">{timeAgo(post.created_at)}</span>
-                      {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
-                        <button aria-label="Eliminar post" onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
-                      )}
-                    </div>
-                    <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
-                    {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
-                    {post.bar_fotos?.length>0&&<FotosPost fotos={post.bar_fotos} bar={post.bares?.name} onOpenBar={()=>abrirFotosBar(post.bar_id)}/>}
-                    {post.text&&<div className="feed-body"><div className="feed-text">{post.text}</div></div>}
-
-                    {/* Post comments */}
-                    <div className="comments-wrap">
-                      {(post.post_comentarios||[]).map((c,ci)=>(
-                        <div key={c.id} className="comment-row">
-                          <Avatar profile={c.profiles} size={24} bgIdx={ci+5} onClick={()=>abrirPerfil(c.user_id)}/>
-                          <div className="c-body">
-                            <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
-                            <div className="c-text">{c.text}</div>
-                          </div>
-                          {c.user_id===userId&&<button aria-label="Eliminar comentario" onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
-                        </div>
-                      ))}
-                      <div className="add-comment-row">
-                        <Avatar profile={profile} size={24}/>
-                        <input
-                          value={commentInputs[`post-${post.id}`]||""}
-                          onChange={e=>setCommentInputs(p=>({...p,[`post-${post.id}`]:e.target.value}))}
-                          onKeyDown={e=>{ if(e.key==="Enter"){ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}}
-                          placeholder="Comenta..."
-                        />
-                        <button className="send-btn" onClick={()=>{ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="feed-actions-row">
-                      <button className={`action-btn${post.userLiked?" liked":""}`} onClick={()=>togglePostLike(post.id,post.userLiked)}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill={post.userLiked?"var(--red)":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                        {post.likeCount}
-                      </button>
-                      <button className="action-btn">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
-                        {(post.post_comentarios||[]).length}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Reseñas feed */}
-            {(feedTab==="todo"||feedTab==="resenas") && (
-              <div className="feed-wrap">
-                {feedLoading&&<SkelFeed/>}
-                {!feedLoading&&feed.length===0&&(
-                  <div className="empty-state">
-                    <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
-                    <div className="title">El feed está vacío</div>
-                    <div>Añade un bar y escribe la primera reseña</div>
-                  </div>
-                )}
-                {feed.map((post,pi)=>(
-                  <div key={post.id} className={`feed-card${post.isHot?" hot":""}`}>
-                    {post.isHot&&<div className="hot-banner"><Icono n="fuego"/>Opinión caliente en {post.bares?.name}</div>}
-                    <div className="feed-header">
-                      <Avatar profile={post.profiles} size={30} bgIdx={pi} onClick={()=>abrirPerfil(post.user_id)}/>
-                      <div>
-                        <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
-                        <div className="feed-bar-ref"><Icono n="pin"/>{post.bares?.name}</div>
-                      </div>
-                      <span className="feed-time">{timeAgo(post.created_at)}</span>
-                    </div>
-                    {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
-                    <div className="feed-body">
-                      <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
-                      {post.score!=null&&<span className="nota-chip">★ {String(post.score).replace(".",",")}/5</span>}
-                    </div>
-                    <div className="comments-wrap">
-                      {(post.comentarios||[]).map((c,ci)=>{
-                        const rc={};
-                        (c.reacciones||[]).forEach(r=>{
-                          if(!rc[r.emoji])rc[r.emoji]={count:0,mine:false};
-                          rc[r.emoji].count++;
-                          if(r.user_id===userId)rc[r.emoji].mine=true;
-                        });
-                        return (
-                          <div key={c.id} className="comment-row">
-                            <Avatar profile={c.profiles} size={24} bgIdx={ci+2} onClick={()=>abrirPerfil(c.user_id)}/>
-                            <div className="c-body">
-                              <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
-                              <div className="c-text">{c.text}</div>
-                              {Object.keys(rc).length>0&&(
-                                <div className="c-reactions">
-                                  {Object.entries(rc).map(([emoji,{count,mine}])=>(
-                                    <button key={emoji} className={`react-btn${mine?" active":""}`} onClick={()=>toggleReaccion(c.id,emoji)}>
-                                      {emoji} {count}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                      <div className="emoji-quick">
-                        {["🍺","🤌","😂","🤣","💀"].map(e=>(
-                          <button key={e} className="emoji-q" onClick={()=>addEmojiComment(post.id,e)}>{e}</button>
-                        ))}
-                      </div>
-                      <div className="add-comment-row">
-                        <Avatar profile={profile} size={24}/>
-                        <input value={commentInputs[post.id]||""} onChange={e=>setCommentInputs(p=>({...p,[post.id]:e.target.value}))}
-                          onKeyDown={e=>e.key==="Enter"&&sendComment(post.id)} placeholder="Añade un comentario..."/>
-                        <button className="send-btn" onClick={()=>sendComment(post.id)}>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                    <div className="feed-actions-row">
-                      <button className={`action-btn${post.userLiked?" liked":""}`} onClick={()=>toggleLike(post.id,post.userLiked)}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill={post.userLiked?"var(--red)":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                        {post.likeCount}
-                      </button>
-                      <button className="action-btn">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
-                        {(post.comentarios||[]).length}
-                      </button>
-                      {post.isHot&&<button className="debate-open-btn" onClick={()=>setDebatePost(post)}><Icono n="debate"/>Debate</button>}
-                    </div>
-                  </div>
-                ))}
+                {enFeed.map(x=>x.pinta())}
+                {enFeed.length===0&&((feedTab!=="posts"&&feedLoading)||(feedTab!=="resenas"&&postsLoading)
+                  ? <SkelFeed/>
+                  : <div className="empty-state">
+                      <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
+                      <div className="title">{feedTab==="posts"?"Aún no hay posts":feedTab==="resenas"?"Aún no hay reseñas":"El feed está vacío"}</div>
+                      <div>{feedTab==="posts"?"Cuenta algo al grupo con el botón de arriba":"Añade un bar y escribe la primera reseña"}</div>
+                    </div>)}
               </div>
             )}
           </div>
