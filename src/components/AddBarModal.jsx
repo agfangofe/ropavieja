@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { cargar } from '../lib/carga'
 import { useState, useRef, lazy, Suspense } from 'react'
 import { toast } from '../lib/ui'
@@ -78,7 +77,6 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet">
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         <div className="sheet-title">Añadir un bar</div>
 
         <div className="form-group">

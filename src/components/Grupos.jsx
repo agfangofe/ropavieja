@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { cargar } from '../lib/carga'
 import { toast, confirmar } from '../lib/ui'
@@ -131,7 +130,6 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-label="Tus grupos" style={{ maxHeight: '90vh' }}>
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         {nuevoNombre === null ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <div className="sheet-title" style={{ marginBottom: 0, minWidth: 0, overflowWrap: 'break-word' }}>{grupo.nombre}</div>

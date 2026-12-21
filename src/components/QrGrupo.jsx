@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { useEffect, useMemo } from 'react'
 import qrcode from 'qrcode-generator'
 import { enlaceInvitacion } from '../lib/invitacion'
@@ -25,7 +24,6 @@ export default function QrGrupo({ grupo, onClose }) {
     <div className="overlay" style={{ zIndex: 210 }} onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="QR para entrar en el grupo" style={{ textAlign: 'center' }}>
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         <div className="sheet-title" style={{ marginBottom: 6, overflowWrap: 'break-word' }}>Entrar en «{grupo.nombre}»</div>
         <p style={{ fontSize: 14, color: 'var(--gray-600)', lineHeight: 1.45 }}>Que tu amigo lo enfoque con la cámara de su móvil.</p>
         <svg viewBox={`0 0 ${lado} ${lado}`} role="img" aria-label="Código QR de la invitación" shapeRendering="crispEdges" style={{ display: 'block', width: '100%', maxWidth: 300, margin: '14px auto', borderRadius: 12 }}>

@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { useState, useRef } from 'react'
 import { toast } from '../lib/ui'
 import SelectorAmigos from './SelectorAmigos'
@@ -28,7 +27,6 @@ export default function NuevoPostModal({ onPost, onClose, uploadImage, userId })
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet">
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         <div className="sheet-title">Nueva publicación</div>
 
         <textarea

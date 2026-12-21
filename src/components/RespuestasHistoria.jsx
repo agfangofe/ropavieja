@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -30,7 +29,6 @@ export default function RespuestasHistoria({ historiaId, onOpenProfile, onClose 
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Respuestas a tu historia">
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10 }}>
           {datos && <img src={datos.image_url} alt="Tu historia" style={{ width: 48, height: 68, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />}
           <div style={{ minWidth: 0 }}>

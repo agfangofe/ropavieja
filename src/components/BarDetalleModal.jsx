@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { useState, useRef, useEffect } from 'react'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
@@ -142,7 +141,6 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
     <div className="overlay" onClick={e => e.target===e.currentTarget && onClose()}>
       <div className="sheet" style={{ maxHeight:'90vh' }}>
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
 
         {/* Foto principal: la portada del bar o, si no tiene, la última de la galería */}
         {(bar.image_url || fotos[0]?.image_url) && (

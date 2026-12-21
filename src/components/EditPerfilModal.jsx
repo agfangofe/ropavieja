@@ -1,4 +1,3 @@
-import CerrarHoja from './CerrarHoja'
 import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen, AVATAR } from '../lib/imagen'
@@ -62,7 +61,6 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" style={{ maxHeight: '92vh' }}>
         <div className="sheet-handle" />
-        <CerrarHoja onClose={onClose} />
         <div className="sheet-title">Editar perfil</div>
 
         {/* Foto, con el color de fondo elegido */}
