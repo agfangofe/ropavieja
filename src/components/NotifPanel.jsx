@@ -1,7 +1,8 @@
 import { cuando } from '../lib/fecha'
 
-const ICONS = { historia_reply:'💬', problema:'🛠️', quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
+const ICONS = { new_user:'👋', historia_reply:'💬', problema:'🛠️', quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
 const TEXTS = {
+  new_user: (n) => `${n.texto || 'Alguien'} se ha registrado en Barrio`,
   problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
   new_bar: (n) => `${n.from_user?.display_name} añadió ${n.bares?.name}`,
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
