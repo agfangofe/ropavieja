@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import { leerCopia, guardarCopia } from '../lib/copia'
 
 export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
@@ -27,7 +28,7 @@ export function useFeed(userId, grupo) {
       .order('created_at', { ascending: false })
       .limit(30)
 
-    if (error) { console.error(error); return }
+    if (error) { console.error(error); setLoading(false); return }
 
     if (actual.current !== grupo.id) return
     const del = x => grupo.ids.includes(x.user_id) // solo gente de este grupo
@@ -50,12 +51,16 @@ export function useFeed(userId, grupo) {
         .map(([id]) => id)
     )
 
-    setFeed(enriched.map(p => ({ ...p, isHot: hotBars.has(p.bar_id) })))
+    const completo = enriched.map(p => ({ ...p, isHot: hotBars.has(p.bar_id) }))
+    setFeed(completo)
     setLoading(false)
+    guardarCopia(`feed.${userId}.${grupo.id}`, completo)
   }, [userId, grupo])
 
   useEffect(() => {
     if (!userId || !grupo) return // los datos solo se ven con sesión
+    const copia = leerCopia(`feed.${userId}.${grupo.id}`)
+    if (copia) { setFeed(copia); setLoading(false) }
     fetchFeed()
 
     let t

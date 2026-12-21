@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { borrarCopias } from './copia'
 import { reportarError } from './errores'
 
 const BUCKET = 'bar-images'
@@ -25,4 +26,5 @@ export async function borrarMiCuenta() {
   const { error } = await supabase.rpc('borrar_mi_cuenta')
   if (error) throw error
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  borrarCopias()
 }

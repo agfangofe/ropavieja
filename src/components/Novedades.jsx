@@ -23,6 +23,7 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Novedades en Barrio">
         <div className="sheet-handle" />
         <div className="sheet-title">Novedades en Barrio</div>
+        <Punto emoji="📶" titulo="Sin cobertura, también">Si te quedas sin red, Barrio se abre igual y te enseña lo último que viste, con un aviso arriba. Para añadir o puntuar sí hace falta conexión.</Punto>
         <Punto emoji="↩️" titulo="Cerrar fichas, más fácil">Las fichas y los paneles se cierran arrastrando la barrita de arriba hacia abajo. Y en Android, el botón atrás también los cierra.</Punto>
         <Punto emoji="✨" titulo="Aspecto más cuidado">Iconos nuevos, letras más legibles y los mismos tamaños en toda la app.</Punto>
         <Punto emoji="🔒" titulo="Tus datos, claros">Hemos publicado la política de privacidad y, en tu perfil, puedes borrar tu cuenta cuando quieras.</Punto>

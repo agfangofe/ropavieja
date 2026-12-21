@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { invitacionPendiente } from '../lib/invitacion'
+import { leerCopia, guardarCopia } from '../lib/copia'
 
 const CLAVE = 'barrio.grupo'
 
@@ -14,15 +15,25 @@ export function useGrupos(userId) {
 
   const cargar = useCallback(async () => {
     if (!userId) return
+    // Se enseña enseguida lo último visto; sin red, supabase tarda unos segundos en rendirse
+    const previa = leerCopia(`grupos.${userId}`)
+    if (previa) setEstado(p => p.de === userId ? p : { de: userId, grupos: previa, error: false })
     const { data, error } = await supabase.from('grupos')
       .select('id, nombre, created_at, grupo_miembros(user_id, rol, created_at, profiles!grupo_miembros_user_id_fkey(id, display_name, avatar_url)), grupo_invitaciones(codigo, activa)')
       .order('created_at')
-    if (error) { console.error(error); setEstado(p => ({ ...p, error: true })); return }
+    if (error) {
+      console.error(error)
+      // Sin red: se usan los grupos de la última vez, si los hay
+      const copia = leerCopia(`grupos.${userId}`)
+      setEstado(p => p.de === userId ? { ...p, error: true } : copia ? { de: userId, grupos: copia, error: true } : { ...p, error: true })
+      return
+    }
     const grupos = data.map(g => {
       const miembros = g.grupo_miembros.map(m => ({ ...m.profiles, id: m.user_id, rol: m.rol }))
         .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'es'))
       return { id: g.id, nombre: g.nombre, miembros, ids: miembros.map(m => m.id).sort(), soyAdmin: miembros.some(m => m.id === userId && m.rol === 'admin'), codigo: g.grupo_invitaciones.find(i => i.activa)?.codigo }
     })
+    guardarCopia(`grupos.${userId}`, grupos)
     // Si no ha cambiado nada se conserva el objeto, para no recargar toda la app
     setEstado(p => p.de === userId && !p.error && JSON.stringify(p.grupos) === JSON.stringify(grupos) ? p : { de: userId, grupos, error: false })
   }, [userId])

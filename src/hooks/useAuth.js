@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { leerCopia, guardarCopia, borrarCopias } from '../lib/copia'
 
 export function useAuth() {
   const [session, setSession] = useState(null)
@@ -23,12 +24,16 @@ export function useAuth() {
   }, [])
 
   async function fetchProfile(userId) {
-    const { data } = await supabase
+    // Lo último visto, para no esperar a la red (o poder abrir sin ella)
+    const previo = leerCopia(`perfil.${userId}`)
+    if (previo) { setProfile(p => p || previo); setLoading(false) }
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .single()
-    setProfile(data)
+    if (data) { setProfile(data); guardarCopia(`perfil.${userId}`, data) }
+    else if (error) setProfile(p => p || leerCopia(`perfil.${userId}`)) // sin red: el de la última vez
     setLoading(false)
   }
 
@@ -41,6 +46,7 @@ export function useAuth() {
 
   async function signOut() {
     await supabase.auth.signOut()
+    borrarCopias()
   }
 
   return { session, profile, loading, signInWithGoogle, signOut }

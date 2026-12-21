@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
 import { toast } from '../lib/ui'
+import { leerCopia, guardarCopia } from '../lib/copia'
 
 export function useBares(userId, grupo) {
   const [bares, setBares] = useState([])
@@ -12,6 +13,7 @@ export function useBares(userId, grupo) {
 
   const fetchBares = useCallback(async () => {
     if (!grupo) return
+    const clave = `bares.${userId}.${grupo.id}`
     const { data, error } = await supabase
       .from('bares')
       .select(`
@@ -30,7 +32,7 @@ export function useBares(userId, grupo) {
       `)
       .order('created_at', { ascending: false })
 
-    if (error) { console.error(error); return }
+    if (error) { console.error(error); setLoading(false); return }
 
     // Notas personales: tabla aparte que solo devuelve las del propio usuario
     const misNotas = {}
@@ -69,10 +71,14 @@ export function useBares(userId, grupo) {
     const crowned = enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 0 }))
     setBares(crowned)
     setLoading(false)
+    guardarCopia(clave, crowned)
   }, [userId, grupo])
 
   useEffect(() => {
     if (!userId || !grupo) return // los datos solo se ven con sesión
+    // Se enseña enseguida lo último visto mientras llega lo nuevo (o si no hay red)
+    const copia = leerCopia(`bares.${userId}.${grupo.id}`)
+    if (copia) { setBares(copia); setLoading(false) }
     fetchBares()
 
     // Realtime subscription

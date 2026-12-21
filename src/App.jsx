@@ -1,5 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import Icono from './components/Icono'
+import SinConexion from './components/SinConexion'
 import { useAuth } from "./hooks/useAuth";
 import { useBares } from "./hooks/useBares";
 import { useFeed } from "./hooks/useFeed";
@@ -450,6 +451,7 @@ export default function App() {
           </div>
         </div>
 
+        <SinConexion/>
         <InstalarApp/>
         <AvisosBanner userId={userId}/>
 
