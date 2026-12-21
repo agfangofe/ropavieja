@@ -58,9 +58,9 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
   return (
     <div style={{ padding: '12px 12px 0' }}>
       <button onClick={tirar} disabled={buscando}
-        style={{ width: '100%', padding: '13px 16px', background: 'var(--ink)', border: 'none', borderRadius: 'var(--radius-lg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--paper)', fontFamily: 'var(--font-display)' }}>
+        style={{ width: '100%', padding: '13px 16px', background: 'var(--chrome)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-lg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--on-chrome)', fontFamily: 'var(--font-display)' }}>
         <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--paper)' }}><Icono n="dados"/>¿Dónde vamos hoy?</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-chrome)' }}><Icono n="dados"/>¿Dónde vamos hoy?</div>
           <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{buscando ? 'Mirando qué tienes cerca…' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
         </div>
         <div style={{ fontSize: 24 }}>→</div>

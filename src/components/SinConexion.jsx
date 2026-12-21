@@ -11,7 +11,7 @@ export default function SinConexion() {
   }, [])
   if (!sinRed) return null
   return (
-    <div role="status" style={{display:'flex',alignItems:'center',gap:8,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:600,padding:'8px 16px'}}>
+    <div role="status" style={{display:'flex',alignItems:'center',gap:8,background:'var(--chrome)',color:'var(--on-chrome)',fontSize:13,fontWeight:600,padding:'8px 16px'}}>
       <Icono n="sinRed" size={16} solo/>
       <span>Sin conexión. Ves lo último que se cargó.</span>
     </div>
