@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../lib/ui'
 
+// Una quedada sigue a la vista un rato después de empezar, para quien llega tarde
+const EN_MARCHA = 4 * 3600 * 1000
+
 export function useQuedadas(userId, grupo) {
   const [quedadas, setQuedadas] = useState([])
 
@@ -15,7 +18,7 @@ export function useQuedadas(userId, grupo) {
       .from('quedadas')
       .select(`*, profiles!quedadas_user_id_fkey(display_name, avatar_url), bares(name), quedada_asistentes(user_id, profiles!quedada_asistentes_user_id_fkey(display_name, avatar_url))`)
       .eq('grupo_id', grupoId)
-      .gte('scheduled_at', new Date().toISOString())
+      .gte('scheduled_at', new Date(Date.now() - EN_MARCHA).toISOString())
       .order('scheduled_at', { ascending: true })
     if (data && actual.current === grupoId) setQuedadas(data)
   }, [grupoId])

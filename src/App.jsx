@@ -52,47 +52,6 @@ import { supabase } from "./lib/supabase";
 
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --red:#D94F3D;--red-light:#F5E8E6;--red-dark:#9C3327;
-  --amber:#D4873A;--amber-light:#FDF0E4;
-  --green:#3A7D5B;--green-light:#E4F2EB;
-  --gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;
-  --gray-400:#75716A;--gray-600:#5C5852;
-  --purple-light:#EEEAF8;--purple:#6B5EA8;
-  --ink:#1A1916;--paper:#FDFCFA;
-  --chrome:#1A1916;--on-chrome:#FDFCFA;--chrome-soft:#5C5852; /* barras oscuras: no cambian con el tema */
-  --border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18);
-  --radius:12px;--radius-lg:18px;
-  --font-brand:"Syne",sans-serif;--font-display:"Instrument Sans",sans-serif;--font-body:"Instrument Sans",sans-serif;
-  color-scheme:light;
-}
-/* Tema oscuro: el del móvil (auto) o el que se elija en el perfil. La cabecera del perfil es oscura en los dos: dentro se usan los colores del tema claro */
-@media (prefers-color-scheme:dark){
-:root:not([data-tema=claro]){
-  --red-light:#3B2420;--red-dark:#F0A090;
-  --amber-light:#3A2B1A;
-  --green:#6FBF93;--green-light:#1B3226;
-  --gray-50:#1C1B18;--gray-100:#2A2925;--gray-200:#3C3A35;
-  --gray-400:#A39E95;--gray-600:#C4BFB6;
-  --purple-light:#2B2640;--purple:#A99BE0;
-  --ink:#F3F0EA;--paper:#131210;
-  --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
-  color-scheme:dark;
-}
-:root:not([data-tema=claro]) .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
-}
-:root[data-tema=oscuro]{
-  --red-light:#3B2420;--red-dark:#F0A090;
-  --amber-light:#3A2B1A;
-  --green:#6FBF93;--green-light:#1B3226;
-  --gray-50:#1C1B18;--gray-100:#2A2925;--gray-200:#3C3A35;
-  --gray-400:#A39E95;--gray-600:#C4BFB6;
-  --purple-light:#2B2640;--purple:#A99BE0;
-  --ink:#F3F0EA;--paper:#131210;
-  --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
-  color-scheme:dark;
-}
-:root[data-tema=oscuro] .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
 body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-webkit-font-smoothing:antialiased}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
@@ -109,7 +68,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .nav-item.active{color:var(--on-chrome)}
 .nav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav-fab{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 4px 12px;background:none;border:none;cursor:pointer}
-.fab-circle{width:44px;height:44px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;margin-top:-20px;border:3px solid var(--ink)}
+.fab-circle{width:44px;height:44px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;margin-top:-20px;border:3px solid var(--chrome)}
 .section{flex:1;overflow-y:auto;padding-bottom:8px}
 .rank-header{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between}
 .rank-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:1px}
@@ -339,7 +298,7 @@ export default function App() {
 
   const [tab,setTab] = useState("ranking");
   const [rankMode,setRankMode] = useState("global");
-  const [rankFilter,setRankFilter] = useState("score"); // score | precio | visitas
+  const [filtroElegido,setRankFilter] = useState(null); // score | precio | visitas; null = el de ese día
   const [bebidaPrecio,setBebidaPrecio] = useState("cerveza"); // cerveza | vermut
   const [showAdd,setShowAdd] = useState(false);
   const [pendingCoords,setPendingCoords] = useState(null);
@@ -417,17 +376,15 @@ export default function App() {
   const verNovedades = !modalInvitacion && (novedades ?? hayNovedades(profile));
   const cerrarNovedades = () => { if(hayNovedades(profile)) marcarVistas(userId); setNovedades(false); };
 
-  const porPrecio = rankFilter === "precio" || (isViernes && rankMode === "global");
+  // Los viernes por la noche se empieza por los más baratos, pero se puede cambiar
+  const rankFilter = filtroElegido ?? (isViernes && rankMode === "global" ? "precio" : "score");
+  const porPrecio = rankFilter === "precio";
 
   const sorted = (() => {
     let list = [...bares]
     // Personal mode: only bars I added or favorited
     if (rankMode === "personal") {
       list = list.filter(b => b.added_by === userId || b.isFav || b.userVisited || localCheckins[b.id])
-    }
-    // Viernes: cheapest first
-    if (isViernes && rankMode === "global") {
-      return list.sort(compararPrecio(bebidaPrecio))
     }
     // Sort by filter
     switch(rankFilter) {
@@ -523,7 +480,7 @@ export default function App() {
               </div>
             )}
 
-            {isViernes && rankMode==="global" && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
+            {isViernes && rankMode==="global" && porPrecio && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
 
             {rankMode !== "stats" && porPrecio && (
               <div style={{padding:"0 12px 10px"}}>
@@ -716,7 +673,7 @@ export default function App() {
                     {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
                     <div className="feed-body">
                       <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
-                      {post.score!=null&&<span className="nota-chip">★ {post.score}/5</span>}
+                      {post.score!=null&&<span className="nota-chip">★ {String(post.score).replace(".",",")}/5</span>}
                     </div>
                     <div className="comments-wrap">
                       {(post.comentarios||[]).map((c,ci)=>{

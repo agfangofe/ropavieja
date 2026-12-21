@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Icono from './Icono'
 import { contarProblema } from '../lib/problemas'
 
-// También se usa en la pantalla de error, donde los estilos de la app ya no están: por eso lleva los suyos.
-const tinta = 'var(--ink,var(--ink))', gris = 'var(--gray-600,var(--gray-600))', rojo = 'var(--red,var(--red))'
+// También se usa en la pantalla de error, donde los estilos de App ya no están: por eso lleva los suyos (los colores vienen de index.css).
+const tinta = 'var(--ink)', gris = 'var(--gray-600)', rojo = 'var(--red)'
 const titulos = 'var(--font-display,system-ui,sans-serif)', cuerpo = 'var(--font-body,system-ui,sans-serif)'
 const principal = { width: '100%', background: rojo, color: 'white', border: 'none', borderRadius: 12, padding: 13, fontFamily: titulos, fontSize: 16, fontWeight: 700, cursor: 'pointer' }
 const secundario = { width: '100%', background: 'none', border: 'none', color: gris, fontSize: 13, padding: 10, cursor: 'pointer', fontFamily: cuerpo }
@@ -24,7 +24,7 @@ export default function ProblemaModal({ onClose }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(26,25,22,0.5)', zIndex: 400, display: 'flex', alignItems: 'flex-end', textAlign: 'left' }} onClick={e => e.target === e.currentTarget && !texto.trim() && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Contar un problema" style={{ boxSizing: 'border-box', background: 'var(--paper,var(--paper))', color: tinta, borderRadius: '20px 20px 0 0', padding: 18, width: '100%', maxWidth: 480, margin: '0 auto', maxHeight: '88vh', overflowY: 'auto', fontFamily: cuerpo }}>
+      <div role="dialog" aria-modal="true" aria-label="Contar un problema" style={{ boxSizing: 'border-box', background: 'var(--paper)', color: tinta, borderRadius: '20px 20px 0 0', padding: 18, width: '100%', maxWidth: 480, margin: '0 auto', maxHeight: '88vh', overflowY: 'auto', fontFamily: cuerpo }}>
         {estado === 'enviado' ? (
           <div style={{ textAlign: 'center', padding: '14px 0 4px' }} role="status">
             <div style={{ fontSize: 36 }}>🙏</div>
@@ -42,7 +42,7 @@ export default function ProblemaModal({ onClose }) {
               <img src={vista} alt="Captura elegida" style={{ width: 56, height: 80, objectFit: 'cover', borderRadius: 8 }} />
               <button style={{ ...secundario, width: 'auto', textDecoration: 'underline' }} onClick={() => { setImagen(null); setVista(null) }}>Quitar captura</button>
             </div>
-          ) : <button style={{ ...secundario, border: '1.5px dashed var(--gray-200,var(--gray-200))', borderRadius: 12, marginBottom: 12 }} onClick={() => fileRef.current.click()}><Icono n="foto"/>Añadir una captura (opcional)</button>}
+          ) : <button style={{ ...secundario, border: '1.5px dashed var(--gray-200)', borderRadius: 12, marginBottom: 12 }} onClick={() => fileRef.current.click()}><Icono n="foto"/>Añadir una captura (opcional)</button>}
           <p style={{ fontSize: 12, color: gris, lineHeight: 1.45, margin: '0 0 12px' }}>Se envía con tu nombre, tu tipo de móvil y las últimas pantallas que has visto en Barrio.</p>
           {estado === 'error' && <p role="alert" style={{ fontSize: 13, color: 'var(--red-dark,#A8382A)', margin: '0 0 12px' }}>No se ha podido enviar. Prueba otra vez o díselo a quien te invitó.</p>}
           <button style={{ ...principal, opacity: listo ? 1 : 0.5 }} disabled={!listo} onClick={enviar}>{estado === 'enviando' ? 'Enviando…' : 'Enviar'}</button>

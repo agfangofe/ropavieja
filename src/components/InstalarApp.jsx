@@ -29,14 +29,14 @@ export default function InstalarApp({ variante = 'banner' }) {
 
   const oscuro = variante === 'login'
   const c = {
-    caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? 'var(--paper)' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: variante === 'login' ? '14px 16px' : '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
+    caja: { width: '100%', maxWidth: variante === 'login' ? 320 : 'none', margin: variante === 'login' ? '0 0 20px' : '10px 12px 0', boxSizing: 'border-box', background: oscuro ? '#2A2926' : 'var(--amber-light)', color: oscuro ? 'var(--on-chrome)' : 'var(--ink)', border: oscuro ? '1px solid #3a3935' : 'none', borderRadius: 16, padding: variante === 'login' ? '14px 16px' : '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif" },
     titulo: { fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 },
     paso: { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 8 },
     num: { flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: 'var(--red)', color: 'white', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
     sub: { color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 12, marginTop: 8 },
     boton: { marginTop: 10, width: '100%', background: 'var(--red)', color: 'white', border: 'none', borderRadius: 12, padding: '11px 14px', fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer' },
     cerrar: { marginLeft: 'auto', background: 'none', border: 'none', color: oscuro ? '#9E9A92' : 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0 },
-    enlace: { background: 'none', border: 'none', padding: 0, color: oscuro ? 'var(--paper)' : 'var(--red-dark)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' },
+    enlace: { background: 'none', border: 'none', padding: 0, color: oscuro ? 'var(--on-chrome)' : 'var(--red-dark)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' },
   }
   const cerrar = () => { setOculto(true); ocultar(CLAVE_INSTALAR_OCULTO) }
 
@@ -48,7 +48,7 @@ export default function InstalarApp({ variante = 'banner' }) {
       {esNavegadorInterno && <Paso n="!">Ábrela primero en <b>Safari</b>: toca <b>···</b> y elige <b>Abrir en Safari</b>.</Paso>}
       <Paso n={1}>Toca <b>Compartir</b> <IconoCompartir /> (abajo en Safari, o arriba a la derecha en el iPad).</Paso>
       <Paso n={2}>Baja y elige <b>Añadir a pantalla de inicio</b> <IconoAnadir />.</Paso>
-      <Paso n={3}>Abre <b>Barrio</b> desde el icono nuevo y entra con Google.</Paso>
+      <Paso n={3}>Abre <b>Barrio</b> desde el icono nuevo y entra.</Paso>
     </>
   } else if (esAndroid && puedeInstalarDirecto()) {
     pasos = <button style={c.boton} onClick={() => lanzarInstalacion()}><Icono n="instalar"/>Instalar Barrio</button>

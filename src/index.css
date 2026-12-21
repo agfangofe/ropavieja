@@ -1,6 +1,49 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #F7F6F4; }
 
+/* Colores y letras de toda la app. Van aquí y no en App.jsx porque la entrada y la pantalla de error también los usan */
+:root{
+  --red:#D94F3D;--red-light:#F5E8E6;--red-dark:#9C3327;
+  --amber:#D4873A;--amber-light:#FDF0E4;
+  --green:#3A7D5B;--green-light:#E4F2EB;
+  --gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;
+  --gray-400:#75716A;--gray-600:#5C5852;
+  --purple-light:#EEEAF8;--purple:#6B5EA8;
+  --ink:#1A1916;--paper:#FDFCFA;
+  --chrome:#1A1916;--on-chrome:#FDFCFA;--chrome-soft:#5C5852; /* barras oscuras: no cambian con el tema */
+  --border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18);
+  --radius:12px;--radius-lg:18px;
+  --font-brand:"Syne",sans-serif;--font-display:"Instrument Sans",sans-serif;--font-body:"Instrument Sans",sans-serif;
+  color-scheme:light;
+}
+/* Tema oscuro: el del móvil (auto) o el que se elija en el perfil. La cabecera del perfil es oscura en los dos: dentro se usan los colores del tema claro */
+@media (prefers-color-scheme:dark){
+:root:not([data-tema=claro]){
+  --red-light:#3B2420;--red-dark:#F0A090;
+  --amber-light:#3A2B1A;
+  --green:#6FBF93;--green-light:#1B3226;
+  --gray-50:#1C1B18;--gray-100:#2A2925;--gray-200:#3C3A35;
+  --gray-400:#A39E95;--gray-600:#C4BFB6;
+  --purple-light:#2B2640;--purple:#A99BE0;
+  --ink:#F3F0EA;--paper:#131210;
+  --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
+  color-scheme:dark;
+}
+:root:not([data-tema=claro]) .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
+}
+:root[data-tema=oscuro]{
+  --red-light:#3B2420;--red-dark:#F0A090;
+  --amber-light:#3A2B1A;
+  --green:#6FBF93;--green-light:#1B3226;
+  --gray-50:#1C1B18;--gray-100:#2A2925;--gray-200:#3C3A35;
+  --gray-400:#A39E95;--gray-600:#C4BFB6;
+  --purple-light:#2B2640;--purple:#A99BE0;
+  --ink:#F3F0EA;--paper:#131210;
+  --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
+  color-scheme:dark;
+}
+:root[data-tema=oscuro] .profile-hero{--red-light:#F5E8E6;--gray-50:#F7F6F4;--gray-100:#EDEBE7;--gray-200:#D8D4CC;--gray-400:#A9A59D;--gray-600:#5C5852;--ink:#1A1916;--paper:#FDFCFA;--border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18)}
+
 /* Accesibilidad y manejo con el dedo */
 :focus-visible { outline: 2px solid var(--red, #D94F3D); outline-offset: 2px; }
 button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
