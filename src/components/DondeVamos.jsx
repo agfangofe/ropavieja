@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icono from './Icono'
 import { distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 
 // «¿Dónde vamos hoy?»: un bar al azar, pero cerca y que no esté mal puntuado.
@@ -53,28 +54,28 @@ export default function DondeVamos({ bares, onVerBar, onQuedar }) {
   }
 
   const enlace = { background: 'none', border: 'none', color: 'var(--red-dark)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', padding: '8px 6px', fontFamily: 'var(--font-body)' }
-  const nota = res?.bar?.avgScore != null ? `⭐ ${res.bar.avgScore.toFixed(1).replace('.', ',')}` : res?.bar ? 'Aún sin nota' : null
+  const nota = res?.bar?.avgScore != null ? `★ ${res.bar.avgScore.toFixed(1).replace('.', ',')}` : res?.bar ? 'Aún sin nota' : null
   return (
     <div style={{ padding: '12px 12px 0' }}>
       <button onClick={tirar} disabled={buscando}
         style={{ width: '100%', padding: '13px 16px', background: 'var(--ink)', border: 'none', borderRadius: 'var(--radius-lg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--paper)', fontFamily: 'var(--font-display)' }}>
         <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--paper)' }}>🎰 ¿Dónde vamos hoy?</div>
-          <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>{buscando ? 'Mirando qué tienes cerca…' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--paper)' }}><Icono n="dados"/>¿Dónde vamos hoy?</div>
+          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{buscando ? 'Mirando qué tienes cerca…' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
         </div>
-        <div style={{ fontSize: 22 }}>→</div>
+        <div style={{ fontSize: 24 }}>→</div>
       </button>
       {res && (
         <div className="donde-result" style={{ marginTop: 8 }} aria-live="polite">
           {res.vacio ? <div className="donde-bar" style={{ fontSize: 14 }}>{res.vacio}</div> : <>
-            <div style={{ fontSize: 11, color: 'var(--red)', marginBottom: 4, fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>El azar ha hablado</div>
+            <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 4, fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>El azar ha hablado</div>
             <div className="donde-bar" style={{ overflowWrap: 'break-word' }}>{res.bar.name?.trim()}</div>
             <div className="donde-sub">{[res.metros != null && res.metros < 20000 && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
-            {res.aviso && <div style={{ fontSize: 11, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
+            {res.aviso && <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
-              <button style={enlace} onClick={() => onQuedar(res.bar)}>📅 Quedar aquí hoy</button>
+              <button style={enlace} onClick={() => onQuedar(res.bar)}><Icono n="quedada"/>Quedar aquí hoy</button>
               <button style={enlace} onClick={() => onVerBar(res.bar)}>Ver bar</button>
-              <button style={enlace} onClick={tirar}>🎲 Otro</button>
+              <button style={enlace} onClick={tirar}><Icono n="dados"/>Otro</button>
             </div>
           </>}
         </div>

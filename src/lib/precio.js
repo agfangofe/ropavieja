@@ -11,10 +11,10 @@ export function parsePrecio(valor) {
 export const CANAS_POR = { precio_doble: 1.6, precio_tercio: 1.6 }
 
 export const BEBIDAS_PRECIO = [
-  { campo: 'precio_cana', emoji: '🍺', nombre: 'Caña', ejemplo: '1,80' },
-  { campo: 'precio_doble', emoji: '🍻', nombre: 'Doble', ejemplo: '3,00' },
-  { campo: 'precio_tercio', emoji: '🍾', nombre: 'Tercio', ejemplo: '3,00' },
-  { campo: 'precio_vermut', emoji: '🍸', nombre: 'Vermut', ejemplo: '3,50' },
+  { campo: 'precio_cana', icono: 'cerveza', emoji: '🍺', nombre: 'Caña', ejemplo: '1,80' },
+  { campo: 'precio_doble', icono: 'cerveza', emoji: '🍻', nombre: 'Doble', ejemplo: '3,00' },
+  { campo: 'precio_tercio', icono: 'cerveza', emoji: '🍾', nombre: 'Tercio', ejemplo: '3,00' },
+  { campo: 'precio_vermut', icono: 'vermut', emoji: '🍸', nombre: 'Vermut', ejemplo: '3,50' },
 ]
 
 // "3.3" → "3,30 €". Devuelve null si no hay precio.

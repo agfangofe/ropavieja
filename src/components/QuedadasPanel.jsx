@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import Icono from './Icono'
 import { cuando } from '../lib/fecha'
 import { useGrupo } from '../hooks/useGrupos'
 import { toast, confirmar } from '../lib/ui'
@@ -51,8 +52,8 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
   return (
     <div style={{ padding:'12px 12px 0' }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
-        <span style={{ fontFamily:'var(--font-display)', fontSize:13, fontWeight:700, color:'var(--gray-600)', textTransform:'uppercase', letterSpacing:1 }}>📅 Quedadas</span>
-        <button onClick={() => setShowForm(p=>!p)} style={{ background:'var(--red)', color:'white', border:'none', borderRadius:20, padding:'4px 12px', fontSize:11, fontWeight:700, cursor:'pointer', fontFamily:'var(--font-display)' }}>
+        <span style={{ fontFamily:'var(--font-display)', fontSize:13, fontWeight:700, color:'var(--gray-600)', textTransform:'uppercase', letterSpacing:1 }}><Icono n="calendario"/>Quedadas</span>
+        <button onClick={() => setShowForm(p=>!p)} style={{ background:'var(--red)', color:'white', border:'none', borderRadius:20, padding:'4px 12px', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'var(--font-display)' }}>
           {showForm ? 'Cancelar' : '+ Proponer'}
         </button>
       </div>
@@ -104,14 +105,14 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
             <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
               <div style={{ flex:1 }}>
                 <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)' }}>{q.title}</div>
-                <div style={{ fontSize:11, color:'var(--gray-400)', marginTop:3 }}>
-                  🕐 {cuando(q.scheduled_at)}
+                <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:3 }}>
+                  <Icono n="reloj"/>{cuando(q.scheduled_at)}
                   {q.bares && <span> · 📍 {q.bares.name}</span>}
                 </div>
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
               {(q.user_id === userId || (grupo.soyAdmin && !grupo.ids.includes(q.user_id))) && (
-                <button onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}>✕</button>
+                <button onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Cancelar quedada' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
               )}
             </div>
 
@@ -119,16 +120,16 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
               {/* Avatars */}
               <div style={{ display:'flex', gap:-4 }}>
                 {attendees.slice(0,5).map((a, i) => (
-                  <div key={a.user_id} style={{ width:24, height:24, borderRadius:'50%', background:'var(--red)', border:'2px solid var(--paper)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:8, fontWeight:800, color:'white', fontFamily:'var(--font-display)', marginLeft: i>0 ? -6 : 0, overflow:'hidden' }}>
+                  <div key={a.user_id} style={{ width:24, height:24, borderRadius:'50%', background:'var(--red)', border:'2px solid var(--paper)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800, color:'white', fontFamily:'var(--font-display)', marginLeft: i>0 ? -6 : 0, overflow:'hidden' }}>
                     {a.profiles?.avatar_url ? <img src={a.profiles.avatar_url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials(a.profiles?.display_name)}
                   </div>
                 ))}
-                {attendees.length > 5 && <div style={{ width:24, height:24, borderRadius:'50%', background:'var(--gray-200)', border:'2px solid var(--paper)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:8, color:'var(--gray-600)', marginLeft:-6 }}>+{attendees.length-5}</div>}
+                {attendees.length > 5 && <div style={{ width:24, height:24, borderRadius:'50%', background:'var(--gray-200)', border:'2px solid var(--paper)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, color:'var(--gray-600)', marginLeft:-6 }}>+{attendees.length-5}</div>}
               </div>
-              <span style={{ fontSize:11, color:'var(--gray-400)' }}>{attendees.length} apuntado{attendees.length !== 1 ? 's' : ''}</span>
+              <span style={{ fontSize:12, color:'var(--gray-400)' }}>{attendees.length} apuntado{attendees.length !== 1 ? 's' : ''}</span>
               <button
                 onClick={() => onToggleAsistencia(q.id, attending)}
-                style={{ marginLeft:'auto', padding:'5px 12px', border:'none', borderRadius:20, fontSize:11, fontWeight:700, cursor:'pointer', background: attending ? 'var(--green-light)' : 'var(--red)', color: attending ? 'var(--green)' : 'white', fontFamily:'var(--font-display)' }}
+                style={{ marginLeft:'auto', padding:'5px 12px', border:'none', borderRadius:20, fontSize:12, fontWeight:700, cursor:'pointer', background: attending ? 'var(--green-light)' : 'var(--red)', color: attending ? 'var(--green)' : 'white', fontFamily:'var(--font-display)' }}
               >
                 {attending ? '✓ Apuntado' : 'Apuntarme'}
               </button>

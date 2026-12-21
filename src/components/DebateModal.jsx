@@ -1,3 +1,4 @@
+import Icono from './Icono'
 export default function DebateModal({ post, onClose }) {
   if (!post) return null
 
@@ -9,7 +10,7 @@ export default function DebateModal({ post, onClose }) {
       <div className="sheet">
         <div className="sheet-handle" />
         <div className="sheet-title" style={{ color: 'var(--red-dark)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          ⚖️ Debate abierto
+          <Icono n="debate"/>Debate abierto
         </div>
         <p style={{ fontSize: 13, color: 'var(--gray-600)', marginBottom: 16 }}>
           {barName} · hay opiniones muy distintas en el grupo
@@ -19,13 +20,13 @@ export default function DebateModal({ post, onClose }) {
           <div className="d-score-card">
             <div className="d-score-who">{post.profiles?.display_name || 'Alguien'}</div>
             <div className="d-score-num">{post.score ?? '?'}</div>
-            <div style={{ fontSize: 10, color: 'var(--red)' }}>Esta es mi nota</div>
+            <div style={{ fontSize: 12, color: 'var(--red)' }}>Esta es mi nota</div>
           </div>
           <div className="d-vs">VS</div>
           <div className="d-score-card">
             <div className="d-score-who">Otro del grupo</div>
             <div className="d-score-num">?</div>
-            <div style={{ fontSize: 10, color: 'var(--red)' }}>Nota diferente</div>
+            <div style={{ fontSize: 12, color: 'var(--red)' }}>Nota diferente</div>
           </div>
         </div>
 

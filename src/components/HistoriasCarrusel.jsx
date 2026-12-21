@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 
@@ -74,8 +75,8 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
     <>
       <div style={{ display:'flex', gap:10, padding:'12px 14px', overflowX:'auto', borderBottom:'1px solid var(--border)', background:'var(--paper)' }}>
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, flexShrink:0, cursor:'pointer' }} onClick={() => setAdding(true)}>
-          <div style={{ width:52, height:52, borderRadius:'50%', border:'2px dashed var(--gray-200)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:22, color:'var(--gray-400)' }}>+</div>
-          <span style={{ fontSize:10, color:'var(--gray-400)', whiteSpace:'nowrap' }}>Tu historia</span>
+          <div style={{ width:52, height:52, borderRadius:'50%', border:'2px dashed var(--gray-200)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:24, color:'var(--gray-400)' }}>+</div>
+          <span style={{ fontSize:12, color:'var(--gray-400)', whiteSpace:'nowrap' }}>Tu historia</span>
         </div>
         {groups.map((g, i) => (
           <div key={i} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, flexShrink:0, cursor:'pointer' }} onClick={() => { setViewing(g); setViewIdx(0) }}>
@@ -84,7 +85,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
                 <Avatar profile={g.profile} size={48} />
               </div>
             </div>
-            <span style={{ fontSize:10, color:'var(--ink)', whiteSpace:'nowrap', maxWidth:60, overflow:'hidden', textOverflow:'ellipsis' }}>
+            <span style={{ fontSize:12, color:'var(--ink)', whiteSpace:'nowrap', maxWidth:60, overflow:'hidden', textOverflow:'ellipsis' }}>
               {g.profile?.display_name?.split(' ')[0]}
             </span>
           </div>
@@ -102,13 +103,13 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
             <Avatar profile={viewing.profile} size={32} />
             <div>
               <div style={{ color:'white', fontSize:13, fontWeight:700 }}>{viewing.profile?.display_name}</div>
-              <div style={{ color:'rgba(255,255,255,0.6)', fontSize:10 }}>{currentHistoria.bares?.name || ''}</div>
+              <div style={{ color:'rgba(255,255,255,0.6)', fontSize:12 }}>{currentHistoria.bares?.name || ''}</div>
             </div>
             <div style={{ marginLeft:'auto', display:'flex', gap:10, alignItems:'center' }}>
               {currentHistoria.user_id === userId && (
-                <button onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:11, cursor:'pointer', fontWeight:600 }}>🗑️</button>
+                <button onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:12, cursor:'pointer', fontWeight:600 }}><Icono n="papelera" solo/></button>
               )}
-              <button onClick={() => setViewing(null)} style={{ background:'none', border:'none', color:'white', fontSize:22, cursor:'pointer', padding:0 }}>✕</button>
+              <button onClick={() => setViewing(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
             </div>
           </div>
 
@@ -132,7 +133,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
           ) : <>
           <div style={{ display:'flex', gap:8, padding:'8px 16px', justifyContent:'center' }}>
             {['❤️','🔥','😂','👏','🍺'].map(e => (
-              <button key={e} aria-label={`Responder ${e}`} disabled={sendingReply} onClick={() => sendReply(e)} style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:20, padding:'6px 10px', fontSize:18, cursor:'pointer' }}>{e}</button>
+              <button key={e} aria-label={`Responder ${e}`} disabled={sendingReply} onClick={() => sendReply(e)} style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:20, padding:'6px 10px', fontSize:20, cursor:'pointer' }}>{e}</button>
             ))}
           </div>
 
@@ -163,7 +164,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
             <div className="sheet-title">Nueva historia</div>
             <input ref={fileRef} type="file" accept="image/*" style={{ display:'none' }} onChange={e => { const f=e.target.files[0]; if(!f) return; setFile(f); setPreview(URL.createObjectURL(f)) }} />
             <div onClick={() => fileRef.current.click()} style={{ width:'100%', height:200, border:'1.5px dashed var(--gray-200)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', overflow:'hidden', marginBottom:12 }}>
-              {preview ? <img src={preview} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <div style={{ textAlign:'center', color:'var(--gray-400)' }}><div style={{ fontSize:36 }}>📸</div><div style={{ fontSize:13, marginTop:6 }}>Toca para añadir foto</div></div>}
+              {preview ? <img src={preview} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <div style={{ textAlign:'center', color:'var(--gray-400)' }}><div style={{ fontSize:36 }}><Icono n="camara" size={36} solo/></div><div style={{ fontSize:13, marginTop:6 }}>Toca para añadir foto</div></div>}
             </div>
             <input className="form-input" placeholder="¿Qué está pasando? (opcional)" value={caption} onChange={e => setCaption(e.target.value)} style={{ marginBottom:12 }} />
             {grupos.length > 1 && (

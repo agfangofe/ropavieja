@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase'
 // el enlace se abriría en Safari y no en la app instalada.
 const ESPERA = 60 // segundos que pide Supabase entre un correo y el siguiente
 
-const campo = { width: '100%', boxSizing: 'border-box', background: '#2A2926', color: '#FDFCFA', border: '1px solid #5C5852', borderRadius: 12, padding: '14px 16px', fontFamily: 'inherit', fontSize: 16 }
-const boton = { width: '100%', background: '#D94F3D', color: '#FDFCFA', border: 'none', borderRadius: 12, padding: '14px 24px', fontFamily: "'Instrument Sans', sans-serif", fontSize: 15, fontWeight: 700, cursor: 'pointer' }
+const campo = { width: '100%', boxSizing: 'border-box', background: '#2A2926', color: 'var(--paper)', border: '1px solid var(--gray-600)', borderRadius: 12, padding: '14px 16px', fontFamily: 'inherit', fontSize: 16 }
+const boton = { width: '100%', background: 'var(--red)', color: 'var(--paper)', border: 'none', borderRadius: 12, padding: '14px 24px', fontFamily: "'Instrument Sans', sans-serif", fontSize: 16, fontWeight: 700, cursor: 'pointer' }
 const enlace = { background: 'none', border: 'none', color: '#C9C5BC', textDecoration: 'underline', fontFamily: 'inherit', fontSize: 14, padding: 10, cursor: 'pointer' }
 
 function explicar(error) {
@@ -62,7 +62,7 @@ export default function EntrarConCorreo() {
   const caja = { width: '100%', maxWidth: 320, marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'center' }
 
   if (paso === 'cerrado') return (
-    <button type="button" className="google-btn" style={{ marginTop: 12, background: 'transparent', color: '#FDFCFA', border: '1.5px solid #9E9A92' }} onClick={() => setPaso('correo')}>
+    <button type="button" className="google-btn" style={{ marginTop: 12, background: 'transparent', color: 'var(--paper)', border: '1.5px solid #9E9A92' }} onClick={() => setPaso('correo')}>
       <svg className="google-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
       Entrar con mi correo
     </button>
@@ -79,7 +79,7 @@ export default function EntrarConCorreo() {
 
   return (
     <form style={caja} onSubmit={comprobar}>
-      <p style={{ color: '#C9C5BC', fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: 'break-word' }}>Te hemos enviado un código a <b style={{ color: '#FDFCFA' }}>{correo.trim()}</b>. Si no lo ves, mira en spam.</p>
+      <p style={{ color: '#C9C5BC', fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: 'break-word' }}>Te hemos enviado un código a <b style={{ color: 'var(--paper)' }}>{correo.trim()}</b>. Si no lo ves, mira en spam.</p>
       <input style={{ ...campo, fontSize: 24, letterSpacing: 6, textAlign: 'center' }} type="text" inputMode="numeric" autoComplete="one-time-code" required autoFocus aria-label="Código" placeholder="Código" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 10))} />
       {aviso}
       <button style={{ ...boton, opacity: ocupado || codigo.length < 6 ? .6 : 1 }} disabled={ocupado || codigo.length < 6}>{ocupado ? 'Un momento…' : 'Entrar'}</button>

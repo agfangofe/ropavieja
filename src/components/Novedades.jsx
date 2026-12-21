@@ -6,7 +6,7 @@ const negrita = { display: 'block', fontFamily: 'var(--font-display)', fontWeigh
 function Punto({ emoji, titulo, children }) {
   return (
     <div style={fila}>
-      <span style={{ fontSize: 22, lineHeight: 1.2 }} aria-hidden="true">{emoji}</span>
+      <span style={{ fontSize: 24, lineHeight: 1.2 }} aria-hidden="true">{emoji}</span>
       <div style={{ minWidth: 0, overflowWrap: 'break-word' }}><b style={negrita}>{titulo}</b>{children}</div>
     </div>
   )
@@ -24,6 +24,7 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
         <div className="sheet-handle" />
         <div className="sheet-title">Novedades en Barrio</div>
         <Punto emoji="↩️" titulo="Cerrar fichas, más fácil">Las fichas y los paneles se cierran arrastrando la barrita de arriba hacia abajo. Y en Android, el botón atrás también los cierra.</Punto>
+        <Punto emoji="✨" titulo="Aspecto más cuidado">Iconos nuevos, letras más legibles y los mismos tamaños en toda la app.</Punto>
         <Punto emoji="🔒" titulo="Tus datos, claros">Hemos publicado la política de privacidad y, en tu perfil, puedes borrar tu cuenta cuando quieras.</Punto>
         {vistas < 1 && <>
           <Punto emoji="👥" titulo="Ahora hay grupos">Todo lo que teníais sigue aquí, en «{grupo.nombre}». Tus opiniones, fotos y quedadas solo las ve la gente de tus grupos. El nombre, el sitio y los precios de cada bar son comunes a toda la app.</Punto>

@@ -1,4 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from "react";
+import Icono from './components/Icono'
 import { useAuth } from "./hooks/useAuth";
 import { useBares } from "./hooks/useBares";
 import { useFeed } from "./hooks/useFeed";
@@ -64,15 +65,15 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
 .topbar{background:var(--ink);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
-.logo{font-family:var(--font-brand);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo{font-family:var(--font-brand);font-size:24px;font-weight:800;color:var(--paper);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
 .logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
-.viernes-chip{font-size:10px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
+.viernes-chip{font-size:12px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
 .grupo-chip{display:flex;align-items:center;gap:4px;min-width:0;max-width:44vw;margin:0 auto 0 12px;padding:6px 12px;border-radius:20px;border:none;background:var(--gray-600);color:var(--paper);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
 .grupo-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:11px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
+.user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:12px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
 .user-chip img{width:100%;height:100%;object-fit:cover}
 .bottom-nav{background:var(--ink);display:flex;position:sticky;bottom:0;z-index:50}
-.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:#A9A59D;font-family:var(--font-body);font-size:11px;font-weight:500;transition:color 0.15s}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:#A9A59D;font-family:var(--font-body);font-size:12px;font-weight:500;transition:color 0.15s}
 .nav-item.active{color:var(--paper)}
 .nav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav-fab{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 4px 12px;background:none;border:none;cursor:pointer}
@@ -81,7 +82,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .rank-header{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between}
 .rank-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:1px}
 .toggle-wrap{display:flex;background:var(--gray-100);border-radius:8px;padding:2px;gap:2px}
-.toggle-opt{font-size:11px;font-weight:500;padding:4px 10px;border-radius:6px;border:none;background:none;color:var(--gray-600);cursor:pointer;font-family:var(--font-body)}
+.toggle-opt{font-size:12px;font-weight:500;padding:4px 10px;border-radius:6px;border:none;background:none;color:var(--gray-600);cursor:pointer;font-family:var(--font-body)}
 .toggle-opt.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.12)}
 .bar-card{background:var(--paper);margin:0 12px 8px;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;cursor:pointer}
 .bar-card.crown{border-color:var(--amber);border-width:1.5px}
@@ -89,18 +90,18 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .card-main{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .rank-num{font-family:var(--font-display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:center;color:var(--gray-400)}
 .rank-num.gold{color:var(--amber)}.rank-num.silver{color:var(--gray-400)}.rank-num.bronze{color:#A0563A}
-.bar-thumb{width:50px;height:50px;border-radius:10px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;border:1px solid var(--border);overflow:hidden}
+.bar-thumb{width:50px;height:50px;border-radius:10px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;border:1px solid var(--border);overflow:hidden}
 .bar-thumb img{width:100%;height:100%;object-fit:cover}
 .bar-info{flex:1;min-width:0}
-.bar-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:break-word;line-height:1.25}
+.bar-name{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:break-word;line-height:1.25}
 .bar-meta{font-size:12px;color:var(--gray-400);margin-top:2px}
 .bar-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.score-num{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
-.score-sub{font-size:11px;color:var(--gray-400)}
-.fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:10px;font-weight:600;line-height:1;color:var(--gray-600)}
+.score-num{font-family:var(--font-display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
+.score-sub{font-size:12px;color:var(--gray-400)}
+.fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:12px;font-weight:600;line-height:1;color:var(--gray-600)}
 .fav-btn.on{color:var(--red)}
 .pills-row{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
-.pill{font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px}
+.pill{font-size:12px;font-weight:500;padding:3px 8px;border-radius:20px}
 .pill-beer{background:var(--amber-light);color:var(--amber);font-size:12px;font-weight:700}
 .pill-est{background:var(--gray-100);color:var(--gray-600);font-size:12px}
 .pill-crown{background:var(--amber-light);color:var(--amber)}
@@ -110,8 +111,8 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .donde-btn{width:100%;padding:12px;border:1.5px dashed var(--gray-200);border-radius:var(--radius);background:none;cursor:pointer;font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);display:flex;align-items:center;justify-content:center;gap:8px}
 .donde-btn:hover{border-color:var(--red);color:var(--red)}
 .donde-result{margin-top:8px;background:var(--red-light);border-radius:var(--radius);padding:14px;text-align:center;animation:popIn 0.25s ease}
-.donde-bar{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--red-dark)}
-.donde-sub{font-size:11px;color:var(--red);margin-top:3px}
+.donde-bar{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--red-dark)}
+.donde-sub{font-size:12px;color:var(--red);margin-top:3px}
 @keyframes popIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
 .map-container{padding:12px}
 .map-search-bar{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--border-strong);border-radius:var(--radius);padding:9px 12px;margin-bottom:10px}
@@ -124,42 +125,42 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .map-pin{position:absolute;display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:translateX(-50%)}
 .pin-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2.5px solid white}
 .pin-dot.red-pin{background:var(--red)}.pin-dot.amber-pin{background:var(--amber)}.pin-dot.gray-pin{background:var(--gray-400)}
-.pin-label{font-family:var(--font-display);font-size:9px;font-weight:700;background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:2px 5px;margin-top:3px;white-space:nowrap;color:var(--ink)}
+.pin-label{font-family:var(--font-display);font-size:12px;font-weight:700;background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:2px 5px;margin-top:3px;white-space:nowrap;color:var(--ink)}
 .map-add-fab{position:absolute;bottom:12px;right:12px;width:38px;height:38px;border-radius:50%;background:var(--red);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .map-legend{display:flex;gap:12px;margin-top:8px}
-.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--gray-600)}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-600)}
 .legend-dot{width:8px;height:8px;border-radius:50%}
 .nearby-section{margin-top:14px}
-.nearby-title{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.nearby-title{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
 .nearby-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px}
 .nearby-color{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .nearby-name{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--ink);flex:1}
-.nearby-dist{font-size:11px;color:var(--gray-400)}
-.checkin-btn{font-size:10px;font-weight:600;background:var(--purple-light);color:var(--purple);border:none;border-radius:8px;padding:4px 9px;cursor:pointer}
+.nearby-dist{font-size:12px;color:var(--gray-400)}
+.checkin-btn{font-size:12px;font-weight:600;background:var(--purple-light);color:var(--purple);border:none;border-radius:8px;padding:4px 9px;cursor:pointer}
 .checkin-btn.done{background:var(--green-light);color:var(--green)}
 .feed-wrap{padding:12px 12px 0}
 .feed-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:10px}
 .feed-card.hot{border-color:var(--red);border-width:1.5px}
-.hot-banner{background:var(--red-light);padding:7px 14px;font-size:11px;font-weight:600;color:var(--red-dark);display:flex;align-items:center;gap:6px}
+.hot-banner{background:var(--red-light);padding:7px 14px;font-size:12px;font-weight:600;color:var(--red-dark);display:flex;align-items:center;gap:6px}
 .feed-header{display:flex;align-items:center;gap:9px;padding:11px 14px 7px}
-.feed-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:10px;font-weight:800;flex-shrink:0;overflow:hidden}
+.feed-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:12px;font-weight:800;flex-shrink:0;overflow:hidden}
 .feed-avatar img{width:100%;height:100%;object-fit:cover}
 .feed-user-name{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--ink)}
-.feed-bar-ref{font-size:11px;color:var(--gray-400);margin-top:1px}
-.feed-time{font-size:10px;color:var(--gray-400);margin-left:auto}
+.feed-bar-ref{font-size:12px;color:var(--gray-400);margin-top:1px}
+.feed-time{font-size:12px;color:var(--gray-400);margin-left:auto}
 .feed-img{width:100%;height:130px;object-fit:cover;display:block;background:var(--gray-100)}
 .feed-body{padding:10px 14px}
 .feed-text{font-size:13px;color:var(--ink);line-height:1.55}
-.nota-chip{display:inline-block;background:var(--amber-light);color:var(--amber);font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:6px;font-family:var(--font-display)}
+.nota-chip{display:inline-block;background:var(--amber-light);color:var(--amber);font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:6px;font-family:var(--font-display)}
 .comments-wrap{border-top:1px solid var(--border)}
 .comment-row{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border)}
 .comment-row:last-of-type{border-bottom:none}
-.c-avatar{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:8px;font-weight:800;flex-shrink:0;margin-top:1px;overflow:hidden}
+.c-avatar{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:12px;font-weight:800;flex-shrink:0;margin-top:1px;overflow:hidden}
 .c-body{flex:1}
-.c-user{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--ink)}
+.c-user{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--ink)}
 .c-text{font-size:12px;color:var(--ink);line-height:1.45;margin-top:2px}
 .c-reactions{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
-.react-btn{font-size:11px;background:var(--gray-50);border:1px solid var(--border);border-radius:10px;padding:2px 7px;cursor:pointer;color:var(--gray-600)}
+.react-btn{font-size:12px;background:var(--gray-50);border:1px solid var(--border);border-radius:10px;padding:2px 7px;cursor:pointer;color:var(--gray-600)}
 .react-btn.active{background:var(--amber-light);border-color:var(--amber);color:var(--amber)}
 .emoji-quick{display:flex;gap:5px;padding:6px 14px 8px}
 .emoji-q{font-size:14px;background:var(--gray-50);border:1px solid var(--border);border-radius:12px;padding:3px 9px;cursor:pointer}
@@ -171,37 +172,39 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .action-btn.liked{color:var(--red)}
 .action-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .action-btn.liked svg{fill:currentColor}
-.debate-open-btn{margin-left:auto;font-size:10px;font-weight:600;background:var(--red-light);color:var(--red-dark);border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:var(--font-display)}
+.debate-open-btn{margin-left:auto;font-size:12px;font-weight:600;background:var(--red-light);color:var(--red-dark);border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:var(--font-display)}
 .profile-hero{background:var(--ink);padding:20px 16px 16px;text-align:center}
-.profile-big-avatar{width:76px;height:76px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
+.profile-big-avatar{width:76px;height:76px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:24px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
 .profile-big-avatar img{width:100%;height:100%;object-fit:cover}
-.profile-name-big{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--paper)}
+.profile-name-big{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--paper)}
 .profile-city{font-size:12px;color:var(--gray-400);margin-top:3px}
 .badge-strip{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
-.badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;font-family:var(--font-display)}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;font-family:var(--font-display)}
 .badge-gold{background:var(--amber);color:white}
 .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border);border-top:1px solid var(--border)}
 .stat-cell{background:var(--paper);padding:14px 8px;text-align:center}
-.stat-num{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink)}
-.stat-label{font-size:10px;color:var(--gray-400);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
+.stat-num{font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--ink)}
+.stat-label{font-size:12px;color:var(--gray-400);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
 .profile-section{padding:14px 14px 6px}
-.section-label{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.section-label{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
 .visit-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
 .visit-item:last-child{border-bottom:none}
 .visit-icon{width:34px;height:34px;border-radius:9px;background:var(--red-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 .visit-name{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--ink)}
-.visit-meta{font-size:11px;color:var(--gray-400);margin-top:1px}
-.with-chip{font-size:10px;font-weight:600;background:var(--purple-light);color:var(--purple);padding:3px 8px;border-radius:8px;margin-left:auto;flex-shrink:0;font-family:var(--font-display)}
+.visit-meta{font-size:12px;color:var(--gray-400);margin-top:1px}
+.with-chip{font-size:12px;font-weight:600;background:var(--purple-light);color:var(--purple);padding:3px 8px;border-radius:8px;margin-left:auto;flex-shrink:0;font-family:var(--font-display)}
 .signout-btn{display:block;margin:16px auto;font-size:12px;color:var(--gray-400);background:none;border:none;cursor:pointer;font-family:var(--font-body)}
 .overlay{position:fixed;inset:0;background:rgba(26,25,22,0.5);z-index:200;display:flex;align-items:flex-end;animation:fadeIn 0.15s ease}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .sheet{background:var(--paper);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:480px;margin:0 auto;animation:slideUp 0.22s ease;max-height:88vh;overflow-y:auto}
 @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ico{display:inline-block;vertical-align:-0.2em;margin-right:.35em;flex-shrink:0}
+.ico.solo{margin-right:0;vertical-align:middle}
 .sheet-handle{width:36px;height:4px;background:var(--gray-200);border-radius:2px;margin:0 auto 16px;position:relative;touch-action:none;cursor:grab}
 .sheet-handle::after{content:"";position:absolute;inset:-16px -60px -12px}
-.sheet-title{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink);margin-bottom:16px}
+.sheet-title{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--ink);margin-bottom:16px}
 .form-group{margin-bottom:12px}
-.form-label{font-size:11px;font-weight:600;color:var(--gray-600);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;display:block;font-family:var(--font-display)}
+.form-label{font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;display:block;font-family:var(--font-display)}
 .form-input{width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);font-size:14px;background:var(--gray-50);color:var(--ink);outline:none;font-family:var(--font-body);transition:border-color 0.15s}
 .form-input:focus{border-color:var(--red);background:var(--paper)}
 .form-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -210,15 +213,15 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .star-b.on{color:var(--amber)}
 .upload-zone{border:1.5px dashed var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;color:var(--gray-400);font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;overflow:hidden}
 .upload-zone:hover{border-color:var(--red);color:var(--red)}
-.primary-btn{width:100%;background:var(--red);color:white;border:none;border-radius:var(--radius);padding:13px;font-family:var(--font-display);font-size:15px;font-weight:700;cursor:pointer}
+.primary-btn{width:100%;background:var(--red);color:white;border:none;border-radius:var(--radius);padding:13px;font-family:var(--font-display);font-size:16px;font-weight:700;cursor:pointer}
 .primary-btn:disabled{opacity:0.5;cursor:not-allowed}
 .cancel-lnk{width:100%;background:none;border:none;color:var(--gray-400);font-size:13px;padding:10px;cursor:pointer;font-family:var(--font-body)}
 .debate-scores{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .d-score-card{flex:1;background:var(--red-light);border-radius:var(--radius);padding:12px;text-align:center}
-.d-score-who{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--red-dark)}
+.d-score-who{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--red-dark)}
 .d-score-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--red-dark);line-height:1;margin:4px 0}
 .d-vs{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--gray-400);flex-shrink:0}
-.loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);font-family:var(--font-brand);font-size:22px;font-weight:800;color:var(--paper);letter-spacing:-0.5px}
+.loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);font-family:var(--font-brand);font-size:24px;font-weight:800;color:var(--paper);letter-spacing:-0.5px}
 .skel{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-50) 50%,var(--gray-100) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear;border-radius:8px}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
@@ -227,7 +230,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .empty-state .title{font-family:var(--font-display);font-weight:700;margin-bottom:6px;color:var(--ink)}
 `;
 
-const COLORS = ["#D94F3D","#D4873A","#3A7D5B","#6B5EA8","#5C5852"];
+const COLORS = ["var(--red)","var(--amber)","var(--green)","var(--purple)","var(--gray-600)"];
 
 function initials(name) {
   if (!name) return "?";
@@ -356,11 +359,11 @@ export default function App() {
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
-  if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"#D94F3D"}}>.</span></div></>;
+  if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"var(--red)"}}>.</span></div></>;
   if(!session) return <LoginPage onLogin={signInWithGoogle} invitacion={invitacion.codigo&&invitacion.info}/>;
   if(gruposCargando) return <><style>{CSS}</style><div className="loading-screen" style={{flexDirection:"column",gap:16}}>
-    <div>Barrio<span style={{color:"#D94F3D"}}>.</span></div>
-    {gruposError&&<button onClick={recargarGrupos} style={{background:"#D94F3D",color:"white",border:"none",borderRadius:12,padding:"12px 20px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Sin conexión. Reintentar</button>}
+    <div>Barrio<span style={{color:"var(--red)"}}>.</span></div>
+    {gruposError&&<button onClick={recargarGrupos} style={{background:"var(--red)",color:"white",border:"none",borderRadius:12,padding:"12px 20px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Sin conexión. Reintentar</button>}
   </div></>;
 
   const borrarCuenta = async () => {
@@ -439,7 +442,7 @@ export default function App() {
           <div style={{display:'flex',alignItems:'center',gap:12}}>
             <div style={{position:'relative',cursor:'pointer'}} onClick={()=>setShowNotifs(p=>!p)}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-              {unread>0 && <div style={{position:'absolute',top:-4,right:-4,width:16,height:16,borderRadius:'50%',background:'var(--red)',color:'white',fontSize:9,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
+              {unread>0 && <div style={{position:'absolute',top:-6,right:-8,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
             </div>
             <div className="user-chip" onClick={()=>setTab("perfil")}>
               {profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
@@ -471,14 +474,14 @@ export default function App() {
               <div className="toggle-wrap">
                 <button className={`toggle-opt${rankMode==="global"?" on":""}`} onClick={()=>setRankMode("global")}>Global</button>
                 <button className={`toggle-opt${rankMode==="personal"?" on":""}`} onClick={()=>setRankMode("personal")}>El mío</button>
-                <button className={`toggle-opt${rankMode==="stats"?" on":""}`} onClick={()=>setRankMode("stats")}>📊</button>
+                <button className={`toggle-opt${rankMode==="stats"?" on":""}`} onClick={()=>setRankMode("stats")} aria-label="Estadísticas"><Icono n="estadisticas" solo/></button>
               </div>
             </div>
 
             {/* Filters */}
             {rankMode !== "stats" && (
               <div style={{display:"flex",gap:6,padding:"0 12px 10px"}}>
-                {[["score","⭐ Mejor"],["precio","💸 Más barato"],["visitas","📍 Más visitado"]].map(([id,label])=>(
+                {[["score",<><Icono n="estrella"/>Mejor</>],["precio",<><Icono n="euro"/>Más barato</>],["visitas",<><Icono n="pin"/>Más visitado</>]].map(([id,label])=>(
                   <button key={id} onClick={()=>setRankFilter(id)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:36,padding:"6px 8px",border:"1px solid var(--border)",borderRadius:20,fontSize:12,fontWeight:600,cursor:"pointer",background:rankFilter===id?"var(--ink)":"var(--gray-50)",color:rankFilter===id?"var(--paper)":"var(--gray-600)",fontFamily:"var(--font-display)"}}>
                     {label}
                   </button>
@@ -491,8 +494,8 @@ export default function App() {
             {rankMode !== "stats" && porPrecio && (
               <div style={{padding:"0 12px 10px"}}>
                 <div className="toggle-wrap" style={{width:"fit-content"}}>
-                  <button className={`toggle-opt${bebidaPrecio==="cerveza"?" on":""}`} onClick={()=>setBebidaPrecio("cerveza")}>🍺 Cerveza</button>
-                  <button className={`toggle-opt${bebidaPrecio==="vermut"?" on":""}`} onClick={()=>setBebidaPrecio("vermut")}>🍸 Vermut</button>
+                  <button className={`toggle-opt${bebidaPrecio==="cerveza"?" on":""}`} onClick={()=>setBebidaPrecio("cerveza")}><Icono n="cerveza"/>Cerveza</button>
+                  <button className={`toggle-opt${bebidaPrecio==="vermut"?" on":""}`} onClick={()=>setBebidaPrecio("vermut")}><Icono n="vermut"/>Vermut</button>
                 </div>
               </div>
             )}
@@ -522,7 +525,7 @@ export default function App() {
                 </div>
                 <div className="pills-row">
                   {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
-                  {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer">{p.emoji} {p.nombre} {p.texto}</span>)}
+                  {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
                   {porPrecio&&bebidaPrecio==="cerveza"&&precioComparable(bar)?.estimado&&<span className="pill pill-est">≈ caña a {formatPrecio(precioComparable(bar).valor)}</span>}
                   {porPrecio&&!precioComparable(bar,bebidaPrecio)&&<span className="pill pill-est">Sin precio de {bebidaPrecio}</span>}
                   {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
@@ -563,8 +566,8 @@ export default function App() {
 
             {/* Feed sub-tabs */}
             <div style={{display:"flex",gap:3,background:"var(--gray-100)",borderRadius:10,padding:3,margin:"10px 12px 0"}}>
-              {[["todo","Todo"],["resenas","Reseñas"],["posts","Posts"],["quedadas","📅 Quedadas"]].map(([id,label])=>(
-                <button key={id} onClick={()=>setFeedTab(id)} style={{flex:1,padding:"6px 2px",border:"none",borderRadius:8,fontSize:10,fontWeight:600,cursor:"pointer",background:feedTab===id?"var(--paper)":"none",color:feedTab===id?"var(--ink)":"var(--gray-600)",boxShadow:feedTab===id?"0 1px 3px rgba(0,0,0,0.1)":"none",fontFamily:"var(--font-display)"}}>
+              {[["todo","Todo"],["resenas","Reseñas"],["posts","Posts"],["quedadas","Quedadas"]].map(([id,label])=>(
+                <button key={id} onClick={()=>setFeedTab(id)} style={{flex:1,padding:"6px 2px",border:"none",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",background:feedTab===id?"var(--paper)":"none",color:feedTab===id?"var(--ink)":"var(--gray-600)",boxShadow:feedTab===id?"0 1px 3px rgba(0,0,0,0.1)":"none",fontFamily:"var(--font-display)"}}>
                   {label}
                 </button>
               ))}
@@ -600,12 +603,12 @@ export default function App() {
                       <div>
                         <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
                         {post.bar_id
-                          ? <div className="feed-bar-ref" style={{cursor:"pointer"}} onClick={()=>abrirFotosBar(post.bar_id)}>📍 {post.bares?.name}</div>
-                          : <div className="feed-bar-ref">💬 Post libre</div>}
+                          ? <div className="feed-bar-ref" style={{cursor:"pointer"}} onClick={()=>abrirFotosBar(post.bar_id)}><Icono n="pin"/>{post.bares?.name}</div>
+                          : <div className="feed-bar-ref"><Icono n="chat"/>Post libre</div>}
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
                       {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
-                        <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}>✕</button>
+                        <button onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
                       )}
                     </div>
                     <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
@@ -622,7 +625,7 @@ export default function App() {
                             <div className="c-user" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(c.user_id)}>{c.profiles?.display_name||"Alguien"}</div>
                             <div className="c-text">{c.text}</div>
                           </div>
-                          {c.user_id===userId&&<button onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}>✕</button>}
+                          {c.user_id===userId&&<button onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
                         </div>
                       ))}
                       <div className="add-comment-row">
@@ -660,19 +663,19 @@ export default function App() {
                 {feedLoading&&<SkelFeed/>}
                 {!feedLoading&&feed.length===0&&(
                   <div className="empty-state">
-                    <div className="emoji">📭</div>
+                    <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
                     <div className="title">El feed está vacío</div>
                     <div>Añade un bar y escribe la primera reseña</div>
                   </div>
                 )}
                 {feed.map((post,pi)=>(
                   <div key={post.id} className={`feed-card${post.isHot?" hot":""}`}>
-                    {post.isHot&&<div className="hot-banner">🔥 Opinión caliente en {post.bares?.name}</div>}
+                    {post.isHot&&<div className="hot-banner"><Icono n="fuego"/>Opinión caliente en {post.bares?.name}</div>}
                     <div className="feed-header">
                       <Avatar profile={post.profiles} size={30} bgIdx={pi} onClick={()=>abrirPerfil(post.user_id)}/>
                       <div>
                         <div className="feed-user-name" style={{cursor:"pointer"}} onClick={()=>abrirPerfil(post.user_id)}>{post.profiles?.display_name||"Alguien"}</div>
-                        <div className="feed-bar-ref">📍 {post.bares?.name}</div>
+                        <div className="feed-bar-ref"><Icono n="pin"/>{post.bares?.name}</div>
                       </div>
                       <span className="feed-time">{timeAgo(post.created_at)}</span>
                     </div>
@@ -731,7 +734,7 @@ export default function App() {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
                         {(post.comentarios||[]).length}
                       </button>
-                      {post.isHot&&<button className="debate-open-btn" onClick={()=>setDebatePost(post)}>⚖️ Debate</button>}
+                      {post.isHot&&<button className="debate-open-btn" onClick={()=>setDebatePost(post)}><Icono n="debate"/>Debate</button>}
                     </div>
                   </div>
                 ))}
@@ -750,8 +753,8 @@ export default function App() {
               <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>
               {profile?.bio && <div style={{fontSize:13,color:'rgba(253,252,250,0.75)',marginTop:8,padding:'0 16px',lineHeight:1.45}}>{profile.bio}</div>}
               <PerfilExtras perfil={profile} bares={bares} onOpenBar={setSelectedBar}/>
-              <button onClick={()=>setShowEditPerfil(true)} style={{marginTop:10,background:'none',border:'1px solid rgba(255,255,255,0.2)',color:'var(--gray-400)',borderRadius:20,padding:'4px 14px',fontSize:11,cursor:'pointer',fontFamily:'var(--font-body)'}}>
-                ✏️ Editar perfil
+              <button onClick={()=>setShowEditPerfil(true)} style={{marginTop:10,background:'none',border:'1px solid rgba(255,255,255,0.2)',color:'var(--gray-400)',borderRadius:20,padding:'4px 14px',fontSize:12,cursor:'pointer',fontFamily:'var(--font-body)'}}>
+                <Icono n="lapiz"/>Editar perfil
               </button>
               <div className="badge-strip">
                 {computeBadges(userId, bares, feed, posts).map(b => (
@@ -799,7 +802,7 @@ export default function App() {
               )}
             </div>
             <AvisosBanner userId={userId} variante="perfil"/>
-            <button onClick={()=>setContarProblema(true)} style={{display:"block",width:"calc(100% - 24px)",margin:"12px 12px 0",padding:"13px 14px",textAlign:"left",background:"var(--paper)",border:"1px solid var(--border-strong)",borderRadius:"var(--radius-lg)",fontFamily:"var(--font-body)",fontSize:14,fontWeight:600,color:"var(--ink)",cursor:"pointer"}}>🛠️ ¿Algo no va bien? Cuéntanoslo</button>
+            <button onClick={()=>setContarProblema(true)} style={{display:"block",width:"calc(100% - 24px)",margin:"12px 12px 0",padding:"13px 14px",textAlign:"left",background:"var(--paper)",border:"1px solid var(--border-strong)",borderRadius:"var(--radius-lg)",fontFamily:"var(--font-body)",fontSize:14,fontWeight:600,color:"var(--ink)",cursor:"pointer"}}><Icono n="ayuda"/>¿Algo no va bien? Cuéntanoslo</button>
             {llevaLaApp&&<button className="signout-btn" style={{marginBottom:0,color:"var(--gray-600)"}} onClick={()=>setVerProblemas(true)}>Ver problemas avisados</button>}
             {conocioLoAnterior(profile)&&<button className="signout-btn" style={{marginBottom:0}} onClick={()=>setNovedades(true)}>Ver novedades</button>}
             <button className="signout-btn" onClick={signOut}>Cerrar sesión</button>

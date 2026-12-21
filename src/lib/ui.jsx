@@ -46,7 +46,7 @@ const CSS = `
 .ui-toast.error{background:var(--red-dark)}
 .ui-overlay{position:fixed;inset:0;background:rgba(26,25,22,.5);z-index:1001;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn .15s ease}
 .ui-dialog{background:var(--paper);border-radius:18px;padding:20px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:popIn .2s ease}
-.ui-dialog h3{font-family:var(--font-display);font-size:17px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.ui-dialog h3{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--ink);margin-bottom:6px}
 .ui-dialog p{font-size:13px;color:var(--gray-600);line-height:1.45}
 .ui-dialog .acc{display:flex;gap:8px;margin-top:18px}
 .ui-dialog button{flex:1;padding:11px;border-radius:12px;font-family:var(--font-display);font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--border-strong);background:var(--gray-50);color:var(--ink)}

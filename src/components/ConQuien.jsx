@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import Icono from './Icono'
 import SelectorAmigos from './SelectorAmigos'
 
 const enlace = { background:'none', border:'none', color:'var(--gray-400)', fontSize:12, textDecoration:'underline', cursor:'pointer', padding:'4px 0 4px 8px' }
@@ -32,13 +33,13 @@ export default function ConQuien({ etiquetas, userId, esMio, onOpenProfile, onQu
   const editar = () => setElegidos(lista.map(e => e.user_id))
   return (
     <div style={{ padding:'0 14px 8px', fontSize:12, color:'var(--gray-600)' }}>
-      {n > 0 && <>👥 con {lista.map((e, i) => (
+      {n > 0 && <><Icono n="amigos"/>con {lista.map((e, i) => (
         <Fragment key={e.user_id}>
           {i > 0 && (i === n - 1 ? ' y ' : ', ')}
           <span role="button" tabIndex={0} onClick={() => onOpenProfile(e.user_id)} style={{ fontWeight:700, color:'var(--ink)', cursor:'pointer' }}>{e.profiles?.display_name?.trim() || 'alguien'}</span>
         </Fragment>
       ))}</>}
-      {esMio && <button type="button" onClick={editar} style={n ? enlace : { ...enlace, paddingLeft:0, textDecoration:'none', fontWeight:600 }}>{n ? 'Cambiar' : '👥 Etiquetar amigos'}</button>}
+      {esMio && <button type="button" onClick={editar} style={n ? enlace : { ...enlace, paddingLeft:0, textDecoration:'none', fontWeight:600 }}>{n ? 'Cambiar' : <><Icono n="amigos"/>Etiquetar amigos</>}</button>}
       {lista.some(e => e.user_id === userId) && <button type="button" onClick={onQuitarme} style={enlace}>Quitarme</button>}
     </div>
   )

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import GaleriaBar from './GaleriaBar'
@@ -153,18 +154,18 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         <div style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:14 }}>
           <div style={{ flex:1 }}>
             {editing
-              ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:18,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />
+              ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:20,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />
               : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name} {bar.isCrown?'👑':''}</div>
             }
             {avgScore!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:13,color:'var(--gray-600)',fontWeight:600,marginTop:4 }}><Estrellas valor={avgScore} size={17}/> <span>{avgScore.toFixed(1).replace('.', ',')} · {conNota.length} {conNota.length===1?'opinión':'opiniones'}</span></div>}
           </div>
           <div style={{ display:'flex', gap:6 }}>
             <button onClick={()=>setEditing(p=>!p)} style={{ background:'var(--gray-100)',border:'none',borderRadius:8,padding:'5px 10px',fontSize:12,cursor:'pointer',color:'var(--gray-600)',fontWeight:600 }}>
-              {editing?'Cancelar':'✏️ Editar'}
+              {editing?'Cancelar':<><Icono n="lapiz"/>Editar</>}
             </button>
             {bar.added_by===userId && !editing && (
               <button onClick={deleteBar} style={{ background:'var(--red-light)',border:'none',borderRadius:8,padding:'5px 10px',fontSize:12,cursor:'pointer',color:'var(--red)',fontWeight:600 }}>
-                🗑️
+                <Icono n="papelera" solo/>
               </button>
             )}
           </div>
@@ -172,7 +173,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {!editing && (
           <div style={{ display:'flex', gap:8, marginBottom:14 }}>
-            <button onClick={()=>onQuedar(bar)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}>📅 Quedar aquí</button>
+            <button onClick={()=>onQuedar(bar)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}><Icono n="quedada"/>Quedar aquí</button>
             <button aria-pressed={esFav} onClick={()=>onToggleFav(bar.id,esFav)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:esFav?'var(--red-light)':'var(--gray-100)',color:esFav?'var(--red-dark)':'var(--ink)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)',display:'flex',alignItems:'center',justifyContent:'center',gap:6 }}><IconoFavorito activo={esFav} size={16}/> Favorito</button>
           </div>
         )}
@@ -186,8 +187,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {/* Tabs */}
         <div style={{ display:'flex', gap:4, background:'var(--gray-100)', borderRadius:10, padding:3, marginBottom:14 }}>
-          {[['info','ℹ️ Info'],['galeria','📸 Fotos'],['opinion','⭐ Mi opinión'],['debate','💬 Comentarios']].map(([id,label])=>(
-            <button key={id} onClick={()=>setTab(id)} style={{ flex:1,padding:'7px 2px',border:'none',borderRadius:8,fontSize:10,fontWeight:600,cursor:'pointer',background:tab===id?'var(--paper)':'none',color:tab===id?'var(--ink)':'var(--gray-600)',boxShadow:tab===id?'0 1px 3px rgba(0,0,0,0.1)':'none',fontFamily:'var(--font-display)' }}>
+          {[['info','Info'],['galeria','Fotos'],['opinion','Mi opinión'],['debate','Comentarios']].map(([id,label])=>(
+            <button key={id} onClick={()=>setTab(id)} style={{ flex:1,padding:'7px 2px',border:'none',borderRadius:8,fontSize:12,fontWeight:600,cursor:'pointer',background:tab===id?'var(--paper)':'none',color:tab===id?'var(--ink)':'var(--gray-600)',boxShadow:tab===id?'0 1px 3px rgba(0,0,0,0.1)':'none',fontFamily:'var(--font-display)' }}>
               {label}
             </button>
           ))}
@@ -197,29 +198,29 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {tab==='info' && (
           <div>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:14 }}>
-              {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer">{p.emoji} {p.nombre} {p.texto}</span>)}
-              {bar.barrio && <span style={{ fontSize:11,color:'var(--gray-600)',padding:'3px 8px',background:'var(--gray-100)',borderRadius:20 }}>📍 {bar.barrio}</span>}
+              {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
+              {bar.barrio && <span style={{ fontSize:12,color:'var(--gray-600)',padding:'3px 8px',background:'var(--gray-100)',borderRadius:20 }}><Icono n="pin"/>{bar.barrio}</span>}
             </div>
             <div style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--gray-400)',textTransform:'uppercase',letterSpacing:1,marginBottom:8 }}>Opiniones del grupo</div>
             {(!bar.resenas||bar.resenas.length===0) && <div style={{ fontSize:13,color:'var(--gray-400)',padding:'12px 0' }}>Sé el primero en dejar tu opinión</div>}
             {bar.resenas?.map(r=>(
               <div key={r.id} style={{ padding:'10px 0', borderBottom:'1px solid var(--border)' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5 }}>
-                  <div role="button" tabIndex={0} aria-label={`Ver perfil de ${r.profiles?.display_name||'alguien'}`} onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:9,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
+                  <div role="button" tabIndex={0} aria-label={`Ver perfil de ${r.profiles?.display_name||'alguien'}`} onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
                     {r.profiles?.avatar_url?<img src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
                   </div>
                   <span onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
                   {r.score!=null && <span style={{ marginLeft:'auto' }}><Estrellas valor={r.score} size={14}/></span>}
                 </div>
-                {r.tapa_score!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--gray-400)',marginBottom:4 }}>Tapa <Estrellas valor={r.tapa_score} size={12}/></div>}
+                {r.tapa_score!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--gray-400)',marginBottom:4 }}>Tapa <Estrellas valor={r.tapa_score} size={12}/></div>}
                 {r.review_text && <div style={{ fontSize:13,color:'var(--ink)',lineHeight:1.5,marginBottom:4 }}>{r.review_text}</div>}
                 {bar.miNota && r.user_id===userId && (
-                  <div style={{ fontSize:11,background:'var(--amber-light)',color:'var(--amber)',padding:'3px 8px',borderRadius:8,display:'inline-block',marginTop:3 }}>🔒 {bar.miNota}</div>
+                  <div style={{ fontSize:12,background:'var(--amber-light)',color:'var(--amber)',padding:'3px 8px',borderRadius:8,display:'inline-block',marginTop:3 }}><Icono n="candado"/>{bar.miNota}</div>
                 )}
               </div>
             ))}
             <button onClick={()=>setTab('opinion')} style={{ width:'100%',marginTop:12,background:'var(--red)',color:'white',border:'none',borderRadius:'var(--radius)',padding:12,fontFamily:'var(--font-display)',fontSize:14,fontWeight:700,cursor:'pointer' }}>
-              {myResena?'✏️ Editar mi opinión':'⭐ Añadir mi opinión'}
+              {myResena?<><Icono n="lapiz"/>Editar mi opinión</>:<><Icono n="estrella"/>Añadir mi opinión</>}
             </button>
           </div>
         )}
@@ -253,7 +254,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               <textarea className="form-input" rows={3} placeholder="Las gildas son increíbles, la tortilla un poco seca..." value={opinionForm.review_text} onChange={e=>setOpinionForm(p=>({...p,review_text:e.target.value}))} />
             </div>
             <div className="form-group">
-              <label className="form-label">Nota personal 🔒 (solo tú la ves)</label>
+              <label className="form-label">Nota personal <Icono n="candado"/>(solo tú la ves)</label>
               <input className="form-input" placeholder="Las gildas son increíbles" value={opinionForm.nota_personal} onChange={e=>setOpinionForm(p=>({...p,nota_personal:e.target.value}))} />
             </div>
             <button className="primary-btn" onClick={saveOpinion} disabled={savingOpinion} style={{ marginBottom:8 }}>
@@ -261,7 +262,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
             </button>
             {myResena && (
               <button onClick={deleteOpinion} style={{ width:'100%',background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:'var(--radius)',padding:10,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--font-body)' }}>
-                🗑️ Eliminar mi opinión
+                <Icono n="papelera"/>Eliminar mi opinión
               </button>
             )}
             <button className="cancel-lnk" onClick={()=>setTab('info')}>Cancelar</button>
@@ -279,11 +280,11 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
                 {r.comentarios?.map(c=>(
                   <div key={c.id} style={{ background:'var(--gray-50)',borderRadius:10,padding:'8px 10px',marginBottom:5,display:'flex',alignItems:'flex-start',gap:8 }}>
                     <div style={{ flex:1,fontSize:13,color:'var(--ink)' }}>
-                      <span style={{ fontWeight:600,fontSize:11 }}>{c.profiles?.display_name}: </span>
+                      <span style={{ fontWeight:600,fontSize:12 }}>{c.profiles?.display_name}: </span>
                       {c.text}
                     </div>
                     {c.user_id===userId && (
-                      <button onClick={()=>deleteComentario(c.id)} style={{ background:'none',border:'none',color:'var(--gray-400)',cursor:'pointer',fontSize:12,flexShrink:0,padding:0 }}>✕</button>
+                      <button onClick={()=>deleteComentario(c.id)} style={{ background:'none',border:'none',color:'var(--gray-400)',cursor:'pointer',fontSize:12,flexShrink:0,padding:0 }}><Icono n="cerrar" size={16} solo/></button>
                     )}
                   </div>
                 ))}

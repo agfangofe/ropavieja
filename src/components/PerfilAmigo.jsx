@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icono from './Icono'
 import { supabase } from '../lib/supabase'
 import { computeBadges } from '../lib/badges'
 import Estrellas from './Estrellas'
@@ -37,7 +38,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="sheet" style={{ maxHeight: '90vh', padding: 0, overflow: 'auto' }} role="dialog" aria-label={`Perfil de ${nombre}`}>
         <div className="profile-hero" style={{ borderRadius: '24px 24px 0 0', position: 'relative', background: perfil?.color || undefined }}>
-          <button onClick={onClose} aria-label="Cerrar" style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 18, cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} aria-label="Cerrar" style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 20, cursor: 'pointer' }}><Icono n="cerrar" size={16} solo/></button>
           <div className="profile-big-avatar" style={{ width: 76, height: 76, cursor: perfil?.avatar_url ? 'zoom-in' : undefined }} onClick={() => perfil?.avatar_url && setAmpliada(true)}>
             {perfil?.avatar_url ? <img src={perfil.avatar_url} alt={`Foto de ${nombre}`} /> : iniciales}
           </div>

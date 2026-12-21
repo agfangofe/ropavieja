@@ -1,6 +1,7 @@
 import { cuando } from '../lib/fecha'
+import Icono from './Icono'
 
-const ICONS = { new_user:'👋', historia_reply:'💬', problema:'🛠️', quedada_join:'🙌', new_bar:'🍺', new_opinion:'⭐', mention:'💬', like:'❤️', quedada:'📅', new_photo:'📸', post_comment:'💬', post_like:'❤️', post_tag:'👥', post_reply:'💬' }
+const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', quedada_join:'amigos', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', quedada:'calendario', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
 const TEXTS = {
   new_user: (n) => `${n.texto || 'Alguien'} se ha registrado en Barrio`,
   problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
@@ -56,8 +57,8 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
       <div style={{ position:'absolute', inset:0, background:'rgba(26,25,22,0.4)' }} onClick={onClose} />
       <div style={{ position:'relative', background:'var(--paper)', maxWidth:480, width:'100%', margin:'56px auto 0', borderRadius:'0 0 16px 16px', maxHeight:'70vh', overflow:'hidden', display:'flex', flexDirection:'column', boxShadow:'0 8px 24px rgba(0,0,0,0.2)' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 16px', borderBottom:'1px solid var(--border)' }}>
-          <span style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:15, color:'var(--ink)' }}>Notificaciones</span>
-          <button onClick={onMarkRead} style={{ fontSize:11, color:'var(--gray-400)', background:'none', border:'none', cursor:'pointer' }}>Marcar todas leídas</button>
+          <span style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:16, color:'var(--ink)' }}>Notificaciones</span>
+          <button onClick={onMarkRead} style={{ fontSize:12, color:'var(--gray-400)', background:'none', border:'none', cursor:'pointer' }}>Marcar todas leídas</button>
         </div>
         <div style={{ overflowY:'auto', flex:1 }}>
           {notifs.length === 0 && (
@@ -66,11 +67,11 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onBarClick, on
           {notifs.map(n => (
             <div key={n.id} onClick={() => handleClick(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.quedada_id || n.problema_id || n.respuesta_id ? 'pointer' : 'default' }}>
               <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
-                {ICONS[n.type] || '🔔'}
+                <Icono n={ICONS[n.type] || 'campana'} size={18} solo style={{ color: 'white' }} />
               </div>
               <div style={{ flex:1, minWidth:0 }}>
                 <div style={{ fontSize:13, color:'var(--ink)', lineHeight:1.4 }}>{TEXTS[n.type]?.(n) || 'Nueva actividad'}</div>
-                <div style={{ fontSize:11, color:'var(--gray-400)', marginTop:2 }}>{timeAgo(n.created_at)}</div>
+                <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>{timeAgo(n.created_at)}</div>
               </div>
               {!n.read && <div style={{ width:8, height:8, borderRadius:'50%', background:'var(--red)', flexShrink:0 }} />}
             </div>

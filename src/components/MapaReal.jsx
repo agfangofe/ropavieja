@@ -1,4 +1,5 @@
 import IconoFavorito from './IconoFavorito'
+import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { crearMapa, pinSuelto, Marker } from '../lib/mapa'
 import { buscarSitio, distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
@@ -15,7 +16,7 @@ const CSS = `
 .mp-busca{margin:0 12px;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px;background:var(--paper);border-radius:23px;box-shadow:0 2px 10px rgba(26,25,22,.2)}
 .mp-busca input{flex:1;min-width:0;border:none;background:none;outline:none;font-size:16px;color:var(--ink);font-family:var(--font-body)}
 .mp-busca input::placeholder{color:var(--gray-600)}
-.mp-busca button{width:36px;height:36px;border:none;background:none;font-size:15px;color:var(--gray-600);cursor:pointer}
+.mp-busca button{width:36px;height:36px;border:none;background:none;font-size:16px;color:var(--gray-600);cursor:pointer}
 .mp-result{margin:6px 12px 0;background:var(--paper);border-radius:16px;box-shadow:0 4px 16px rgba(26,25,22,.2);overflow:hidden auto;max-height:280px}
 .mp-result button{display:block;width:100%;text-align:left;padding:11px 16px;border:none;border-bottom:1px solid var(--border);background:none;cursor:pointer;font-size:14px;color:var(--ink)}
 .mp-result button:last-child{border-bottom:none}
@@ -32,11 +33,11 @@ const CSS = `
 .mp-tarjeta{scroll-snap-align:center;flex:0 0 min(86%,360px);background:var(--paper);border-radius:18px;box-shadow:0 3px 14px rgba(26,25,22,.2);padding:10px;cursor:pointer}
 .mp-tarjeta.sola{flex-basis:100%}
 .mp-fila{display:flex;gap:12px;align-items:center}
-.mp-foto{width:68px;height:68px;border-radius:12px;flex-shrink:0;object-fit:cover;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:26px}
+.mp-foto{width:68px;height:68px;border-radius:12px;flex-shrink:0;object-fit:cover;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:28px}
 .mp-info{flex:1;min-width:0}
-.mp-nombre{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ink)}
+.mp-nombre{display:flex;align-items:baseline;gap:8px;font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--ink)}
 .mp-nombre span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mp-nombre b{font-size:15px;white-space:nowrap}
+.mp-nombre b{font-size:16px;white-space:nowrap}
 .mp-dato{font-size:13px;color:var(--gray-600);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-acc{display:flex;gap:8px;margin-top:10px}
 .mp-acc a,.mp-acc button{flex:1;height:38px;border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--gray-100);color:var(--ink);font-family:var(--font-body)}
@@ -62,7 +63,7 @@ const FILTROS = [
   ['probar', 'Por probar', b => !b.visto],
   ['fav', <><IconoFavorito activo size={12} /> Favoritos</>, b => b.isFav],
   ['top', '★ 4 o más', b => b.avgScore >= 4],
-  ['vermut', '🍸 Con vermut', b => !!b.precio_vermut],
+  ['vermut', <><Icono n="vermut"/>Con vermut</>, b => !!b.precio_vermut],
 ]
 const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : null
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -298,7 +299,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
       <div className="mp-arriba">
         <form className="mp-busca" onSubmit={e => { e.preventDefault(); encontrados.length === 1 && !sitios ? verBar(encontrados[0]) : buscar() }}>
           <input type="text" enterKeyHint="search" aria-label="Buscar un bar o una calle" placeholder="Busca un bar o una calle" value={texto} onChange={e => { setTexto(e.target.value); setSitios(null) }} />
-          {texto && <button type="button" aria-label="Borrar" onClick={cerrarBusqueda}>✕</button>}
+          {texto && <button type="button" aria-label="Borrar" onClick={cerrarBusqueda}><Icono n="cerrar" size={16} solo/></button>}
         </form>
         {q ? (
           <div className="mp-result">
@@ -306,7 +307,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
             {sitios === null && <button onClick={buscar}>Buscar «{texto.trim()}» en el mapa<small>Calles, plazas y otros sitios</small></button>}
             {sitios === 'buscando' && <button disabled>Buscando…</button>}
             {Array.isArray(sitios) && (sitios.length
-              ? sitios.map((s, i) => <button key={i} onClick={() => { cerrarBusqueda(); setSel(null); mapa.current?.flyTo({ center: [s.lng, s.lat], zoom: 16, duration: 900 }) }}>📍 {s.titulo}<small>{s.detalle}</small></button>)
+              ? sitios.map((s, i) => <button key={i} onClick={() => { cerrarBusqueda(); setSel(null); mapa.current?.flyTo({ center: [s.lng, s.lat], zoom: 16, duration: 900 }) }}><Icono n="pin"/>{s.titulo}<small>{s.detalle}</small></button>)
               : <button disabled>No encontré nada con ese nombre</button>)}
           </div>
         ) : (

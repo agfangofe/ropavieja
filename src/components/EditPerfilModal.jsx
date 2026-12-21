@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import Icono from './Icono'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen, AVATAR } from '../lib/imagen'
 import { toast, chk } from '../lib/ui'
@@ -71,7 +72,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
                 ? <img src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 : form.display_name?.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
             </div>
-            <div style={{ position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: '50%', background: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>📷</div>
+            <div style={{ position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: '50%', background: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}><Icono n="camara" size={14} solo/></div>
           </button>
           <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatar} />
         </div>
@@ -94,7 +95,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
         <div className="form-group">
           <label className="form-label">Bio</label>
           <textarea className="form-input" rows={3} maxLength={300} placeholder="Amante de las gildas y las cañas frías..." value={form.bio} onChange={e => set('bio', e.target.value)} />
-          <div style={{ fontSize: 11, color: 'var(--gray-400)', textAlign: 'right' }}>{form.bio.length}/300</div>
+          <div style={{ fontSize: 12, color: 'var(--gray-400)', textAlign: 'right' }}>{form.bio.length}/300</div>
         </div>
 
         <div className="form-group">

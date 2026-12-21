@@ -30,7 +30,7 @@ export default function LoginPage({ onLogin, invitacion }) {
         }
         .login-logo-dot { width: 14px; height: 14px; border-radius: 50%; background: #D94F3D; display: inline-block; }
         .login-sub {
-          font-size: 15px;
+          font-size: 16px;
           color: #B5B1A9;
           margin-bottom: 24px;
           text-align: center;
@@ -48,7 +48,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           border-radius: 12px;
           padding: 14px 24px;
           font-family: 'Instrument Sans', sans-serif;
-          font-size: 15px;
+          font-size: 16px;
           font-weight: 700;
           cursor: pointer;
           transition: opacity 0.15s, transform 0.12s;
@@ -77,7 +77,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           padding: 6px 14px 10px;
           margin-bottom: 22px;
         }
-        .login-preview-cab { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #9E9A92; padding: 8px 0 4px; }
+        .login-preview-cab { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #9E9A92; padding: 8px 0 4px; }
         .login-preview-fila { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #2E2D2A; color: #FDFCFA; font-size: 14px; font-weight: 600; }
         .login-preview-fila:first-of-type { border-top: none; }
         .login-preview-n { width: 22px; color: #9E9A92; font-weight: 700; }

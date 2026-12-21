@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
@@ -75,7 +76,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
         <span style={{ fontFamily:'var(--font-display)', fontSize:12, fontWeight:700, color:'var(--gray-400)', textTransform:'uppercase', letterSpacing:1 }}>
           Galería · {todas.length} {todas.length === 1 ? 'foto' : 'fotos'}
         </span>
-        <button onClick={() => fileRef.current.click()} disabled={uploading || nuevas.length >= MAX_FOTOS} style={{ fontSize:11, fontWeight:600, background:'var(--red-light)', color:'var(--red)', border:'none', borderRadius:8, padding:'4px 10px', cursor:'pointer' }}>
+        <button onClick={() => fileRef.current.click()} disabled={uploading || nuevas.length >= MAX_FOTOS} style={{ fontSize:12, fontWeight:600, background:'var(--red-light)', color:'var(--red)', border:'none', borderRadius:8, padding:'4px 10px', cursor:'pointer' }}>
           + Añadir fotos
         </button>
         <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:'none' }} onChange={elegir} />
@@ -87,7 +88,7 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
             {nuevas.map((n, i) => (
               <div key={n.preview} style={{ position:'relative', flexShrink:0 }}>
                 <img src={n.preview} alt="" style={{ width:72, height:72, objectFit:'cover', borderRadius:8, display:'block' }} />
-                <button type="button" aria-label="Quitar foto" disabled={uploading} onClick={() => setNuevas(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:3, right:3, width:22, height:22, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:10, cursor:'pointer' }}>✕</button>
+                <button type="button" aria-label="Quitar foto" disabled={uploading} onClick={() => setNuevas(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:3, right:3, width:22, height:22, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer' }}><Icono n="cerrar" size={16} solo/></button>
               </div>
             ))}
           </div>
@@ -108,9 +109,9 @@ export default function GaleriaBar({ barId, portada, fotos, userId, uploadImage,
         {todas.map(foto => (
           <div key={foto.id} style={{ position:'relative', flexShrink:0, cursor:'pointer' }} onClick={() => setViewing(foto)}>
             <img src={foto.image_url} alt="" style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block' }} />
-            {foto.esPortada && <span style={{ position:'absolute', left:4, bottom:4, fontSize:9, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
+            {foto.esPortada && <span style={{ position:'absolute', left:4, bottom:4, fontSize:12, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
             {!foto.esPortada && foto.user_id === userId && (
-              <button onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:10, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
+              <button onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="cerrar" size={16} solo/></button>
             )}
           </div>
         ))}

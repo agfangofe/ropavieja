@@ -1,4 +1,5 @@
 import { cargar } from '../lib/carga'
+import Icono from './Icono'
 import { useState, useRef, lazy, Suspense } from 'react'
 import { toast } from '../lib/ui'
 import { buscarSitio } from '../lib/geo'
@@ -112,7 +113,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
         <div className="form-group">
           <label className="form-label" style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
             Ubicación
-            {coords && <span style={{ fontSize:10, color:'var(--green)', fontWeight:600, background:'var(--green-light)', padding:'2px 7px', borderRadius:8 }}>✓ Marcada</span>}
+            {coords && <span style={{ fontSize:12, color:'var(--green)', fontWeight:600, background:'var(--green-light)', padding:'2px 7px', borderRadius:8 }}>✓ Marcada</span>}
           </label>
 
           {/* Address search */}
@@ -130,7 +131,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
               disabled={locating || !searchAddr.trim()}
               style={{ background:'var(--ink)', color:'white', border:'none', borderRadius:'var(--radius)', padding:'0 12px', fontSize:13, cursor:'pointer', fontWeight:600, flexShrink:0 }}
             >
-              {locating ? '...' : '🔍'}
+              {locating ? '...' : <Icono n="buscar" size={18} solo/>}
             </button>
           </div>
 
@@ -148,7 +149,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
                   style={{ padding:'9px 12px', borderBottom: i < searchSuggestions.length-1 ? '1px solid var(--border)' : 'none', cursor:'pointer', fontSize:12, color:'var(--ink)', background:'var(--paper)', lineHeight:1.4 }}
                 >
                   <div style={{ fontWeight:600 }}>{s.titulo}</div>
-                  <div style={{ fontSize:10, color:'var(--gray-400)', marginTop:2 }}>{s.detalle}</div>
+                  <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:2 }}>{s.detalle}</div>
                 </div>
               ))}
             </div>
@@ -160,16 +161,16 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
             disabled={locating}
             style={{ width:'100%', marginBottom:8, padding:'8px 12px', background:'var(--purple-light)', color:'var(--purple)', border:'1px solid var(--purple)', borderRadius:'var(--radius)', fontSize:12, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:8, fontFamily:'var(--font-body)' }}
           >
-            {locating ? '📡 Obteniendo ubicación...' : '📍 Usar mi ubicación actual'}
+            {locating ? 'Obteniendo ubicación...' : <><Icono n="ubicacion"/>Usar mi ubicación actual</>}
           </button>
 
           {searchError && (
-            <div style={{ fontSize:11, color:'var(--red)', marginBottom:8, padding:'6px 10px', background:'var(--red-light)', borderRadius:8 }}>
+            <div style={{ fontSize:12, color:'var(--red)', marginBottom:8, padding:'6px 10px', background:'var(--red-light)', borderRadius:8 }}>
               {searchError}
             </div>
           )}
 
-          <div style={{ fontSize:11, color:'var(--gray-400)', marginBottom:6, textAlign:'center' }}>— o toca el mapa directamente —</div>
+          <div style={{ fontSize:12, color:'var(--gray-400)', marginBottom:6, textAlign:'center' }}>— o toca el mapa directamente —</div>
 
           <Suspense fallback={<div style={{ height:220 }} />}><MiniMapa onLocationPick={setCoords} initialCoords={coords} /></Suspense>
         </div>
@@ -181,8 +182,8 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
               {fotos.map((f, i) => (
                 <div key={f.preview} style={{ position:'relative', flexShrink:0 }}>
                   <img src={f.preview} alt={i === 0 ? 'Portada' : `Foto ${i + 1}`} onClick={() => !saving && setFotos(p => [p[i], ...p.filter((_, k) => k !== i)])} style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block', cursor:'pointer' }} />
-                  {i === 0 && <span style={{ position:'absolute', left:4, bottom:4, fontSize:10, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
-                  <button type="button" aria-label="Quitar foto" disabled={saving} onClick={() => setFotos(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:4, right:4, width:24, height:24, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:11, cursor:'pointer' }}>✕</button>
+                  {i === 0 && <span style={{ position:'absolute', left:4, bottom:4, fontSize:12, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
+                  <button type="button" aria-label="Quitar foto" disabled={saving} onClick={() => setFotos(p => p.filter((_, k) => k !== i))} style={{ position:'absolute', top:4, right:4, width:24, height:24, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer' }}><Icono n="cerrar" size={16} solo/></button>
                 </div>
               ))}
             </div>
