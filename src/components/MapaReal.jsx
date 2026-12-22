@@ -1,4 +1,5 @@
 import IconoFavorito from './IconoFavorito'
+import { porValoracion } from '../lib/ranking'
 import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { crearMapa, pinSuelto, Marker } from '../lib/mapa'
@@ -106,7 +107,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
     .map(b => ({ ...b, visto: b.userVisited || !!localCheckins?.[b.id], metros: yo ? distancia(yo, b) : null })), [bares, localCheckins, yo])
   const visibles = useMemo(() => conSitio
     .filter(FILTROS.find(f => f[0] === filtro)[2])
-    .sort((a, b) => yo ? a.metros - b.metros : (b.avgScore ?? 0) - (a.avgScore ?? 0)), [conSitio, filtro, yo])
+    .sort((a, b) => yo ? a.metros - b.metros : porValoracion(a, b)), [conSitio, filtro, yo])
   const sinSitio = bares.length - conSitio.length
 
   // Los manejadores del mapa se registran una vez; aquí leen siempre lo último

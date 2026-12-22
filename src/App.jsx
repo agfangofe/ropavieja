@@ -9,6 +9,7 @@ import { useHistorias } from "./hooks/useHistorias";
 import { usePosts } from "./hooks/usePosts";
 import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
+import { porMiNota, porValoracion, votosMandan } from "./lib/ranking";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
@@ -293,11 +294,13 @@ function MiNota({bar,userId}) {
 }
 
 const ORDENES = [
-  {id:"score",filtro:"score",icono:"estrella",nombre:"Mejor nota"},
+  {id:"score",filtro:"score",icono:"estrella",nombre:"Mejor valorados"},
   {id:"cerveza",filtro:"precio",bebida:"cerveza",icono:"cerveza",nombre:"Cerveza barata"},
   {id:"vermut",filtro:"precio",bebida:"vermut",icono:"vermut",nombre:"Vermut barato"},
   {id:"visitas",filtro:"visitas",icono:"pin",nombre:"Más visitados"},
 ];
+
+const nota1 = n => n?Number(n).toFixed(1).replace(".",","):"—";
 
 const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
@@ -430,19 +433,21 @@ export default function App() {
   // Los viernes por la noche se empieza por los más baratos, pero se puede cambiar
   const rankFilter = filtroElegido ?? (isViernes && rankMode === "global" ? "precio" : "score");
   const porPrecio = rankFilter === "precio";
+  const porNota = rankFilter === "score";
+  const enMio = rankMode === "personal"; // ahí solo cuenta mi nota
   const ordenActual = ORDENES.find(o=>o.filtro===rankFilter&&(!o.bebida||o.bebida===bebidaPrecio));
 
   const sorted = (() => {
     let list = [...bares]
-    // Personal mode: only bars I added or favorited
-    if (rankMode === "personal") {
-      list = list.filter(b => b.added_by === userId || b.isFav || b.userVisited || localCheckins[b.id])
+    // «El mío»: los bares que he puntuado y, detrás, los que añadí, visité o tengo en favoritos
+    if (enMio) {
+      list = list.filter(b => b.miScore != null || b.added_by === userId || b.isFav || b.userVisited || localCheckins[b.id])
     }
     // Sort by filter
     switch(rankFilter) {
       case 'precio': return list.sort(compararPrecio(bebidaPrecio))
       case 'visitas': return list.sort((a,b) => (b.checkinCount||0)-(a.checkinCount||0))
-      default: return list.sort((a,b) => (b.avgScore??0)-(a.avgScore??0))
+      default: return list.sort(enMio?porMiNota:porValoracion)
     }
   })();
 
@@ -687,6 +692,8 @@ export default function App() {
 
             {isViernes && rankMode==="global" && porPrecio && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
 
+            {rankMode==="global" && porNota && votosMandan(sorted) && <div style={{padding:"0 14px 10px",fontSize:12,color:"var(--gray-600)"}}>Cuentan la nota y cuánta gente ha votado</div>}
+
             {/* Stats panel inside ranking */}
             {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>}
 
@@ -695,15 +702,17 @@ export default function App() {
             {rankMode !== "stats" && sorted.map((bar,i)=>(
               <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
                 <div className="card-main">
-                  <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>
+                  {enMio&&porNota&&bar.miScore==null
+                    ? <span className="rank-num" aria-hidden="true">–</span>
+                    : <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
                   <div className="bar-thumb">{bar.image_url?<img src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
                     <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
                     {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
                   </div>
                   <div className="bar-right">
-                    <span className="score-num">{bar.avgScore?bar.avgScore.toFixed(1).replace(".",","):"—"}</span>
-                    <span className="score-sub">{bar.reviewCount} {bar.reviewCount===1?"voto":"votos"}</span>
+                    <span className="score-num">{nota1(enMio?bar.miScore:bar.avgScore)}</span>
+                    <span className="score-sub">{enMio?(bar.miScore==null?"sin puntuar":"tu nota"):`${bar.reviewCount} ${bar.reviewCount===1?"voto":"votos"}`}</span>
                   </div>
                   <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
                     <IconoFavorito activo={bar.isFav}/>
@@ -724,8 +733,8 @@ export default function App() {
             {!baresLoading&&sorted.length===0&&rankMode!=="stats"&&(
               <div className="empty-state">
                 <div className="emoji">🍺</div>
-                <div className="title">{rankMode==="personal"?"Aún no tienes bares propios":"Aún no hay bares"}</div>
-                <div>{rankMode==="personal"?"Añade bares o marca favoritos para verlos aquí":"Sé el primero en añadir uno con el botón +"}</div>
+                <div className="title">{enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
+                <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Sé el primero en añadir uno con el botón +"}</div>
               </div>
             )}
           </div>

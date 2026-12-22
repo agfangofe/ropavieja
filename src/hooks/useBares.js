@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
 import { toast } from '../lib/ui'
 import { leerCopia, guardarCopia } from '../lib/copia'
+import { conRanking } from '../lib/ranking'
 
 export function useBares(userId, grupo) {
   const [bares, setBares] = useState([])
@@ -68,7 +69,7 @@ export function useBares(userId, grupo) {
 
     // Crown = most favorited
     const maxFavs = Math.max(...enriched.map(b => b.favCount), 0)
-    const crowned = enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 0 }))
+    const crowned = conRanking(enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 0 })), userId)
     setBares(crowned)
     setLoading(false)
     guardarCopia(clave, crowned)
@@ -79,7 +80,7 @@ export function useBares(userId, grupo) {
     if (!userId || !grupo) return // los datos solo se ven con sesión
     // Se enseña enseguida lo último visto mientras llega lo nuevo (o si no hay red)
     const copia = leerCopia(`bares.${userId}.${grupo.id}`)
-    if (copia) { setBares(copia); setLoading(false) }
+    if (copia) { setBares(conRanking(copia, userId)); setLoading(false) }
     fetchBares()
 
     // Realtime subscription

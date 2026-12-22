@@ -1,4 +1,5 @@
 import { BEBIDAS_PRECIO, parsePrecio, precioComparable, compararPrecio } from './precio'
+import { porValoracion } from './ranking'
 
 // Computes badges based on user activity
 export function computeBadges(userId, bares, feed, posts) {
@@ -21,12 +22,7 @@ export function computeBadges(userId, bares, feed, posts) {
 }
 
 export function computeStats(bares, feed, profiles) {
-  const barStats = bares.map(b => ({
-    ...b,
-    resenaCount: b.resenas?.length || 0,
-  }))
-
-  const topBar = barStats.sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0))[0]
+  const topBar = bares.filter(b => b.valoracion != null).sort(porValoracion)[0]
   const masBarato = tipo => {
     const bar = bares.filter(b => precioComparable(b, tipo)).sort(compararPrecio(tipo))[0]
     return bar ? { tipo, bar, ...precioComparable(bar, tipo) } : null

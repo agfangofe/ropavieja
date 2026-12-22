@@ -26,9 +26,9 @@ export default function Novedades({ grupo, vistas = 0, onVerMapa, onClose }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Novedades en Barrio">
         <div className="sheet-handle" />
         <div className="sheet-title">Novedades en Barrio</div>
+        <Punto emoji="🏆" titulo="Un ranking más justo">Ahora también cuenta cuánta gente ha votado: un 5 de una sola persona ya no gana a un 4,8 de varias. Y en «El mío» ves solo tus notas. Para ordenar por precio o por visitas, toca «Mejor valorados».</Punto>
         <Punto emoji="🔁" titulo="Cambiar una quedada">¿Mejor a las diez, o en otro bar? Toca el lápiz en la quedada que propusiste. Avisamos a los que se habían apuntado.</Punto>
         <Punto emoji="🔔" titulo="Avisos que van al grano">Al tocar un aviso en el móvil se abre lo que anuncia: la quedada, el post o el bar. Elige cuáles te llegan en Perfil → Ajustes.</Punto>
-        <Punto emoji="🏆" titulo="El ranking, antes">La pantalla de inicio va más despejada. Para ordenar por precio o por visitas, toca «Mejor nota».</Punto>
         <Punto emoji="🌙" titulo="Modo oscuro">Si tu móvil está en modo oscuro, Barrio también. Se cambia solo, según los ajustes de tu móvil.</Punto>
         <Punto emoji="📶" titulo="Sin cobertura, también">Si te quedas sin red, Barrio se abre igual y te enseña lo último que viste, con un aviso arriba. Para añadir o puntuar sí hace falta conexión.</Punto>
         <Punto emoji="🔒" titulo="Tus datos, claros">Hemos publicado la política de privacidad y, en los ajustes de tu perfil, puedes borrar tu cuenta cuando quieras.</Punto>
