@@ -7,6 +7,8 @@ const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
 
 export const esIOS = /iphone|ipad|ipod/i.test(ua) ||
   (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+// Desde Safari 26, en el iPhone, Compartir va dentro del botón ··· (salvo que se cambie en Ajustes)
+export const compartirEnPuntos = /iphone/i.test(ua) && /Version\/(2[6-9]|[3-9]\d)/.test(ua)
 export const esAndroid = /android/i.test(ua)
 export const esMovil = esIOS || esAndroid
 // Navegadores dentro de otras apps (Instagram, Facebook, etc.): ahí no se puede instalar

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { ocultar } from '../lib/ocultar'
-import { esIOS, esAndroid, esMovil, esNavegadorInterno, estaInstalada, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
+import { esIOS, compartirEnPuntos, esAndroid, esMovil, esNavegadorInterno, estaInstalada, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
 
 const trazo = { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, style: { verticalAlign: '-3px' } }
 export const IconoCompartir = () => <svg {...trazo}><path d="M12 3v12M8 7l4-4 4 4" /><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8" /></svg>
@@ -22,13 +22,13 @@ export const antesDeInstalar = !esNavegadorInterno ? null
 
 // Los tres pasos, los mismos en la entrada y dentro de la app
 export const pasosInstalar = esIOS ? [
-  <>Toca <b>Compartir</b> <IconoCompartir />. Si no lo ves, está dentro de <IconoPuntos /></>,
-  <>Baja por la lista y elige <b>Añadir a pantalla de inicio</b> <IconoAnadir /></>,
-  <>Abre <b>Barrio</b> desde su icono y entra ahí</>,
+  compartirEnPuntos ? <>Toca <IconoPuntos /> y luego <b>Compartir</b> <IconoCompartir /></> : <>Toca <b>Compartir</b> <IconoCompartir /></>,
+  <><b>Añadir a pantalla de inicio</b> <IconoAnadir /></>,
+  <>Ábrela desde su icono</>,
 ] : [
-  <>Toca el menú <IconoPuntos enPie />, arriba a la derecha</>,
-  <>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b></>,
-  <>Abre <b>Barrio</b> desde su icono</>,
+  <>Toca el menú <IconoPuntos enPie /></>,
+  <><b>Instalar</b> o <b>Añadir a pantalla de inicio</b></>,
+  <>Ábrela desde su icono</>,
 ]
 
 const c = {
