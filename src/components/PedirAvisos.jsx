@@ -3,7 +3,7 @@ import { useAvisos } from '../hooks/useAvisos'
 import { yaPreguntado } from '../lib/avisos'
 import { esAndroid, esIOS, esNavegadorInterno, estaInstalada } from '../lib/instalar'
 import { toast } from '../lib/ui'
-import { IconoCompartir, IconoAnadir } from './InstalarApp'
+import { IconoCompartir, IconoAnadir, IconoPuntos } from './InstalarApp'
 
 const texto = { fontSize: 14, lineHeight: 1.5, color: 'var(--gray-600)', marginBottom: 16 }
 const num = { flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'var(--red)', color: 'white', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }
@@ -53,7 +53,7 @@ export default function PedirAvisos({ userId, inicial, onClose }) {
           <p style={texto}>{pregunta} En el iPhone, los avisos solo llegan si tienes Barrio en la pantalla de inicio:</p>
           <Pasos>
             {esNavegadorInterno && <>Abre esta página en <b>Safari</b>: toca <b>···</b> → <b>Abrir en Safari</b>.</>}
-            <>Toca <b>Compartir</b> <IconoCompartir /> y elige <b>Añadir a pantalla de inicio</b> <IconoAnadir />.</>
+            <>Toca <b>Compartir</b> <IconoCompartir /> (si no lo ves, está dentro de <IconoPuntos />) y elige <b>Añadir a pantalla de inicio</b> <IconoAnadir />.</>
             <>Abre <b>Barrio</b> desde el icono nuevo y entra.</>
             <>Toca <b>Activar avisos</b>, arriba del todo.</>
           </Pasos>

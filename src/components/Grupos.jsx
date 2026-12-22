@@ -30,7 +30,7 @@ async function copiar(url) {
 }
 
 // Crear un grupo o entrar con un enlace. Se usa al empezar y dentro del panel de grupos.
-function CrearOUnirse({ onCrear, onUnirse, onHecho }) {
+function CrearOUnirse({ onCrear, onUnirse, onHecho, primeroUnirse }) {
   const [nombre, setNombre] = useState('')
   const [enlace, setEnlace] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -47,20 +47,23 @@ function CrearOUnirse({ onCrear, onUnirse, onHecho }) {
   }
   const fila = { display: 'flex', gap: 8 }
   const boton = { flexShrink: 0, border: 'none', borderRadius: 'var(--radius)', padding: '0 16px', background: 'var(--ink)', color: 'var(--paper)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-display)' }
-  return (
-    <>
+  const partes = [
+    <div key="crear">
       <div style={titulo}>Crear un grupo</div>
       <div style={fila}>
         <input className="form-input" aria-label="Nombre del grupo" placeholder="Ej: Los de Delicias" maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
         <button style={{ ...boton, opacity: nombre.trim().length < 2 ? 0.45 : 1 }} disabled={ocupado || nombre.trim().length < 2} onClick={crear}>Crear</button>
       </div>
+    </div>,
+    <div key="unirse">
       <div style={titulo}>Tengo una invitación</div>
       <div style={fila}>
         <input className="form-input" aria-label="Enlace de invitación" placeholder="Pega aquí el enlace" autoCapitalize="none" autoCorrect="off" value={enlace} onChange={e => setEnlace(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
         <button style={{ ...boton, opacity: enlace.trim() ? 1 : 0.45 }} disabled={ocupado || !enlace.trim()} onClick={unirse}>Entrar</button>
       </div>
-    </>
-  )
+    </div>,
+  ]
+  return primeroUnirse ? partes.reverse() : partes
 }
 
 // Pantalla de quien ha entrado con Google pero aún no está en ningún grupo
@@ -68,8 +71,8 @@ export function SinGrupo({ nombre, onCrear, onUnirse, onSalir }) {
   return (
     <div style={{ padding: '40px 20px', maxWidth: 420, margin: '0 auto' }}>
       <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800, color: 'var(--ink)' }}>Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''} 👋</div>
-      <p style={{ ...nota, fontSize: 14, marginTop: 8 }}>Barrio funciona por grupos de amigos. Cada grupo tiene sus fotos y su ranking, y nadie de fuera los ve.</p>
-      <CrearOUnirse onCrear={onCrear} onUnirse={onUnirse} />
+      <p style={{ ...nota, fontSize: 14, marginTop: 8 }}>Barrio funciona por grupos de amigos. Cada grupo tiene sus fotos y su ranking, y nadie de fuera los ve. Si te han invitado, copia el enlace que te mandaron y pégalo aquí.</p>
+      <CrearOUnirse primeroUnirse onCrear={onCrear} onUnirse={onUnirse} />
       <button className="signout-btn" style={{ marginTop: 28 }} onClick={onSalir}>Cerrar sesión</button>
     </div>
   )

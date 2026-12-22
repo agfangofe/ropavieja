@@ -57,6 +57,9 @@ import { supabase } from "./lib/supabase";
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-webkit-font-smoothing:antialiased}
+/* En el móvil, la franja de la hora del iPhone toma el color de detrás: el de las barras */
+@media (max-width:480px){html:has(.app-shell),body:has(.app-shell){background:var(--chrome)}}
+html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
 .topbar{background:var(--chrome);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
