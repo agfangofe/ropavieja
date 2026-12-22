@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { ocultar } from '../lib/ocultar'
-import { esIOS, compartirEnPuntos, esAndroid, esMovil, esNavegadorInterno, estaInstalada, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
+import { esIOS, compartirDentroDe, esAndroid, esMovil, esNavegadorInterno, estaInstalada, CLAVE_INSTALAR_OCULTO, puedeInstalarDirecto, alCambiarInstalable, lanzarInstalacion } from '../lib/instalar'
 
 const trazo = { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, style: { verticalAlign: '-3px' } }
-export const IconoCompartir = () => <svg {...trazo}><path d="M12 3v12M8 7l4-4 4 4" /><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8" /></svg>
-export const IconoAnadir = () => <svg {...trazo}><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 8v8M8 12h8" /></svg>
-export const IconoPuntos = ({ enPie }) => <svg {...trazo} fill="currentColor" stroke="none" style={{ verticalAlign: '-4px', transform: enPie && 'rotate(90deg)' }}><circle cx="5" cy="12" r="2.200" /><circle cx="12" cy="12" r="2.200" /><circle cx="19" cy="12" r="2.200" /></svg>
+const IconoCompartir = () => <svg {...trazo}><path d="M12 3v12M8 7l4-4 4 4" /><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8" /></svg>
+const IconoAnadir = () => <svg {...trazo}><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 8v8M8 12h8" /></svg>
+const IconoRayitas = () => <svg {...trazo}><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+const IconoPuntos = ({ enPie }) => <svg {...trazo} fill="currentColor" stroke="none" style={{ verticalAlign: '-4px', transform: enPie && 'rotate(90deg)' }}><circle cx="5" cy="12" r="2.200" /><circle cx="12" cy="12" r="2.200" /><circle cx="19" cy="12" r="2.200" /></svg>
 
 // Si se puede instalar con un botón (Android con Chrome), y vuelve a pintar cuando cambia
 export function useInstalable() {
@@ -22,7 +23,9 @@ export const antesDeInstalar = !esNavegadorInterno ? null
 
 // Los tres pasos, los mismos en la entrada y dentro de la app
 export const pasosInstalar = esIOS ? [
-  compartirEnPuntos ? <>Toca <IconoPuntos /> y luego <b>Compartir</b> <IconoCompartir /></> : <>Toca <b>Compartir</b> <IconoCompartir /></>,
+  compartirDentroDe === 'rayitas' ? <>Toca <IconoRayitas />, junto a la dirección, y luego <b>Compartir</b> <IconoCompartir /></>
+    : compartirDentroDe === 'puntos' ? <>Toca <IconoPuntos /> y luego <b>Compartir</b> <IconoCompartir /></>
+      : <>Toca <b>Compartir</b> <IconoCompartir /></>,
   <><b>Añadir a pantalla de inicio</b> <IconoAnadir /></>,
   <>Ábrela desde su icono</>,
 ] : [

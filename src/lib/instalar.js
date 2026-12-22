@@ -7,8 +7,10 @@ const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
 
 export const esIOS = /iphone|ipad|ipod/i.test(ua) ||
   (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-// Desde Safari 26, en el iPhone, Compartir va dentro del botón ··· (salvo que se cambie en Ajustes)
-export const compartirEnPuntos = /iphone/i.test(ua) && /Version\/(2[6-9]|[3-9]\d)/.test(ua)
+// En el iPhone, Compartir va dentro de otro botón: en Safari 26 es ··· y desde el 27, el de las rayitas junto a la dirección.
+// En los demás (Safari de antes, iPad, Chrome) está a la vista. La versión de iOS no vale: Safari dice siempre 18
+const safari = /iphone/i.test(ua) ? Number(ua.match(/Version\/(\d+)/)?.[1]) || 0 : 0
+export const compartirDentroDe = safari >= 27 ? 'rayitas' : safari === 26 ? 'puntos' : null
 export const esAndroid = /android/i.test(ua)
 export const esMovil = esIOS || esAndroid
 // Navegadores dentro de otras apps (Instagram, Facebook, etc.): ahí no se puede instalar
