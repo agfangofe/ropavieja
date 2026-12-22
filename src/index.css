@@ -10,6 +10,7 @@ body { background: #F7F6F4; }
   --gray-400:#75716A;--gray-600:#5C5852;
   --purple-light:#EEEAF8;--purple:#6B5EA8;
   --ink:#1A1916;--paper:#FDFCFA;
+  --fondo:#EDEBE7; /* detrás de las tarjetas del inicio */
   --chrome:#1A1916;--on-chrome:#FDFCFA;--chrome-soft:#5C5852; /* barras oscuras: no cambian con el tema */
   --border:rgba(26,25,22,0.1);--border-strong:rgba(26,25,22,0.18);
   --radius:12px;--radius-lg:18px;
@@ -26,6 +27,7 @@ body { background: #F7F6F4; }
   --gray-400:#A39E95;--gray-600:#C4BFB6;
   --purple-light:#2B2640;--purple:#A99BE0;
   --ink:#F3F0EA;--paper:#131210;
+  --fondo:#080807;
   --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
   color-scheme:dark;
 }
@@ -39,6 +41,7 @@ body { background: #F7F6F4; }
   --gray-400:#A39E95;--gray-600:#C4BFB6;
   --purple-light:#2B2640;--purple:#A99BE0;
   --ink:#F3F0EA;--paper:#131210;
+  --fondo:#080807;
   --border:rgba(243,240,234,0.12);--border-strong:rgba(243,240,234,0.22);
   color-scheme:dark;
 }

@@ -1,6 +1,6 @@
 import Icono from './Icono'
 
-const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
+const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', new_photo:'camara', post_comment:'chat', post_like:'cerveza', post_tag:'amigos', post_reply:'chat' }
 const TEXTS = {
   new_user: (n) => `${n.texto || 'Alguien'} se ha registrado en Barrio`,
   problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
@@ -15,7 +15,7 @@ const TEXTS = {
   post_comment: (n) => `${n.from_user?.display_name} comentó tu foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_tag: (n) => `${n.from_user?.display_name} te etiquetó en una foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_reply: (n) => `${n.from_user?.display_name} también comentó en una foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  post_like: (n) => `A ${n.from_user?.display_name} le gusta tu foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_like: (n) => `${n.from_user?.display_name} ha puesto ${n.texto || '🍺'} en tu foto${n.bares?.name ? ' de ' + n.bares.name.trim() : ''}`,
 }
 
 function timeAgo(d) {

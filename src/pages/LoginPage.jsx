@@ -72,13 +72,15 @@ export default function LoginPage({ onLogin, invitacion }) {
         .login-fotos { position: relative; width: 100%; max-width: 290px; margin: 6px 0 34px; }
         .login-fotos::before { content: ""; position: absolute; inset: 6px 4px; border-radius: 18px; background: #3A3833; transform: rotate(4deg); }
         .login-foto { position: relative; border-radius: 18px; overflow: hidden; background: #FDFCFA; color: #1A1916; transform: rotate(-2deg); box-shadow: 0 14px 36px rgba(0,0,0,.45); }
-        .login-foto svg.escena { display: block; width: 100%; height: 178px; }
+        .login-foto svg.escena { display: block; width: calc(100% - 16px); height: 172px; margin: 0 8px; border-radius: 10px; }
         .login-foto-cab { display: flex; align-items: center; gap: 9px; padding: 10px 12px; font-size: 13px; line-height: 1.25; }
         .login-foto-cara { width: 30px; height: 30px; border-radius: 50%; background: #D4873A; color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
         .login-foto-cab small { display: block; font-size: 12px; color: #5C5852; }
         /* En pantallas bajas, si salen las instrucciones para instalarla, los botones importan más que el dibujo */
         @media (max-height: 780px) { .login-wrap:has(.instalar-login) .login-fotos { display: none; } }
-        .login-foto-pie { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px; font-size: 13px; }
+        .login-foto-pie { display: flex; gap: 6px; padding: 10px 10px 12px; }
+        .login-foto-pie span { display: flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid #D8D4CC; border-radius: 18px; background: #F7F6F4; font-size: 16px; }
+        .login-foto-pie b { font-size: 13px; }
       `}</style>
       <div className="login-wrap">
         <h1 className="login-logo">
@@ -99,11 +101,10 @@ export default function LoginPage({ onLogin, invitacion }) {
         {!invitacion && (
           <div className="login-fotos" aria-hidden="true">
             <div className="login-foto">
-              <div className="login-foto-cab"><span className="login-foto-cara">A</span><span><b>Ana</b><small>Casa Paco</small></span></div>
+              <div className="login-foto-cab"><span className="login-foto-cara">A</span><span><b>Ana, con Luis y Pepa</b><small>En Casa Paco, anoche</small></span></div>
               <EscenaVermut className="escena" />
               <div className="login-foto-pie">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="#D94F3D"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                <span>Le gusta a <b>Luis</b>, <b>Pepa</b> y a ti</span>
+                <span>🍺<b>3</b></span><span>🤌<b>1</b></span><span>😂<b>2</b></span>
               </div>
             </div>
           </div>

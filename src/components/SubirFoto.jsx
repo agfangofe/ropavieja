@@ -8,7 +8,7 @@ import { toast } from '../lib/ui'
 export const MAX_FOTOS = 10
 const preparar = archivos => archivos.map(file => ({ file, preview: URL.createObjectURL(file) }))
 
-// El único sitio para subir fotos: se llega con ellas ya elegidas y basta con tocar «Publicar».
+// El único sitio para publicar: con la cámara se llega con las fotos ya elegidas; desde «¿Qué está pasando en el barrio?», sin ninguna.
 // dia: true = historia (desaparece en 24 horas), false = se queda en el feed
 export default function SubirFoto({ archivos, barInicial, diaInicial = false, grupo, grupos, bares, userId, uploadImage, onCrearBar, onPublicar, onHistoria, onHecho, onClose }) {
   const [fotos, setFotos] = useState(() => preparar(archivos.slice(0, MAX_FOTOS)))
@@ -22,6 +22,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
   const elegir = useRef(null)
   const ocupado = subidas !== null
   const destino = grupos.find(g => g.id === destinos[0]) || grupo
+  const vacio = !fotos.length && !texto.trim()
   const cuantos = new Set(grupos.filter(g => destinos.includes(g.id)).flatMap(g => g.ids)).size - 1
 
   function anadir(e) {
@@ -31,7 +32,8 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
   }
   function quitar(i) {
     URL.revokeObjectURL(fotos[i].preview)
-    if (fotos.length === 1) onClose(); else setFotos(p => p.filter((_, k) => k !== i))
+    if (fotos.length === 1) cambiarDia(false) // una historia sin foto no es nada
+    setFotos(p => p.filter((_, k) => k !== i))
   }
   function cambiarDia(v) {
     setDia(v)
@@ -64,7 +66,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
   const chip = on => ({ minHeight: 40, padding: '8px 14px', borderRadius: 20, border: `1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--gray-50)', color: on ? 'var(--paper)' : 'var(--ink)', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, cursor: 'pointer', maxWidth: '100%', overflowWrap: 'break-word' })
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && !ocupado && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Subir foto" style={{ maxHeight: '92vh' }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Nueva publicación" style={{ maxHeight: '92vh' }}>
         <div className="sheet-handle" />
 
         <div className="subir-tira">
@@ -74,17 +76,17 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
               <button type="button" aria-label="Quitar foto" disabled={ocupado} onClick={() => quitar(i)}><Icono n="cerrar" size={16} solo /></button>
             </div>
           ))}
-          {fotos.length < MAX_FOTOS && <button type="button" className="subir-otra" disabled={ocupado} onClick={() => elegir.current.click()}><Icono n="foto" size={22} solo />Más fotos</button>}
+          {fotos.length < MAX_FOTOS && <button type="button" className={`subir-otra${fotos.length ? '' : ' primera'}`} disabled={ocupado} onClick={() => elegir.current.click()}><Icono n="foto" size={22} solo />{fotos.length ? 'Más fotos' : 'Añadir fotos'}</button>}
         </div>
         <input ref={elegir} type="file" accept="image/*" multiple hidden onChange={anadir} />
 
-        <textarea className="form-input" rows={2} maxLength={1000} placeholder="Cuenta algo (opcional)" aria-label="Texto" value={texto} disabled={ocupado} onChange={e => setTexto(e.target.value)} style={{ resize: 'none', marginBottom: 12 }} />
+        <textarea className="form-input" rows={archivos.length ? 2 : 3} autoFocus={!archivos.length} maxLength={1000} placeholder={fotos.length ? 'Cuenta algo (opcional)' : '¿Qué está pasando en el barrio?'} aria-label="Texto" value={texto} disabled={ocupado} onChange={e => setTexto(e.target.value)} style={{ resize: 'none', marginBottom: 12 }} />
 
-        <div role="radiogroup" aria-label="Cuánto dura" style={{ display: 'flex', gap: 4, background: 'var(--gray-100)', borderRadius: 12, padding: 4, marginBottom: 14 }}>
+        {fotos.length > 0 && <div role="radiogroup" aria-label="Cuánto dura" style={{ display: 'flex', gap: 4, background: 'var(--gray-100)', borderRadius: 12, padding: 4, marginBottom: 14 }}>
           {[[false, 'Se queda'], [true, 'Solo 24 horas']].map(([v, t]) => (
             <button key={t} type="button" role="radio" aria-checked={dia === v} disabled={ocupado} onClick={() => cambiarDia(v)} style={{ flex: 1, minHeight: 40, border: 'none', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, background: dia === v ? 'var(--paper)' : 'none', color: dia === v ? 'var(--ink)' : 'var(--gray-600)', boxShadow: dia === v ? '0 1px 3px rgba(0,0,0,.12)' : 'none' }}>{t}</button>
           ))}
-        </div>
+        </div>}
 
         {!dia && <GrupoContext.Provider value={destino}><SelectorAmigos userId={userId} elegidos={amigos} onChange={setAmigos} disabled={ocupado} /></GrupoContext.Provider>}
 
@@ -96,7 +98,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
           </div>
         )}
 
-        <button type="button" className="primary-btn" onClick={publicar} disabled={ocupado}>
+        <button type="button" className="primary-btn" onClick={publicar} disabled={ocupado || vacio}>
           {!ocupado ? 'Publicar' : fotos.length > 1 ? `Subiendo ${Math.min(subidas + 1, fotos.length)} de ${fotos.length}…` : 'Subiendo…'}
         </button>
         <p className="subir-privado"><Icono n="candado" />{cuantos > 0 ? `Solo lo ${cuantos === 1 ? 've' : 'ven'} ${cuantos} ${cuantos === 1 ? 'amigo' : 'amigos'} de ${grupos.filter(g => destinos.includes(g.id)).map(g => `«${g.nombre}»`).join(' y ')}` : `De momento estás solo en «${destino.nombre}»`}</p>

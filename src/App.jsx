@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import Foto from "./components/Foto";
 import Icono from './components/Icono'
 import SinConexion from './components/SinConexion'
@@ -34,9 +34,10 @@ import PedirAvisos from "./components/PedirAvisos";
 import Consejo from "./components/Consejo";
 import FotoAmpliada from "./components/FotoAmpliada";
 import TarjetaFoto from "./components/TarjetaFoto";
+import UltimaFoto from "./components/UltimaFoto";
 import SubirFoto from "./components/SubirFoto";
 import Visor from "./components/Visor";
-import CuadriculaFotos from "./components/CuadriculaFotos";
+import AlbumPersona from "./components/AlbumPersona";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar, toast } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
@@ -224,44 +225,70 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .skel{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-50) 50%,var(--gray-100) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear;border-radius:8px}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
-.caras{display:flex;gap:6px;padding:12px 10px 10px;overflow-x:auto;scrollbar-width:none;background:var(--paper)}
-.caras::-webkit-scrollbar,.tira-fotos::-webkit-scrollbar{display:none}
-.feed-pestanas{display:flex;border-bottom:1px solid var(--border)}
-.feed-pestanas button{flex:1;min-height:42px;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--gray-600);cursor:pointer}
-.feed-pestanas button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
-.foto-card{background:var(--paper);padding-bottom:14px;border-bottom:1px solid var(--border)}
-.foto-cabecera{display:flex;align-items:center;gap:10px;padding:10px 14px}
-.foto-nombre{background:none;border:none;padding:0;font-family:var(--font-display);font-size:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
-.foto-cabecera .foto-nombre{display:block;font-size:14px}
-.foto-sitio{display:block;max-width:100%;background:none;border:none;padding:1px 0 0;font-family:var(--font-body);font-size:12px;color:var(--gray-600);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.foto-quitar{background:none;border:none;color:var(--gray-400);cursor:pointer;padding:6px}
+.section.en-tarjetas{background:var(--fondo);padding-bottom:16px}
+.barrio-cuenta{display:flex;align-items:center;margin:12px 12px 0;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--paper)}
+.barrio-cuenta button{display:flex;align-items:center;min-height:56px;background:none;border:none;color:var(--gray-600);font-family:var(--font-body);font-size:15px;text-align:left;cursor:pointer}
+.barrio-cuenta button::after{content:none}
+.barrio-cuenta button:first-child{flex:1;min-width:0;gap:12px;padding:0 0 0 14px}
+.barrio-cuenta button:last-child{padding:0 16px;color:var(--red)}
+.caras{display:flex;gap:6px;padding:12px 10px 0;overflow-x:auto;scrollbar-width:none}
+.caras::-webkit-scrollbar,.tira-fotos::-webkit-scrollbar,.foto-fotos::-webkit-scrollbar,.album::-webkit-scrollbar{display:none}
+.feed-pestanas{display:flex;gap:3px;margin:12px 12px 0;padding:3px;border-radius:12px;background:var(--gray-200)}
+.feed-pestanas button{flex:1;min-height:34px;background:none;border:none;border-radius:9px;font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--gray-600);cursor:pointer}
+.feed-pestanas button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .tira-fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--gray-100)}
 .tira-fotos>*{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0;border:none;background:none;min-width:0;cursor:pointer}
-.tira-fotos>button::after{content:none}
-.tira-fotos>button>img{display:block;width:100%;height:100%;object-fit:cover}
-.foto-cuenta{position:absolute;top:12px;right:12px;padding:4px 10px;border-radius:14px;background:rgba(26,25,22,.65);color:white;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
-.foto-latido{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35));animation:latido .8s ease forwards}
-@keyframes latido{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.1);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
-.foto-solo-texto{padding:6px 16px 14px;font-size:18px;line-height:1.4;color:var(--ink);overflow-wrap:break-word}
-.foto-acciones{display:flex;gap:16px;padding:10px 14px 4px}
-.foto-acciones button{background:none;border:none;padding:0;color:var(--ink);cursor:pointer;line-height:0}
-.foto-pie{padding:0 14px;font-size:14px;line-height:1.45;color:var(--ink)}
-.foto-pie p{overflow-wrap:break-word;min-width:0}
-.foto-gustos{font-size:13px;padding:2px 0 3px}
-.foto-pie .con-quien{padding:2px 0 3px;font-size:13px}
-.foto-mas{display:block;background:none;border:none;padding:4px 0;font-family:var(--font-body);font-size:14px;color:var(--gray-600);cursor:pointer}
-.foto-comentario{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:1px 0}
-.foto-comentario>button{background:none;border:none;color:var(--gray-400);cursor:pointer;padding:3px}
-.foto-escribir{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
-.foto-escribir input{flex:1;min-width:0;padding:6px 0;border:none;background:none;color:var(--ink);font-family:var(--font-body);outline:none}
-.foto-escribir input::placeholder{color:var(--gray-400);font-size:14px}
-.foto-escribir button{background:none;border:none;color:var(--red);font-family:var(--font-display);font-size:14px;font-weight:700;cursor:pointer}
-.foto-pie time{font-size:12px;color:var(--gray-400)}
-.cuadricula{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid var(--border)}
-.cuadricula button{position:relative;aspect-ratio:1;padding:0;border:none;background:var(--gray-100);cursor:pointer;overflow:hidden}
-.cuadricula button::after{content:none}
-.cuadricula img{display:block;width:100%;height:100%;object-fit:cover}
-.cuadricula span{position:absolute;top:6px;right:6px;min-width:20px;padding:2px 6px;border-radius:10px;background:rgba(26,25,22,.65);color:white;font-size:11px;font-weight:700}
+.foto-card{margin:12px 12px 0;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--paper);color:var(--ink);overflow:hidden}
+.foto-card p{overflow-wrap:break-word;min-width:0}
+.foto-cabecera{display:flex;align-items:center;gap:10px;padding:12px 6px 12px 14px}
+.foto-nombre{background:none;border:none;padding:0;font-family:var(--font-display);font-size:inherit;font-weight:700;line-height:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.foto-quien{font-family:var(--font-display);font-size:15px;font-weight:700;line-height:1.3}
+.foto-sitio{margin-top:1px;font-size:13px;color:var(--gray-600)}
+.foto-sitio button{background:none;border:none;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-align:left}
+.foto-mas{flex-shrink:0;width:44px;height:36px;background:none;border:none;color:var(--gray-400);cursor:pointer}
+.foto-menu{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.foto-menu button{min-height:38px;padding:0 14px;border:1px solid var(--border-strong);border-radius:20px;background:var(--gray-50);color:var(--ink);font-family:var(--font-body);font-size:13px;font-weight:600;cursor:pointer}
+.foto-menu button.fuerte{border-color:var(--red);background:var(--red);color:white}
+.foto-fotos{display:flex;padding:0 10px}
+.foto-fotos.varias{gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 10px;scrollbar-width:none}
+.foto-fotos button{flex:0 0 100%;min-width:0;padding:0;border:none;border-radius:12px;background:var(--gray-100);overflow:hidden;cursor:pointer}
+.foto-fotos.varias button{flex-basis:88%;scroll-snap-align:start}
+.foto-fotos button::after{content:none}
+.foto-fotos img{display:block;width:100%;height:100%;object-fit:cover}
+.foto-texto{padding:12px 14px 0;font-size:16px;line-height:1.4}
+.foto-texto.solo{padding-top:0;font-size:18px}
+.foto-reacciones{display:flex;flex-wrap:wrap;gap:7px;padding:12px 14px 13px}
+.foto-reacciones button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;min-height:42px;padding:0 10px;border:1.5px solid var(--gray-200);border-radius:21px;background:var(--gray-50);color:var(--ink);font-family:var(--font-body);font-size:19px;line-height:1;cursor:pointer}
+.foto-reacciones button::after{content:none}
+.foto-reacciones button[aria-pressed=true]{border-color:var(--amber);background:var(--amber-light)}
+.foto-reacciones button:active{transform:scale(.94)}
+.foto-reacciones b{font-size:14px;font-variant-numeric:tabular-nums}
+.foto-quienes{padding:0 14px 12px;margin-top:-3px;font-size:13px;line-height:1.5;color:var(--gray-600)}
+.foto-quienes .foto-nombre{font-weight:600;color:var(--gray-600)}
+.foto-comentarios{display:flex;flex-direction:column;gap:10px;padding:11px 14px 12px;border-top:1px solid var(--border)}
+.foto-ver{align-self:flex-start;background:none;border:none;padding:0;font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--gray-600);cursor:pointer}
+.foto-comentario{display:flex;gap:9px;font-size:14px;line-height:1.35}
+.foto-comentario .foto-nombre{display:block}
+.foto-fuera{align-self:flex-start;background:none;border:none;color:var(--gray-400);cursor:pointer;padding:3px}
+.foto-escribir{display:flex;align-items:center;min-height:44px;padding:0 5px 0 16px;border:1px solid var(--border-strong);border-radius:22px;background:var(--gray-50)}
+.foto-escribir:focus-within{border-color:var(--red)}
+.foto-escribir input{flex:1;min-width:0;height:42px;border:none;background:none;color:var(--ink);font-family:var(--font-body);font-size:16px;outline:none}
+.foto-escribir input::placeholder{color:var(--gray-600);opacity:1}
+.foto-escribir .send-btn{width:34px;height:34px;color:white}
+.album{display:flex;gap:10px;margin:0 -14px;padding:0 14px 8px;overflow-x:auto;scrollbar-width:none}
+.album button{flex:0 0 132px;min-width:0;padding:0;background:none;border:none;font-family:var(--font-body);font-size:12px;line-height:1.35;color:var(--gray-600);text-align:left;cursor:pointer}
+.album button::after{content:none}
+.album img{display:block;width:132px;height:160px;margin-bottom:7px;border-radius:12px;object-fit:cover;background:var(--gray-100)}
+.album b,.album span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.album b{font-size:13px;color:var(--ink)}
+.ultima{display:flex;align-items:stretch;width:calc(100% - 24px);margin:12px 12px 0;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--paper);color:var(--ink);font-family:var(--font-body);text-align:left;overflow:hidden;cursor:pointer}
+.ultima::after{content:none}
+.ultima img{flex:0 0 104px;width:104px;height:92px;object-fit:cover;background:var(--gray-100)}
+.ultima>span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:10px 14px}
+.ultima b{font-family:var(--font-display);font-size:15px;font-weight:700}
+.ultima small{font-size:13px;color:var(--gray-600)}
+.ultima b,.ultima small,.ultima em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ultima em{font-size:13px;font-style:normal}
 .subir-tira{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px;scrollbar-width:none}
 .subir-tira>div{position:relative;flex:0 0 auto}
 .subir-tira img{display:block;height:190px;width:152px;object-fit:cover;border-radius:12px;background:var(--gray-100)}
@@ -272,6 +299,7 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .subir-bar input{flex:1;min-width:0;height:44px;border:none;background:none;color:var(--ink);font-family:var(--font-body);outline:none}
 .subir-bar input::placeholder{color:var(--gray-600)}
 .subir-bar:focus-within{border-color:var(--red)}
+.subir-otra.primera{flex:1;flex-direction:row;min-height:56px;font-size:14px}
 .bar-lista{max-height:216px;overflow-y:auto;margin-top:6px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--paper)}
 .bar-lista button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:11px 14px;background:none;border:none;border-bottom:1px solid var(--border);font-family:var(--font-body);font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
 .bar-lista button::after{content:none}
@@ -352,7 +380,7 @@ const nota1 = n => n?Number(n).toFixed(1).replace(".",","):"—";
 const SkelFotos = () => (
   <div className="foto-card" aria-hidden="true">
     <div className="foto-cabecera"><div className="skel" style={{width:36,height:36,borderRadius:"50%"}}/><div className="skel" style={{width:"38%",height:13}}/></div>
-    <div className="skel" style={{aspectRatio:"4/5",borderRadius:0}}/>
+    <div className="skel" style={{aspectRatio:1,margin:"0 10px 10px",borderRadius:12}}/>
   </div>
 );
 
@@ -371,9 +399,9 @@ export default function App() {
   const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
+  const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
 
-  const [tab,setTab] = useState("feed"); // feed | ranking | mapa | perfil
+  const [tab,setTab] = useState("ranking"); // ranking | mapa | feed | perfil
   const [rankMode,setRankMode] = useState("global");
   const [filtroElegido,setRankFilter] = useState(null); // score | precio | visitas; null = el de ese día
   const [bebidaPrecio,setBebidaPrecio] = useState("cerveza"); // cerveza | vermut
@@ -431,7 +459,7 @@ export default function App() {
   // Botón «atrás» del móvil: de la pantalla de abajo a la de arriba
   const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
   useAtras([
-    {abierta:!!session&&tab!=="feed",cerrar:()=>setTab("feed")},
+    {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
     {abierta:!!historiaVista,cerrar:()=>setHistoriaVista(null)},
     {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
     {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
@@ -663,6 +691,8 @@ export default function App() {
 
         {tab==="ranking" && (
           <div className="section">
+            <UltimaFoto posts={posts} userId={userId} onAbrir={abrirPost}/>
+            {consejo}
             <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onAnadir={()=>setShowAdd(true)}/>
 
             <div className="rank-header">
@@ -748,8 +778,13 @@ export default function App() {
         )}
 
         {tab==="feed" && (
-          <div className="section">
-            <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} perfil={profile} historias={historias} userId={userId} vista={historiaVista} onVista={setHistoriaVista} onNueva={()=>pedirFotos({dia:true})} onInvitar={()=>setShowGrupos(true)} onPerfil={abrirPerfil} onVerRespuestas={setRespuestasDe} onDelete={refetchHistorias}/>
+          <div className="section en-tarjetas">
+            <div className="barrio-cuenta">
+              <button type="button" onClick={()=>setSubir({archivos:[]})}><Avatar profile={profile} size={32} bgIdx={Math.max(0,grupo.ids.indexOf(userId))}/>¿Qué está pasando en el barrio?</button>
+              <button type="button" aria-label="Elegir fotos" onClick={()=>pedirFotos()}><Icono n="camara" size={22} solo/></button>
+            </div>
+
+            <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} perfil={profile} historias={historias} userId={userId} vista={historiaVista} onVista={setHistoriaVista} onNueva={()=>pedirFotos({dia:true})} onVerRespuestas={setRespuestasDe} onDelete={refetchHistorias}/>
 
             <div className="feed-pestanas" role="tablist" aria-label="Qué ver">
               {[["fotos","Fotos"],["resenas","Reseñas"]].map(([id,label])=>(
@@ -757,18 +792,14 @@ export default function App() {
               ))}
             </div>
 
-            {/* Las fotos del grupo, la más reciente primero. El consejo del día va detrás de la primera, para no taparla */}
+            {/* Las fotos del grupo, la más reciente primero */}
             {feedTab==="fotos" && <>
-              {posts.length===0 && consejo}
-              {posts.map((post,i)=>(
-                <Fragment key={post.id}>
-                  <TarjetaFoto post={post} userId={userId} avatar={avatar} cuando={hace(post.created_at)}
-                    puedeBorrar={post.user_id===userId||(grupo.soyAdmin&&!grupo.ids.includes(post.user_id))}
-                    onPerfil={abrirPerfil} onBar={abrirFotosBar} onVerFotos={(fotos,n)=>setVisor({fotos,i:n})}
-                    onLike={togglePostLike} onComentar={addPostComment} onBorrarComentario={deletePostComment} onBorrar={deletePost}
-                    onEtiquetas={cambiarEtiquetas} onQuitarme={quitarEtiqueta}/>
-                  {i===0 && consejo}
-                </Fragment>
+              {posts.map(post=>(
+                <TarjetaFoto key={post.id} post={post} userId={userId} avatar={avatar}
+                  puedeBorrar={post.user_id===userId||(grupo.soyAdmin&&!grupo.ids.includes(post.user_id))}
+                  onPerfil={abrirPerfil} onBar={abrirFotosBar} onVerFotos={(fotos,n)=>setVisor({fotos,i:n})}
+                  onReaccionar={reaccionar} onComentar={addPostComment} onBorrarComentario={deletePostComment} onBorrar={deletePost}
+                  onEtiquetas={cambiarEtiquetas} onQuitarme={quitarEtiqueta}/>
               ))}
               {posts.length===0 && (postsLoading ? <SkelFotos/> : (
                 <div className="empty-state">
@@ -821,7 +852,7 @@ export default function App() {
               <div className="stat-cell"><div className="stat-num">{myAvg}</div><div className="stat-label">Nota media</div></div>
             </div>
 
-            <CuadriculaFotos posts={posts} personaId={userId} onAbrir={abrirPost}/>
+            <AlbumPersona titulo="Tus fotos" posts={posts} personaId={userId} onAbrir={abrirPost}/>
 
             {/* Mis bares añadidos */}
             {bares.filter(b=>b.added_by===userId).length>0 && (
@@ -861,10 +892,10 @@ export default function App() {
 
         <nav className="bottom-nav" aria-label="Secciones">
           {[
-            {id:"feed",label:"Inicio",d:"M3 10.8L12 3.5l9 7.3M5.2 9.2V20h13.6V9.2M9.8 20v-5.6h4.4V20"},
             {id:"ranking",label:"Ranking",d:"M3 21v-6h6v6M9 21V6h6v15M15 21v-4h6v4M2 21h20M11 10.5l1.5-1.5v6"},
-            null,
             {id:"mapa",label:"Mapa",d:"M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13V7m0 13l6-3m-6-10l6-3m0 16l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9"},
+            null,
+            {id:"feed",label:"Fotos",d:"M4 5h16v14H4zM4 16.500l4.700-4.700 3.600 3.600 2.700-2.700 5 5M15.500 9.200v.01"},
             {id:"perfil",label:"Perfil",d:"M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"},
           ].map(n=>n ? (
             <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} aria-current={tab===n.id?"page":undefined} onClick={()=>{ if(tab===n.id) window.scrollTo({top:0,behavior:"smooth"}); else { setTab(n.id); window.scrollTo({top:0}); } }}>

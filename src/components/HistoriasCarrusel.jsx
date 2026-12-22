@@ -15,15 +15,15 @@ function Avatar({ profile, size = 52 }) {
   )
 }
 
-const ANILLO = { nuevo: 'linear-gradient(135deg, var(--red), var(--amber))', visto: 'var(--gray-200)', ninguno: 'transparent' }
+const ANILLO = { nuevo: 'var(--amber)', visto: 'var(--gray-200)' }
 
-// Una cara de la fila de arriba. anillo: 'nuevo' | 'visto' | 'ninguno'
+// Una cara de la fila. anillo: 'nuevo' | 'visto'
 function Cara({ perfil, nombre, etiqueta, anillo, onClick, children }) {
   return (
     <div style={{ position:'relative', flexShrink:0, width:66 }}>
       <button type="button" aria-label={etiqueta} onClick={onClick} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:5, width:'100%', padding:0, background:'none', border:'none', cursor:'pointer', fontFamily:'var(--font-body)' }}>
         <span style={{ padding:2.5, borderRadius:'50%', background:ANILLO[anillo] }}>
-          <span style={{ display:'block', padding:2.5, borderRadius:'50%', background:'var(--paper)' }}><Avatar profile={perfil} size={52} /></span>
+          <span style={{ display:'block', padding:2.5, borderRadius:'50%', background:'var(--fondo)' }}><Avatar profile={perfil} size={52} /></span>
         </span>
         <span style={{ fontSize:12, color: anillo === 'nuevo' ? 'var(--ink)' : 'var(--gray-600)', fontWeight: anillo === 'nuevo' ? 600 : 400, maxWidth:'100%', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{nombre}</span>
       </button>
@@ -32,9 +32,9 @@ function Cara({ perfil, nombre, etiqueta, anillo, onClick, children }) {
   )
 }
 
-// El grupo entero en una fila: primero quien tiene historias y detrás los demás.
+// Las historias de hoy, si hay alguna. Para subir la primera basta la cámara: «Solo 24 horas».
 // vista: qué historia se está viendo, { uid, i, cola }, o null. Vive en App.jsx para que el botón «atrás» la cierre
-export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, userId, vista, onVista, onNueva, onInvitar, onPerfil, onVerRespuestas, onDelete }) {
+export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, userId, vista, onVista, onNueva, onVerRespuestas, onDelete }) {
   const [replyText, setReplyText] = useState('')
   const [sendingReply, setSendingReply] = useState(false)
   const [vistas, setVistas] = useState(leerVistas)
@@ -49,7 +49,6 @@ export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, us
   const nuevas = p => p.items.some(h => !vistas.has(h.id))
   const amigos = [...porPersona.values()].filter(p => p.uid !== userId)
     .sort((a, b) => nuevas(b) - nuevas(a) || b.items.at(-1).created_at.localeCompare(a.items.at(-1).created_at))
-  const sinHistorias = grupo.miembros.filter(m => m.id !== userId && !porPersona.has(m.id))
 
   const viewing = vista && porPersona.get(vista.uid)
   const viewIdx = vista?.i ?? 0
@@ -99,18 +98,19 @@ export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, us
     finally { setSendingReply(false) }
   }
 
+  if (!porPersona.size) return null
   return (
     <>
-      <div className="caras" aria-label={`Gente de ${grupo.nombre}`} role="group">
-        <Cara perfil={perfil} nombre="Tú" etiqueta={mias ? 'Ver tu historia' : 'Subir una historia'} anillo={mias ? (nuevas(mias) ? 'nuevo' : 'visto') : 'ninguno'} onClick={() => mias ? abrir(mias) : onNueva()}>
-          <button type="button" aria-label="Subir una historia" onClick={onNueva} style={{ position:'absolute', top:38, right:3, width:24, height:24, borderRadius:'50%', background:'var(--red)', border:'2.5px solid var(--paper)', color:'white', fontSize:15, fontWeight:700, lineHeight:1, padding:0, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>+</button>
-        </Cara>
+      <div className="caras" aria-label={`Historias de ${grupo.nombre}`} role="group">
+        {mias
+          ? <Cara perfil={perfil} nombre="Tú" etiqueta="Ver tu historia" anillo={nuevas(mias) ? 'nuevo' : 'visto'} onClick={() => abrir(mias)}>
+              <button type="button" aria-label="Subir una historia" onClick={onNueva} style={{ position:'absolute', top:38, right:3, width:24, height:24, borderRadius:'50%', background:'var(--red)', border:'2.5px solid var(--fondo)', color:'white', fontSize:15, fontWeight:700, lineHeight:1, padding:0, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>+</button>
+            </Cara>
+          : <button type="button" aria-label="Subir una historia" onClick={onNueva} style={{ flexShrink:0, width:66, display:'flex', flexDirection:'column', alignItems:'center', gap:5, padding:0, background:'none', border:'none', cursor:'pointer', fontFamily:'var(--font-body)' }}>
+              <span style={{ width:52, height:52, margin:5, borderRadius:'50%', border:'1.5px dashed var(--border-strong)', color:'var(--gray-600)', fontSize:22, lineHeight:1, display:'flex', alignItems:'center', justifyContent:'center' }}>+</span>
+              <span style={{ fontSize:12, color:'var(--gray-600)' }}>La tuya</span>
+            </button>}
         {amigos.map(p => <Cara key={p.uid} perfil={p.profile} nombre={p.profile?.display_name?.split(' ')[0]} etiqueta={`Ver la historia de ${p.profile?.display_name}`} anillo={nuevas(p) ? 'nuevo' : 'visto'} onClick={() => abrir(p)} />)}
-        {sinHistorias.map(m => <Cara key={m.id} perfil={m} nombre={m.display_name?.split(' ')[0]} etiqueta={`Perfil de ${m.display_name}`} anillo="ninguno" onClick={() => onPerfil(m.id)} />)}
-        <button type="button" onClick={onInvitar} style={{ flexShrink:0, width:66, display:'flex', flexDirection:'column', alignItems:'center', gap:5, padding:0, background:'none', border:'none', cursor:'pointer', fontFamily:'var(--font-body)' }}>
-          <span style={{ width:52, height:52, margin:5, borderRadius:'50%', border:'1.5px dashed var(--border-strong)', color:'var(--gray-600)', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="amigos" size={20} solo /></span>
-          <span style={{ fontSize:12, color:'var(--gray-600)' }}>Invitar</span>
-        </button>
       </div>
 
       {viewing && currentHistoria && (
