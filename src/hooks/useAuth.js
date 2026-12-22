@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { leerCopia, guardarCopia, borrarCopias } from '../lib/copia'
+import { olvidarFotos } from '../lib/fotos'
 
 export function useAuth() {
   const [session, setSession] = useState(null)
@@ -47,6 +48,7 @@ export function useAuth() {
   async function signOut() {
     await supabase.auth.signOut()
     borrarCopias()
+    olvidarFotos()
   }
 
   return { session, profile, loading, signInWithGoogle, signOut }

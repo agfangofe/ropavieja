@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
@@ -39,7 +40,7 @@ export default function GaleriaBar({ portada, fotos, userId, onSubir, onVer, onR
       <div style={{ display:'flex', gap:6, overflowX:'auto', paddingBottom:4 }}>
         {todas.map((foto, i) => (
           <div key={foto.id} style={{ position:'relative', flexShrink:0, cursor:'pointer' }} onClick={() => onVer(todas.map(f => f.image_url), i)}>
-            <img src={foto.image_url} alt="" style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block' }} />
+            <Foto src={foto.image_url} alt="" style={{ width:90, height:90, objectFit:'cover', borderRadius:10, display:'block' }} />
             {foto.esPortada && <span style={{ position:'absolute', left:4, bottom:4, fontSize:12, fontWeight:700, background:'rgba(0,0,0,0.6)', color:'white', padding:'2px 6px', borderRadius:6 }}>Portada</span>}
             {!foto.esPortada && foto.user_id === userId && (
               <button aria-label="Eliminar foto" onClick={e => { e.stopPropagation(); deletePhoto(foto) }} style={{ position:'absolute', top:4, right:4, width:20, height:20, borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none', color:'white', fontSize:12, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="cerrar" size={16} solo/></button>

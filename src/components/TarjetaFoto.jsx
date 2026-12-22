@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import { Fragment, useRef, useState } from 'react'
 import Icono from './Icono'
 import ConQuien from './ConQuien'
@@ -48,7 +49,7 @@ function Fotos({ fotos, alt, onAbrir, onGusta }) {
       <div className="tira-fotos" style={{ aspectRatio: forma }} onScroll={e => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {fotos.map((f, n) => (
           <button key={f} type="button" aria-label={varias ? `Foto ${n + 1} de ${fotos.length}` : 'Ver la foto entera'} onClick={() => tocar(n)}>
-            <img src={f} alt={alt} loading="lazy" onLoad={medir} />
+            <Foto src={f} alt={alt} loading="lazy" onLoad={medir} />
           </button>
         ))}
       </div>

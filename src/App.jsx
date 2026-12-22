@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, lazy, Suspense } from "react";
+import Foto from "./components/Foto";
 import Icono from './components/Icono'
 import SinConexion from './components/SinConexion'
 import { useAuth } from "./hooks/useAuth";
@@ -300,7 +301,7 @@ function Avatar({profile,size=30,bgIdx=0,onClick}) {
   const bg = COLORS[bgIdx%COLORS.length];
   const s = {width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--font-display)",fontSize:size*0.33,fontWeight:800,color:"white",flexShrink:0,overflow:"hidden",cursor:onClick?"pointer":undefined};
   const extra = onClick ? {onClick, role:"button", tabIndex:0, "aria-label":`Ver perfil de ${profile?.display_name||"alguien"}`, onKeyDown:e=>{if(e.key==="Enter")onClick()}} : {};
-  if(profile?.avatar_url) return <div style={s} {...extra}><img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
+  if(profile?.avatar_url) return <div style={s} {...extra}><Foto src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
   return <div style={s} {...extra}>{initials(profile?.display_name)}</div>;
 }
 
@@ -512,6 +513,8 @@ export default function App() {
   };
   const sendComment = resenaId => enviarComentario(resenaId,t=>postComment(resenaId,t));
 
+  // Tras opinar, comentar o editar, la ficha sigue abierta con lo nuevo
+  const refrescarFicha = async() => { const lista = await refetch(); setSelectedBar(s=>{ const b = s&&lista?.find(x=>x.id===s.id); return b?{...b,tabInicial:s.tabInicial}:s; }); };
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
   // Un aviso puede ser de otro de tus grupos: se cambia a él antes de abrirlo
   const irAlGrupoDe = async(tabla,id) => {
@@ -573,7 +576,7 @@ export default function App() {
         </div>
         <span className="feed-time">{hace(post.created_at)}</span>
       </div>
-      {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
+      {post.image_url&&<Foto className="feed-img" src={post.image_url} alt="Bar"/>}
       <div className="feed-body">
         <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
         {post.score!=null&&<span className="nota-chip">★ {String(post.score).replace(".",",")}/5</span>}
@@ -651,7 +654,7 @@ export default function App() {
               {unread>0 && <div style={{position:'absolute',top:-6,right:-8,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
             </div>
             <div className="user-chip" role="button" tabIndex={0} aria-label="Mi perfil" onClick={()=>setTab("perfil")} onKeyDown={tecla(()=>setTab("perfil"))}>
-              {profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
+              {profile?.avatar_url ? <Foto src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
             </div>
           </div>
         </div>
@@ -693,7 +696,7 @@ export default function App() {
                   {enMio&&porNota&&bar.miScore==null
                     ? <span className="rank-num" aria-hidden="true">–</span>
                     : <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
-                  <div className="bar-thumb">{bar.image_url?<img src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
+                  <div className="bar-thumb">{bar.image_url?<Foto src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
                     <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
                     {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
@@ -796,7 +799,7 @@ export default function App() {
           <div className="section">
             <div className="profile-hero" style={profile?.color?{background:profile.color}:undefined}>
               <div className="profile-big-avatar" style={profile?.avatar_url?{cursor:"zoom-in"}:undefined} onClick={()=>profile?.avatar_url&&setFotoGrande(profile.avatar_url)}>
-                {profile?.avatar_url?<img src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
+                {profile?.avatar_url?<Foto src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
               </div>
               <div className="profile-name-big">{profile?.display_name||session.user.email}</div>
               <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>
@@ -884,8 +887,8 @@ export default function App() {
         {verNovedades&&<Novedades grupo={grupos[0]} vistas={novedades===true?1:profile?.novedades_vistas??0} onClose={cerrarNovedades}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
-        {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}

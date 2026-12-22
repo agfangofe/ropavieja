@@ -1,10 +1,11 @@
 import { supabase } from './supabase'
 import { borrarCopias } from './copia'
+import { olvidarFotos } from './fotos'
 import { reportarError } from './errores'
 
 const BUCKET = 'bar-images'
 
-// Borra las fotos que subió esta persona (las reglas de Storage solo le dejan ver y borrar las suyas),
+// Borra las fotos que subió esta persona (también ve las de sus amigos, pero las reglas de Storage solo dejan borrar las propias),
 // salvo las que aún usa la portada de algún bar, que es de todos.
 async function borrarMisArchivos() {
   const { data: bares } = await supabase.from('bares').select('image_url')
@@ -27,4 +28,5 @@ export async function borrarMiCuenta() {
   if (error) throw error
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   borrarCopias()
+  olvidarFotos()
 }

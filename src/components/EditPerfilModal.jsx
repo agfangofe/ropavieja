@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import { useState, useRef } from 'react'
 import Icono from './Icono'
 import { supabase } from '../lib/supabase'
@@ -69,7 +70,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
           <button type="button" aria-label="Cambiar foto" style={{ position: 'relative', cursor: 'pointer', background: 'none', border: 'none', padding: 0 }} onClick={() => fileRef.current.click()}>
             <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--red)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, color: 'white' }}>
               {avatarPreview
-                ? <img src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ? <Foto src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 : form.display_name?.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
             </div>
             <div style={{ position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: '50%', background: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}><Icono n="camara" size={14} solo/></div>

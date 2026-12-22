@@ -3,6 +3,7 @@ import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { leerCopia, guardarCopia } from '../lib/copia'
 import { toast } from '../lib/ui'
+import { comentarResena } from '../lib/comentarios'
 
 export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
@@ -40,7 +41,7 @@ export function useFeed(userId, grupo) {
       return { ...post, userLiked, likeCount: post.likes.length }
     })
 
-    // Detect "opinión caliente": same bar, score diff > 3
+    // «Opinión caliente»: en el mismo bar hay notas separadas por 1,5 puntos o más
     const byBar = {}
     enriched.forEach(p => {
       if (!p.score) return
@@ -99,16 +100,10 @@ export function useFeed(userId, grupo) {
   }
 
   // Devuelve si se ha enviado, para no perder lo escrito
-  async function postComment(resenaId, text) {
-    const { error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: text.trim() })
-    if (error) { toast('No se pudo enviar el comentario', 'error'); return false }
-    // Notify reseña author
-    try {
-      const { data: resena } = await supabase.from('resenas').select('user_id, bar_id').eq('id', resenaId).single()
-      if (resena && resena.user_id !== userId) {
-        await supabase.from('notificaciones').insert({ user_id: resena.user_id, from_user_id: userId, type: 'mention', bar_id: resena.bar_id, resena_id: resenaId })
-      }
-    } catch(e) { console.error('notif error', e) }
+  async function postComment(resenaId, texto) {
+    const resena = feed.find(r => r.id === resenaId)
+    try { await comentarResena({ resena, texto, userId, miembros: grupo.miembros }) }
+    catch (e) { console.error(e); toast('No se pudo enviar el comentario', 'error'); return false }
     await fetchFeed()
     return true
   }
@@ -136,11 +131,7 @@ export function useFeed(userId, grupo) {
     await fetchFeed()
   }
 
-  async function addEmojiComment(resenaId, emoji) {
-    const { error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: emoji })
-    if (error) toast('No se pudo enviar el comentario', 'error')
-    await fetchFeed()
-  }
+  const addEmojiComment = postComment // un emoji es un comentario más
 
   return { feed, loading, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
 }

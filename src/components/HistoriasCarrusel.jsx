@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
@@ -9,7 +10,7 @@ function Avatar({ profile, size = 52 }) {
   const initials = profile?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
   return (
     <div style={{ width:size, height:size, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'var(--font-display)', fontSize:size*0.3, fontWeight:800, color:'white', overflow:'hidden', flexShrink:0 }}>
-      {profile?.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials}
+      {profile?.avatar_url ? <Foto src={profile.avatar_url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials}
     </div>
   )
 }
@@ -134,7 +135,7 @@ export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, us
           </div>
 
           <div style={{ flex:1, minHeight:0, position:'relative', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <img src={currentHistoria.image_url} alt="" style={{ maxWidth:'100%', maxHeight:'100%', objectFit:'contain' }} />
+            <Foto src={currentHistoria.image_url} alt="" style={{ maxWidth:'100%', maxHeight:'100%', objectFit:'contain' }} />
             <div style={{ position:'absolute', left:0, top:0, width:'40%', height:'100%' }} onClick={() => pasar(-1)} />
             <div style={{ position:'absolute', right:0, top:0, width:'40%', height:'100%' }} onClick={() => pasar(1)} />
           </div>

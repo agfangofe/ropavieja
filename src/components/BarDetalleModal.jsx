@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import { useState, useRef, useEffect, lazy, Suspense } from 'react'
 import { cargar } from '../lib/carga'
 import Icono from './Icono'
@@ -9,10 +10,12 @@ import { useGrupo } from '../hooks/useGrupos'
 import IconoFavorito from './IconoFavorito'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
+import { comentarResena, comoMencion } from '../lib/comentarios'
 
 const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
-export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, onOpenProfile, esFav, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
+// onRefresh: recarga los datos y deja la ficha abierta con lo nuevo; onBorrado: el bar ya no existe
+export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, esFav, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
   const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
@@ -27,6 +30,8 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   const [comentario, setComentario] = useState('')
   const [showMentions, setShowMentions] = useState(false)
   const [fotos, setFotos] = useState([])
+  const [resenaElegida, setResenaElegida] = useState(null) // la que se está comentando; si no se elige, la primera que no es mía
+  const [enviando, setEnviando] = useState(false)
   const comentarioRef = useRef()
 
   useEffect(() => { fetchFotos() }, [])
@@ -53,32 +58,31 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
       const { data: borrados } = await chk(supabase.from('bares').delete().eq('id', bar.id).select('id'))
       if (!borrados?.length) { toast('No se puede borrar: lo usa otro grupo', 'error'); return }
       toast('Bar eliminado')
-      onRefresh()
+      onBorrado()
     } catch(e) { console.error(e); toast('No se pudo eliminar el bar', 'error') }
   }
 
   async function saveOpinion() {
-    if (!stars && !opinionForm.review_text) return
+    const texto = opinionForm.review_text.trim(), nota = opinionForm.nota_personal.trim()
+    const hayOpinion = !!(stars || tapaStars || texto)
+    if (!hayOpinion && !nota && !bar.miNota) { toast('Pon una nota o escribe algo', 'error'); return }
     setSavingOpinion(true)
     try {
-      const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars||null, review_text: opinionForm.review_text||null }
-      if (myResena) {
-        await chk(supabase.from('resenas').update(data).eq('id', myResena.id))
-      } else {
-        await chk(supabase.from('resenas').insert(data))
-        const otherUsers = bar.resenas?.map(r => r.user_id).filter(id => id !== userId) || []
-        for (const uid of otherUsers) {
-          await supabase.from('notificaciones').insert({ user_id: uid, from_user_id: userId, type: 'new_opinion', bar_id: bar.id })
+      if (hayOpinion) {
+        const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars||null, review_text: texto||null }
+        if (myResena) await chk(supabase.from('resenas').update(data).eq('id', myResena.id))
+        else {
+          await chk(supabase.from('resenas').insert(data))
+          const otherUsers = bar.resenas?.map(r => r.user_id).filter(id => id !== userId) || []
+          for (const uid of otherUsers) {
+            await supabase.from('notificaciones').insert({ user_id: uid, from_user_id: userId, type: 'new_opinion', bar_id: bar.id })
+          }
         }
       }
-      // Nota personal: tabla aparte, solo legible por su autor
-      const nota = opinionForm.nota_personal.trim()
-      if (nota) {
-        await supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' })
-      } else if (bar.miNota) {
-        await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
-      }
-      toast(myResena ? 'Opinión actualizada ✓' : 'Opinión publicada ✓')
+      // Nota personal: tabla aparte, solo legible por su autor. Se puede guardar sin opinar
+      if (nota) await chk(supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' }))
+      else if (bar.miNota) await chk(supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId))
+      toast(!hayOpinion ? (nota ? 'Nota personal guardada ✓' : 'Nota personal borrada') : myResena ? 'Opinión actualizada ✓' : 'Opinión publicada ✓')
       onRefresh(); setTab('info')
     } catch(e) { console.error(e); toast('No se pudo guardar tu opinión', 'error') }
     finally { setSavingOpinion(false) }
@@ -91,26 +95,24 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
       await chk(supabase.from('resenas').delete().eq('id', myResena.id))
       await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       toast('Opinión eliminada')
+      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); setTab('info')
       onRefresh()
     } catch(e) { console.error(e); toast('No se pudo eliminar', 'error') }
   }
 
+  const resenas = bar.resenas || []
+  const comentada = resenas.find(r => r.id === resenaElegida) || resenas.find(r => r.user_id !== userId) || resenas[0]
+  const deQuien = r => r.user_id === userId ? 'tu reseña' : `la reseña de ${r.profiles?.display_name?.split(' ')[0] || 'alguien'}`
+
   async function sendComentario() {
-    if (!comentario.trim()) return
-    const resenaId = myResena?.id || bar.resenas?.[0]?.id
-    if (!resenaId) return
-    const { data: newComment, error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: comentario.trim() }).select().single()
-    if (error) { toast('No se pudo enviar el comentario', 'error'); return }
-    const mentionRegex = /@(\w+)/g
-    let match
-    while ((match = mentionRegex.exec(comentario)) !== null) {
-      const mentionedName = match[1].toLowerCase()
-      const mentioned = allProfiles?.find(p => p.display_name?.toLowerCase().replace(/\s/g,'') === mentionedName)
-      if (mentioned && mentioned.id !== userId) {
-        await supabase.from('notificaciones').insert({ user_id: mentioned.id, from_user_id: userId, type: 'mention', bar_id: bar.id, comentario_id: newComment?.id })
-      }
-    }
-    setComentario(''); onRefresh()
+    if (!comentario.trim() || !comentada || enviando) return
+    setEnviando(true)
+    try {
+      await comentarResena({ resena: { ...comentada, bar_id: bar.id }, texto: comentario, userId, miembros: grupo.miembros })
+      setComentario(''); setShowMentions(false)
+      onRefresh()
+    } catch(e) { console.error(e); toast('No se pudo enviar el comentario', 'error') }
+    finally { setEnviando(false) }
   }
 
   async function deleteComentario(comentarioId) {
@@ -136,7 +138,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   }
 
   const filteredMentions = showMentions
-    ? (allProfiles||[]).filter(p => { const last = comentario.split(' ').pop().slice(1).toLowerCase(); return p.id !== userId && p.display_name?.toLowerCase().replace(/\s/g,'').includes(last) }).slice(0,4)
+    ? grupo.miembros.filter(p => p.id !== userId && p.display_name && comoMencion(p.display_name).includes(comoMencion(comentario.split(' ').pop()))).slice(0,4)
     : []
 
   const conNota = (bar.resenas || []).filter(r => r.score != null)
@@ -150,7 +152,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {/* Foto principal: la portada del bar o, si no tiene, la última de la galería */}
         {(bar.image_url || fotos[0]?.image_url) && (
           <button type="button" onClick={()=>setTab('galeria')} aria-label="Ver fotos del bar" style={{ display:'block', width:'100%', padding:0, border:'none', background:'var(--gray-100)', borderRadius:14, overflow:'hidden', marginBottom:12, cursor:'pointer' }}>
-            <img src={bar.image_url || fotos[0].image_url} alt={bar.name} style={{ width:'100%', height:170, objectFit:'cover', display:'block' }} />
+            <Foto src={bar.image_url || fotos[0].image_url} alt={bar.name} style={{ width:'100%', height:170, objectFit:'cover', display:'block' }} />
           </button>
         )}
 
@@ -210,12 +212,13 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               {bar.barrio && <span style={{ fontSize:12,color:'var(--gray-600)',padding:'3px 8px',background:'var(--gray-100)',borderRadius:20 }}><Icono n="pin"/>{bar.barrio}</span>}
             </div>
             <div style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--gray-400)',textTransform:'uppercase',letterSpacing:1,marginBottom:8 }}>Opiniones del grupo</div>
+            {bar.miNota && !myResena && <div style={{ fontSize:13,background:'var(--amber-light)',color:'var(--ink)',padding:'8px 12px',borderRadius:10,marginBottom:10,overflowWrap:'break-word' }}><Icono n="candado"/>{bar.miNota}</div>}
             {(!bar.resenas||bar.resenas.length===0) && <div style={{ fontSize:13,color:'var(--gray-400)',padding:'12px 0' }}>Sé el primero en dejar tu opinión</div>}
             {bar.resenas?.map(r=>(
               <div key={r.id} style={{ padding:'10px 0', borderBottom:'1px solid var(--border)' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5 }}>
                   <div role="button" tabIndex={0} aria-label={`Ver perfil de ${r.profiles?.display_name||'alguien'}`} onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
-                    {r.profiles?.avatar_url?<img src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+                    {r.profiles?.avatar_url?<Foto src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
                   </div>
                   <span onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
                   {r.score!=null && <span style={{ marginLeft:'auto' }}><Estrellas valor={r.score} size={14}/></span>}
@@ -245,7 +248,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               <label className="form-label">Tu nota</label>
               <div className="star-row">
                 {[1,2,3,4,5].map(n=>(
-                  <button key={n} type="button" aria-label={`${n} estrellas`} className={`star-b${stars>=n?' on':''}`} onClick={()=>setStars(n)}>★</button>
+                  <button key={n} type="button" aria-label={`${n} estrellas`} className={`star-b${stars>=n?' on':''}`} onClick={()=>setStars(stars===n?0:n)}>★</button>
                 ))}
               </div>
             </div>
@@ -253,7 +256,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               <label className="form-label">Calidad de la tapa</label>
               <div className="star-row">
                 {[1,2,3,4,5].map(n=>(
-                  <button key={n} className={`star-b${tapaStars>=n?' on':''}`} onClick={()=>setTapaStars(n)}>★</button>
+                  <button key={n} type="button" aria-label={`Tapa: ${n} estrellas`} className={`star-b${tapaStars>=n?' on':''}`} onClick={()=>setTapaStars(tapaStars===n?0:n)}>★</button>
                 ))}
               </div>
             </div>
@@ -266,7 +269,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               <input className="form-input" placeholder="Las gildas son increíbles" value={opinionForm.nota_personal} onChange={e=>setOpinionForm(p=>({...p,nota_personal:e.target.value}))} />
             </div>
             <button className="primary-btn" onClick={saveOpinion} disabled={savingOpinion} style={{ marginBottom:8 }}>
-              {savingOpinion?'Guardando...':myResena?'Actualizar opinión':'Publicar opinión'}
+              {savingOpinion?'Guardando...':!(stars||tapaStars||opinionForm.review_text.trim())&&opinionForm.nota_personal.trim()?'Guardar solo para mí':myResena?'Actualizar opinión':'Publicar opinión'}
             </button>
             {myResena && (
               <button onClick={deleteOpinion} style={{ width:'100%',background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:'var(--radius)',padding:10,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--font-body)' }}>
@@ -280,10 +283,14 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {/* DEBATE */}
         {tab==='debate' && (
           <div>
-            {bar.resenas?.map(r=>(
+            {resenas.length===0 && <div style={{ fontSize:13,color:'var(--gray-600)',padding:'4px 0 12px' }}>Cuando alguien opine de este bar, podréis comentarlo aquí.</div>}
+            {resenas.map(r=>(
               <div key={r.id} style={{ marginBottom:14 }}>
-                <div style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)',marginBottom:6 }}>
-                  {r.profiles?.display_name} {r.score?`· ★ ${r.score}`:''}
+                <div style={{ display:'flex',alignItems:'baseline',gap:8,marginBottom:6 }}>
+                  <div style={{ flex:1,minWidth:0,fontSize:13,color:'var(--ink)',overflowWrap:'break-word' }}>
+                    <b style={{ fontFamily:'var(--font-display)' }}>{r.profiles?.display_name?.split(' ')[0] || 'Alguien'}</b>{r.score?` · ★ ${String(r.score).replace('.',',')}`:''}{r.review_text?` · ${r.review_text}`:''}
+                  </div>
+                  {resenas.length>1 && <button type="button" aria-pressed={comentada?.id===r.id} onClick={()=>{setResenaElegida(r.id);comentarioRef.current?.focus()}} style={{ flexShrink:0,background:'none',border:'none',padding:'2px 0',fontFamily:'var(--font-body)',fontSize:12,fontWeight:700,cursor:'pointer',color:comentada?.id===r.id?'var(--gray-400)':'var(--red-dark)' }}>{comentada?.id===r.id?'Comentando':'Comentar'}</button>}
                 </div>
                 {r.comentarios?.map(c=>(
                   <div key={c.id} style={{ background:'var(--gray-50)',borderRadius:10,padding:'8px 10px',marginBottom:5,display:'flex',alignItems:'flex-start',gap:8 }}>
@@ -299,23 +306,24 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
               </div>
             ))}
 
-            <div style={{ position:'relative', marginTop:10 }}>
+            {comentada && <div style={{ position:'relative', marginTop:10 }}>
+              <label htmlFor="comentario-bar" style={{ display:'block',fontSize:12,fontWeight:600,color:'var(--gray-600)',marginBottom:6 }}>Comentas {deQuien(comentada)}</label>
               {showMentions && filteredMentions.length>0 && (
                 <div style={{ position:'absolute',bottom:'100%',left:0,right:0,background:'var(--paper)',border:'1px solid var(--border)',borderRadius:10,marginBottom:4,overflow:'hidden',zIndex:10 }}>
                   {filteredMentions.map(p=>(
-                    <div key={p.id} onClick={()=>insertMention(p)} style={{ padding:'8px 12px',cursor:'pointer',fontSize:13,fontWeight:500,color:'var(--ink)',borderBottom:'1px solid var(--border)' }}>
+                    <div key={p.id} role="button" onClick={()=>insertMention(p)} style={{ padding:'8px 12px',cursor:'pointer',fontSize:13,fontWeight:500,color:'var(--ink)',borderBottom:'1px solid var(--border)' }}>
                       @{p.display_name}
                     </div>
                   ))}
                 </div>
               )}
               <div style={{ display:'flex', gap:8 }}>
-                <input ref={comentarioRef} className="form-input" placeholder="Comenta... usa @nombre para mencionar" value={comentario} onChange={handleComentarioChange} onKeyDown={e=>e.key==='Enter'&&sendComentario()} style={{ flex:1 }} />
-                <button onClick={sendComentario} className="send-btn" style={{ width:36,height:36,flexShrink:0 }}>
+                <input ref={comentarioRef} className="form-input" id="comentario-bar" autoComplete="off" placeholder="Usa @ para nombrar a alguien" value={comentario} onChange={handleComentarioChange} onKeyDown={e=>e.key==='Enter'&&sendComentario()} style={{ flex:1 }} />
+                <button aria-label="Enviar comentario" disabled={enviando} onClick={sendComentario} className="send-btn" style={{ width:36,height:36,flexShrink:0 }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
                 </button>
               </div>
-            </div>
+            </div>}
           </div>
         )}
       </div>

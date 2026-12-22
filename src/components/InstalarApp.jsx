@@ -60,16 +60,16 @@ export default function InstalarApp({ variante = 'banner', onCerrar }) {
   }
 
   return (
-    <div style={c.caja}>
+    <div className={oscuro ? 'instalar-login' : undefined} style={c.caja}>
       <div style={c.titulo}>
         <Icono n="instalar"/>Tenla como una app
         {variante === 'banner' && <button style={c.cerrar} onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" size={16} solo/></button>}
       </div>
       {abierto ? <>
-        <div style={c.sub}>Con su icono en el móvil, a pantalla completa y con avisos cuando haya planes.</div>
+        <div style={c.sub}>Con su icono en el móvil, a pantalla completa y con avisos cuando tus amigos suban fotos.</div>
         {pasos}
       </> : (
-        <div style={c.sub}>Con su icono y avisos de planes. <button style={c.enlace} onClick={() => setAbierto(true)}>Ver cómo</button></div>
+        <div style={c.sub}>Con su icono y avisos de fotos nuevas. <button style={c.enlace} onClick={() => setAbierto(true)}>Ver cómo</button></div>
       )}
     </div>
   )

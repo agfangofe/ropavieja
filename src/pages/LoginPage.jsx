@@ -1,5 +1,6 @@
 import InstalarApp from '../components/InstalarApp'
 import EntrarConCorreo from '../components/EntrarConCorreo'
+import EscenaVermut from '../components/EscenaVermut'
 
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap');`
 
@@ -68,21 +69,16 @@ export default function LoginPage({ onLogin, invitacion }) {
         }
         .login-footer a { color: #B5B1A9; padding: 8px 4px; }
         .google-btn:focus-visible, .login-footer a:focus-visible { outline: 2px solid #FDFCFA; outline-offset: 3px; }
-        .login-preview {
-          width: 100%;
-          max-width: 320px;
-          background: #232220;
-          border: 1px solid #333;
-          border-radius: 16px;
-          padding: 6px 14px 10px;
-          margin-bottom: 22px;
-        }
-        .login-preview-cab { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #9E9A92; padding: 8px 0 4px; }
-        .login-preview-fila { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #2E2D2A; color: #FDFCFA; font-size: 14px; font-weight: 600; }
-        .login-preview-fila:first-of-type { border-top: none; }
-        .login-preview-n { width: 22px; color: #9E9A92; font-weight: 700; }
-        .login-preview-fila span:nth-child(2) { flex: 1; }
-        .login-preview-nota { font-weight: 700; color: #FDFCFA; background: #D94F3D; border-radius: 10px; padding: 2px 9px; font-size: 13px; }
+        .login-fotos { position: relative; width: 100%; max-width: 290px; margin: 6px 0 34px; }
+        .login-fotos::before { content: ""; position: absolute; inset: 6px 4px; border-radius: 18px; background: #3A3833; transform: rotate(4deg); }
+        .login-foto { position: relative; border-radius: 18px; overflow: hidden; background: #FDFCFA; color: #1A1916; transform: rotate(-2deg); box-shadow: 0 14px 36px rgba(0,0,0,.45); }
+        .login-foto svg.escena { display: block; width: 100%; height: 178px; }
+        .login-foto-cab { display: flex; align-items: center; gap: 9px; padding: 10px 12px; font-size: 13px; line-height: 1.25; }
+        .login-foto-cara { width: 30px; height: 30px; border-radius: 50%; background: #D4873A; color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .login-foto-cab small { display: block; font-size: 12px; color: #5C5852; }
+        /* En pantallas bajas, si salen las instrucciones para instalarla, los botones importan más que el dibujo */
+        @media (max-height: 780px) { .login-wrap:has(.instalar-login) .login-fotos { display: none; } }
+        .login-foto-pie { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px; font-size: 13px; }
       `}</style>
       <div className="login-wrap">
         <h1 className="login-logo">
@@ -90,8 +86,8 @@ export default function LoginPage({ onLogin, invitacion }) {
           Barrio
         </h1>
         <p className="login-sub">
-          El ranking de bares del barrio.<br />
-          <em>Hecho entre amigos, para amigos.</em>
+          Vuestras fotos, vuestros bares.<br />
+          <em>Solo entre amigos.</em>
         </p>
         {/* Con una invitación, primero se entra: la app instalada no heredaría el enlace */}
         {invitacion
@@ -101,11 +97,15 @@ export default function LoginPage({ onLogin, invitacion }) {
             </div>
           : <InstalarApp variante="login" />}
         {!invitacion && (
-          <div className="login-preview" aria-hidden="true">
-            <div className="login-preview-cab">Ejemplo de ranking</div>
-            {[['1', 'La Esquina', '4,7'], ['2', 'Casa Paco', '4,3'], ['3', 'El Rincón', '4,1']].map(([n, nombre, nota]) => (
-              <div className="login-preview-fila" key={n}><span className="login-preview-n">{n}</span><span>{nombre}</span><span className="login-preview-nota">{nota}</span></div>
-            ))}
+          <div className="login-fotos" aria-hidden="true">
+            <div className="login-foto">
+              <div className="login-foto-cab"><span className="login-foto-cara">A</span><span><b>Ana</b><small>Casa Paco</small></span></div>
+              <EscenaVermut className="escena" />
+              <div className="login-foto-pie">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#D94F3D"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                <span>Le gusta a <b>Luis</b>, <b>Pepa</b> y a ti</span>
+              </div>
+            </div>
           </div>
         )}
         <button className="google-btn" onClick={onLogin}>
@@ -118,7 +118,7 @@ export default function LoginPage({ onLogin, invitacion }) {
           Entrar con Google
         </button>
         <EntrarConCorreo />
-        <p className="login-footer">Tu grupo, tus bares. · <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a></p>
+        <p className="login-footer">Sin anuncios ni desconocidos. · <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a></p>
       </div>
     </>
   )

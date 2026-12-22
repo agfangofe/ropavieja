@@ -1,3 +1,5 @@
+import Foto from './Foto'
+
 // Las fotos de una persona: las que ha subido y en las que la han etiquetado. Al tocar una se va a la publicación
 export default function CuadriculaFotos({ posts, personaId, onAbrir }) {
   const suyos = posts.filter(p => p.user_id === personaId || p.post_etiquetas?.some(e => e.user_id === personaId))
@@ -8,7 +10,7 @@ export default function CuadriculaFotos({ posts, personaId, onAbrir }) {
     <div className="cuadricula" role="group" aria-label="Fotos">
       {suyos.map(p => (
         <button key={p.id} type="button" aria-label="Ver la publicación" onClick={() => onAbrir(p.id)}>
-          <img src={p.foto} alt="" loading="lazy" />
+          <Foto src={p.foto} alt="" loading="lazy" />
           {p.n > 1 && <span aria-hidden="true">{p.n}</span>}
         </button>
       ))}

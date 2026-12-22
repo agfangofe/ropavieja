@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { cargar } from '../lib/carga'
 import { toast, confirmar } from '../lib/ui'
@@ -9,7 +10,7 @@ const personas = n => `${n} ${n === 1 ? 'persona' : 'personas'}`
 const titulo = { fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--ink)', margin: '20px 0 8px' }
 const nota = { fontSize: 13, color: 'var(--gray-600)', lineHeight: 1.45 }
 
-const textoInvitacion = grupo => `Únete a «${grupo.nombre}» en Barrio, nuestro ranking de bares 🍻`
+const textoInvitacion = grupo => `Únete a «${grupo.nombre}» en Barrio: nuestras fotos y nuestro ranking de bares, solo entre amigos 🍻`
 
 // Abre WhatsApp con el mensaje y el enlace ya escritos: solo falta elegir a quién
 export function invitarPorWhatsApp(grupo) {
@@ -156,7 +157,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
           {grupo.miembros.map(m => (
             <button key={m.id} onClick={() => { onClose(); onOpenProfile(m.id) }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px 6px 6px', borderRadius: 20, border: '1px solid var(--border)', background: 'var(--gray-50)', fontSize: 13, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
               <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--red)', color: 'white', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                {m.avatar_url ? <img src={m.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (m.display_name || '?')[0].toUpperCase()}
+                {m.avatar_url ? <Foto src={m.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (m.display_name || '?')[0].toUpperCase()}
               </span>
               {m.id === userId ? 'Tú' : m.display_name || 'Alguien'}
             </button>

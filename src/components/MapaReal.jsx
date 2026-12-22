@@ -1,3 +1,4 @@
+import Foto from './Foto'
 import IconoFavorito from './IconoFavorito'
 import { porValoracion } from '../lib/ranking'
 import Icono from './Icono'
@@ -337,7 +338,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
           {visibles.map(bar => (
             <div key={bar.id} data-bar={bar.id} className={`mp-tarjeta${visibles.length === 1 ? ' sola' : ''}`} onClick={() => onBarClick(bar)}>
               <div className="mp-fila">
-                {bar.image_url ? <img className="mp-foto" src={bar.image_url} alt="" loading="lazy" /> : <div className="mp-foto">🍺</div>}
+                {bar.image_url ? <Foto className="mp-foto" src={bar.image_url} alt="" loading="lazy" /> : <div className="mp-foto">🍺</div>}
                 <div className="mp-info">
                   <div className="mp-nombre"><span>{bar.name}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
                   <div className="mp-dato">{preciosDe(bar).map(p => `${p.nombre} ${p.texto}`).join(' · ') || 'Sin precios'}</div>
