@@ -18,9 +18,6 @@ function ubicacion() {
   })
 }
 
-// Dos botones a la par: añadir un bar y que decida el azar
-const mitad = { flex: '1 1 0', minWidth: 0, minHeight: 58, padding: '10px 14px', borderRadius: 'var(--radius-lg)', textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--font-display)' }
-
 const peso = b => b.avgScore == null ? 1 : Math.max(0.5, (b.avgScore - 2) ** 2) // 3 → 1, 4 → 4, 5 → 9
 
 function sortear(lista, evitar) {
@@ -30,7 +27,7 @@ function sortear(lista, evitar) {
   return opciones[opciones.length - 1]
 }
 
-export default function DondeVamos({ bares, onVerBar, onAnadir }) {
+export default function DondeVamos({ bares, onVerBar }) {
   const [res, setRes] = useState(null) // { bar, metros, aviso } | { vacio }
   const [buscando, setBuscando] = useState(false)
 
@@ -60,16 +57,10 @@ export default function DondeVamos({ bares, onVerBar, onAnadir }) {
   const nota = res?.bar?.avgScore != null ? `★ ${res.bar.avgScore.toFixed(1).replace('.', ',')}` : res?.bar ? 'Aún sin nota' : null
   return (
     <div style={{ padding: '12px 12px 0' }}>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={onAnadir} style={{ ...mitad, background: 'var(--paper)', border: '1px solid var(--red)', color: 'var(--ink)' }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="cerveza"/>Añadir un bar</div>
-          <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 2 }}>¿Falta alguno?</div>
-        </button>
-        <button onClick={tirar} disabled={buscando} style={{ ...mitad, background: 'var(--chrome)', border: '1px solid var(--border-strong)', color: 'var(--on-chrome)' }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="dados"/>¿Dónde vamos?</div>
-          <div style={{ fontSize: 12, color: '#A9A59D', marginTop: 2 }}>{buscando ? 'Mirando cerca…' : 'Que decida el azar'}</div>
-        </button>
-      </div>
+      <button onClick={tirar} disabled={buscando} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 48, padding: '0 16px', borderRadius: 'var(--radius-lg)', background: 'var(--chrome)', border: '1px solid var(--border-strong)', color: 'var(--on-chrome)', fontFamily: 'var(--font-display)', cursor: 'pointer' }}>
+        <span style={{ fontSize: 14, fontWeight: 700 }}><Icono n="dados"/>¿Dónde vamos?</span>
+        <span style={{ fontSize: 13, color: '#A9A59D' }}>{buscando ? 'Mirando cerca…' : 'Que decida el azar'}</span>
+      </button>
       {res && (
         <div className="donde-result" style={{ marginTop: 8 }} aria-live="polite">
           {res.vacio ? <div className="donde-bar" style={{ fontSize: 14 }}>{res.vacio}</div> : <>

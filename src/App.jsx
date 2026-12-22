@@ -707,7 +707,7 @@ export default function App() {
           <div className="section">
             <UltimaFoto posts={posts} userId={userId} onAbrir={abrirPost}/>
             {consejo}
-            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onAnadir={()=>setShowAdd(true)}/>
+            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)}/>
 
             <div className="rank-header">
               <div className="toggle-wrap" style={{flexShrink:0}}>
@@ -769,7 +769,7 @@ export default function App() {
               <div className="empty-state">
                 <div className="emoji">🍺</div>
                 <div className="title">{enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
-                <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Empieza tú con «Añadir un bar»"}</div>
+                <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Añade el primero con el + de abajo"}</div>
               </div>
             )}
           </div>
@@ -909,7 +909,7 @@ export default function App() {
             {id:"ranking",label:"Ranking",d:"M3 21v-6h6v6M9 21V6h6v15M15 21v-4h6v4M2 21h20M11 10.5l1.5-1.5v6"},
             {id:"mapa",label:"Mapa",d:"M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13V7m0 13l6-3m-6-10l6-3m0 16l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9"},
             null,
-            {id:"feed",label:"Fotos",d:"M4 5h16v14H4zM4 16.500l4.700-4.700 3.600 3.600 2.700-2.700 5 5M15.500 9.200v.01"},
+            {id:"feed",label:"Feed",d:"M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1M19 20a2 2 0 002-2V8a2 2 0 00-2-2h-5M8 12h3m-3 4h8M8 8h1"},
             {id:"perfil",label:"Perfil",d:"M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"},
           ].map(n=>n ? (
             <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} aria-current={tab===n.id?"page":undefined} onClick={()=>{ setMas(false); if(tab===n.id) window.scrollTo({top:0,behavior:"smooth"}); else { setTab(n.id); window.scrollTo({top:0}); } }}>
