@@ -5,11 +5,11 @@ import { estaOculto, ocultar } from './ocultar'
 
 // Lo que cada persona puede elegir. Los tipos de aviso de cada tema están en la función notificar_push (supabase/17).
 export const TEMAS = [
-  { id: 'quedadas', icono: 'calendario', nombre: 'Quedadas', detalle: 'Nuevas, cambios, canceladas y quién se apunta' },
+  { id: 'fotos', icono: 'camara', nombre: 'Fotos', detalle: 'Cuando alguien sube una' },
   { id: 'bares', icono: 'cerveza', nombre: 'Bares nuevos', detalle: 'Cuando alguien añade un bar' },
   { id: 'opiniones', icono: 'estrella', nombre: 'Opiniones', detalle: 'Cuando alguien puntúa un bar' },
-  { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus posts, reseñas e historias' },
-  { id: 'etiquetas', icono: 'amigos', nombre: 'Etiquetas', detalle: 'Cuando te etiquetan en un post' },
+  { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus fotos, reseñas e historias' },
+  { id: 'etiquetas', icono: 'amigos', nombre: 'Etiquetas', detalle: 'Cuando te etiquetan en una foto' },
 ]
 
 export async function leerSilenciados(userId) {
@@ -24,7 +24,7 @@ export async function silenciar(userId, tema, si) {
     : t.delete().eq('user_id', userId).eq('tema', tema))
 }
 
-// Tras apuntarse o proponer una quedada: ¿toca preguntar por los avisos? Si dicen que no, en 14 días no se repite.
+// Tras publicar una foto: ¿toca preguntar por los avisos? Si dicen que no, en 14 días no se repite.
 const PREGUNTADO = 'barrio.avisos.preguntado'
 export async function tocaPreguntar() {
   if (estaOculto(PREGUNTADO)) return null

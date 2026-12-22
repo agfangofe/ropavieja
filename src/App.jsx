@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { Fragment, useEffect, useRef, useState, lazy, Suspense } from "react";
 import Icono from './components/Icono'
 import SinConexion from './components/SinConexion'
 import { useAuth } from "./hooks/useAuth";
@@ -7,7 +7,6 @@ import { useFeed } from "./hooks/useFeed";
 import { useNotificaciones } from "./hooks/useNotificaciones";
 import { useHistorias } from "./hooks/useHistorias";
 import { usePosts } from "./hooks/usePosts";
-import { useQuedadas } from "./hooks/useQuedadas";
 import { computeBadges } from "./lib/badges";
 import { porMiNota, porValoracion, votosMandan } from "./lib/ranking";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
@@ -17,6 +16,7 @@ import { useAvisoTocado } from "./hooks/useAvisoTocado";
 import { borrarMiCuenta } from "./lib/cuenta";
 import { tocaPreguntar } from "./lib/avisos";
 import { tecla } from "./lib/tecla";
+import { hace } from "./lib/fecha";
 const AddBarModal = lazy(() => cargar(() => import("./components/AddBarModal")));
 const DebateModal = lazy(() => cargar(() => import("./components/DebateModal")));
 const ProblemasPanel = lazy(() => cargar(() => import("./components/ProblemasPanel")));
@@ -28,18 +28,17 @@ const Ajustes = lazy(() => cargar(() => import("./components/Ajustes")));
 const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
 import RespuestasHistoria from "./components/RespuestasHistoria";
-const NuevoPostModal = lazy(() => cargar(() => import("./components/NuevoPostModal")));
-const QuedadasPanel = lazy(() => cargar(() => import("./components/QuedadasPanel")));
 const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
 import PedirAvisos from "./components/PedirAvisos";
 import Consejo from "./components/Consejo";
 import FotoAmpliada from "./components/FotoAmpliada";
-import ConQuien from "./components/ConQuien";
-import FotosPost from "./components/FotosPost";
+import TarjetaFoto from "./components/TarjetaFoto";
+import SubirFoto from "./components/SubirFoto";
+import Visor from "./components/Visor";
+import CuadriculaFotos from "./components/CuadriculaFotos";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar, toast } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
-import ProximaQuedada, { ProponerHoy } from "./components/ProximaQuedada";
 import { cargar } from "./lib/carga";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
@@ -224,6 +223,67 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .skel{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-50) 50%,var(--gray-100) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear;border-radius:8px}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.caras{display:flex;gap:6px;padding:12px 10px 10px;overflow-x:auto;scrollbar-width:none;background:var(--paper)}
+.caras::-webkit-scrollbar,.tira-fotos::-webkit-scrollbar{display:none}
+.feed-pestanas{display:flex;border-bottom:1px solid var(--border)}
+.feed-pestanas button{flex:1;min-height:42px;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--gray-600);cursor:pointer}
+.feed-pestanas button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.foto-card{background:var(--paper);padding-bottom:14px;border-bottom:1px solid var(--border)}
+.foto-cabecera{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.foto-nombre{background:none;border:none;padding:0;font-family:var(--font-display);font-size:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+.foto-cabecera .foto-nombre{display:block;font-size:14px}
+.foto-sitio{display:block;max-width:100%;background:none;border:none;padding:1px 0 0;font-family:var(--font-body);font-size:12px;color:var(--gray-600);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foto-quitar{background:none;border:none;color:var(--gray-400);cursor:pointer;padding:6px}
+.tira-fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--gray-100)}
+.tira-fotos>*{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0;border:none;background:none;min-width:0;cursor:pointer}
+.tira-fotos>button::after{content:none}
+.tira-fotos>button>img{display:block;width:100%;height:100%;object-fit:cover}
+.foto-cuenta{position:absolute;top:12px;right:12px;padding:4px 10px;border-radius:14px;background:rgba(26,25,22,.65);color:white;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
+.foto-latido{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35));animation:latido .8s ease forwards}
+@keyframes latido{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.1);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+.foto-solo-texto{padding:6px 16px 14px;font-size:18px;line-height:1.4;color:var(--ink);overflow-wrap:break-word}
+.foto-acciones{display:flex;gap:16px;padding:10px 14px 4px}
+.foto-acciones button{background:none;border:none;padding:0;color:var(--ink);cursor:pointer;line-height:0}
+.foto-pie{padding:0 14px;font-size:14px;line-height:1.45;color:var(--ink)}
+.foto-pie p{overflow-wrap:break-word;min-width:0}
+.foto-gustos{font-size:13px;padding:2px 0 3px}
+.foto-pie .con-quien{padding:2px 0 3px;font-size:13px}
+.foto-mas{display:block;background:none;border:none;padding:4px 0;font-family:var(--font-body);font-size:14px;color:var(--gray-600);cursor:pointer}
+.foto-comentario{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:1px 0}
+.foto-comentario>button{background:none;border:none;color:var(--gray-400);cursor:pointer;padding:3px}
+.foto-escribir{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.foto-escribir input{flex:1;min-width:0;padding:6px 0;border:none;background:none;color:var(--ink);font-family:var(--font-body);outline:none}
+.foto-escribir input::placeholder{color:var(--gray-400);font-size:14px}
+.foto-escribir button{background:none;border:none;color:var(--red);font-family:var(--font-display);font-size:14px;font-weight:700;cursor:pointer}
+.foto-pie time{font-size:12px;color:var(--gray-400)}
+.cuadricula{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid var(--border)}
+.cuadricula button{position:relative;aspect-ratio:1;padding:0;border:none;background:var(--gray-100);cursor:pointer;overflow:hidden}
+.cuadricula button::after{content:none}
+.cuadricula img{display:block;width:100%;height:100%;object-fit:cover}
+.cuadricula span{position:absolute;top:6px;right:6px;min-width:20px;padding:2px 6px;border-radius:10px;background:rgba(26,25,22,.65);color:white;font-size:11px;font-weight:700}
+.subir-tira{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px;scrollbar-width:none}
+.subir-tira>div{position:relative;flex:0 0 auto}
+.subir-tira img{display:block;height:190px;width:152px;object-fit:cover;border-radius:12px;background:var(--gray-100)}
+.subir-tira .sola img{height:250px;width:200px}
+.subir-tira>div>button{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.6);border:none;color:white;cursor:pointer;padding:0}
+.subir-otra{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--border-strong);border-radius:12px;background:none;color:var(--gray-600);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
+.subir-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--radius);color:var(--gray-600);background:var(--gray-50)}
+.subir-bar input{flex:1;min-width:0;height:44px;border:none;background:none;color:var(--ink);font-family:var(--font-body);outline:none}
+.subir-bar input::placeholder{color:var(--gray-600)}
+.subir-bar:focus-within{border-color:var(--red)}
+.bar-lista{max-height:216px;overflow-y:auto;margin-top:6px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--paper)}
+.bar-lista button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:11px 14px;background:none;border:none;border-bottom:1px solid var(--border);font-family:var(--font-body);font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.bar-lista button::after{content:none}
+.bar-lista button b{overflow-wrap:anywhere}
+.bar-lista small{flex-shrink:0;font-size:12px;color:var(--gray-600)}
+.bar-lista p{padding:11px 14px;font-size:13px;color:var(--gray-600)}
+.bar-elegido{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--gray-50);color:var(--gray-600);font-size:14px}
+.bar-elegido b{color:var(--ink);overflow-wrap:anywhere}
+.bar-elegido small{display:block;font-size:12px;margin-top:2px}
+.bar-nuevo{margin-left:8px;padding:2px 8px;border-radius:10px;background:var(--red-light);color:var(--red-dark);font-size:11px;font-weight:700;white-space:nowrap}
+.bar-aqui{display:block;margin-top:4px;padding:0;background:none;border:none;font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--red-dark);text-decoration:underline;cursor:pointer}
+.bar-quitar{background:none;border:none;padding:6px;color:var(--gray-400);cursor:pointer}
+.subir-privado{margin-top:10px;text-align:center;font-size:12px;color:var(--gray-600);line-height:1.4;overflow-wrap:break-word}
 .empty-state{padding:40px 20px;text-align:center;color:var(--gray-400);font-size:14px}
 .empty-state .emoji{font-size:36px;margin-bottom:10px}
 .empty-state .title{font-family:var(--font-display);font-weight:700;margin-bottom:6px;color:var(--ink)}
@@ -236,26 +296,12 @@ function initials(name) {
   return name.split(" ").slice(0,2).map(w=>w[0]).join("").toUpperCase();
 }
 
-function timeAgo(d) {
-  const s = (Date.now()-new Date(d).getTime())/1000;
-  if(s<60) return "ahora mismo";
-  if(s<3600) return `hace ${Math.floor(s/60)}min`;
-  if(s<86400) return `hace ${Math.floor(s/3600)}h`;
-  return `hace ${Math.floor(s/86400)} días`;
-}
-
 function Avatar({profile,size=30,bgIdx=0,onClick}) {
   const bg = COLORS[bgIdx%COLORS.length];
   const s = {width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--font-display)",fontSize:size*0.33,fontWeight:800,color:"white",flexShrink:0,overflow:"hidden",cursor:onClick?"pointer":undefined};
   const extra = onClick ? {onClick, role:"button", tabIndex:0, "aria-label":`Ver perfil de ${profile?.display_name||"alguien"}`, onKeyDown:e=>{if(e.key==="Enter")onClick()}} : {};
   if(profile?.avatar_url) return <div style={s} {...extra}><img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
   return <div style={s} {...extra}>{initials(profile?.display_name)}</div>;
-}
-
-// Posts y reseñas se piden de 30 en 30. Si una de las dos listas viene llena, puede faltar algo más antiguo
-// que su último elemento: «Todo» llega solo hasta ahí, para que no haya huecos en medio.
-function desdeCuando(...listas) {
-  return Math.max(0,...listas.filter(l=>l.length>=30).map(l=>new Date(l[l.length-1].created_at).getTime()));
 }
 
 function SkelBares({n=4}) {
@@ -302,6 +348,13 @@ const ORDENES = [
 
 const nota1 = n => n?Number(n).toFixed(1).replace(".",","):"—";
 
+const SkelFotos = () => (
+  <div className="foto-card" aria-hidden="true">
+    <div className="foto-cabecera"><div className="skel" style={{width:36,height:36,borderRadius:"50%"}}/><div className="skel" style={{width:"38%",height:13}}/></div>
+    <div className="skel" style={{aspectRatio:"4/5",borderRadius:0}}/>
+  </div>
+);
+
 const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
 export default function App() {
@@ -311,25 +364,15 @@ export default function App() {
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
   const [showAjustes,setShowAjustes] = useState(false);
-  const [pedirAvisos,setPedirAvisos] = useState(null); // null | { motivo: "apuntado" | "propuesta", inicial }
+  const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
   const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
-  const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,loading:postsLoading,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
-  const {quedadas,createQuedada,editQuedada,toggleAsistencia,deleteQuedada,refetch:refetchQuedadas} = useQuedadas(userId,grupo);
-  // Justo después de apuntarse o proponer es cuando un aviso sirve de algo: si no los tiene activados, se le pregunta
-  const preguntarAvisos = async motivo => { const inicial = await tocaPreguntar(); if(inicial) setPedirAvisos({motivo,inicial}); return !!inicial; };
-  const apuntarse = async(id,yaVoy) => {
-    if(!(await toggleAsistencia(id,yaVoy))) return;
-    if(yaVoy) { toast("Ya no estás apuntado"); return; }
-    const mia = quedadas.find(q=>q.id===id)?.user_id===userId;
-    if(mia||!(await preguntarAvisos("apuntado"))) toast("Apuntado ✓");
-  };
-  const proponer = async datos => { await createQuedada(datos); return preguntarAvisos("propuesta"); };
+  const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
+  const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
 
-  const [tab,setTab] = useState("ranking");
+  const [tab,setTab] = useState("feed"); // feed | ranking | mapa | perfil
   const [rankMode,setRankMode] = useState("global");
   const [filtroElegido,setRankFilter] = useState(null); // score | precio | visitas; null = el de ese día
   const [bebidaPrecio,setBebidaPrecio] = useState("cerveza"); // cerveza | vermut
@@ -344,12 +387,14 @@ export default function App() {
   const [fotoGrande,setFotoGrande] = useState(null);
   const abrirPerfil = uid => { if(!uid) return; if(uid===userId){ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); } else setPerfilVer(uid); };
   const [showNotifs,setShowNotifs] = useState(false);
-  const [showNewPost,setShowNewPost] = useState(false);
-  const [feedTab,setFeedTab] = useState("todo"); // todo | resenas | posts | quedadas | stats
+  const [feedTab,setFeedTab] = useState("fotos"); // fotos | resenas
 
-  const [quedarEn,setQuedarEn] = useState(null); // null | { bar } : abre el formulario de quedada
-  const verQuedadas = () => { setSelectedBar(null); setTab("feed"); setFeedTab("quedadas"); };
-  const proponerQuedada = (bar,hoy=false) => { setQuedarEn({bar,hoy}); verQuedadas(); };
+  // Subir fotos: el botón de la cámara abre la galería (o la cámara) del móvil y, al elegir, sale el formulario ya con ellas
+  const [subir,setSubir] = useState(null); // null | { archivos, barId, dia }
+  const elegirFotos = useRef(null), paraFotos = useRef({});
+  const pedirFotos = (opciones={}) => { paraFotos.current = opciones; elegirFotos.current?.click(); };
+  const [visor,setVisor] = useState(null); // null | { fotos, i } : fotos a pantalla completa
+  const [historiaVista,setHistoriaVista] = useState(null); // null | { uid, i, cola }
 
   const [contarProblema,setContarProblema] = useState(false);
   const [verProblemas,setVerProblemas] = useState(false);
@@ -385,12 +430,12 @@ export default function App() {
   // Botón «atrás» del móvil: de la pantalla de abajo a la de arriba
   const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
   useAtras([
-    {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
+    {abierta:!!session&&tab!=="feed",cerrar:()=>setTab("feed")},
+    {abierta:!!historiaVista,cerrar:()=>setHistoriaVista(null)},
     {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
     {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
     {abierta:!!pedirAvisos,cerrar:()=>setPedirAvisos(null)},
     {abierta:showNotifs,cerrar:()=>setShowNotifs(false)},
-    {abierta:showNewPost,cerrar:()=>setShowNewPost(false)},
     {abierta:showAdd,cerrar:()=>{setShowAdd(false);setPendingCoords(null)}},
     {abierta:!!selectedBar,cerrar:()=>setSelectedBar(null)},
     {abierta:!!perfilVer,cerrar:()=>setPerfilVer(null)},
@@ -400,7 +445,9 @@ export default function App() {
     {abierta:contarProblema,cerrar:()=>setContarProblema(false)},
     {abierta:verProblemas,cerrar:()=>setVerProblemas(false)},
     {abierta:novedadesAbiertas,cerrar:()=>{ if(hayNovedades(profile)&&userId) marcarVistas(userId); setNovedades(false); }},
+    {abierta:!!subir,cerrar:()=>setSubir(null)},
     {abierta:!!fotoGrande,cerrar:()=>setFotoGrande(null)},
+    {abierta:!!visor,cerrar:()=>setVisor(null)},
   ]);
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
@@ -413,7 +460,7 @@ export default function App() {
   </div></>;
 
   const borrarCuenta = async () => {
-    const ok = await confirmar("¿Borrar tu cuenta?",{boton:"Borrar mi cuenta",detalle:"Se borran tu perfil, tus opiniones, fotos, posts y quedadas. Los bares que añadiste se quedan para el resto, sin tu nombre. No se puede deshacer."});
+    const ok = await confirmar("¿Borrar tu cuenta?",{boton:"Borrar mi cuenta",detalle:"Se borran tu perfil, tus opiniones y tus fotos. Los bares que añadiste se quedan para el resto, sin tu nombre. No se puede deshacer."});
     if(!ok) return;
     try { await borrarMiCuenta(); toast("Cuenta borrada. Gracias por haber estado en Barrio"); setTimeout(()=>window.location.replace("/"),1200); }
     catch(e) { console.error(e); toast("No se pudo borrar la cuenta. Prueba otra vez o cuéntanoslo","error"); }
@@ -464,7 +511,6 @@ export default function App() {
     if(!(await enviar(t))) setCommentInputs(p=>({...p,[clave]:p[clave]||t}));
   };
   const sendComment = resenaId => enviarComentario(resenaId,t=>postComment(resenaId,t));
-  const sendPostComment = postId => enviarComentario(`post-${postId}`,t=>addPostComment(postId,t));
 
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
   // Un aviso puede ser de otro de tus grupos: se cambia a él antes de abrirlo
@@ -475,15 +521,21 @@ export default function App() {
   };
   // Baja hasta una tarjeta en cuanto aparece (puede estar cargándose)
   const bajarA = idTarjeta => { let n=0; const ver=()=>{ const el=document.getElementById(idTarjeta); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); else if(n++<30) setTimeout(ver,200); }; setTimeout(ver,300); };
-  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); refetchPosts(); setTab("feed"); setFeedTab("posts"); bajarA(`post-${postId}`); };
-  const abrirQuedada = async id => { await irAlGrupoDe("quedadas",id); refetchQuedadas(); verQuedadas(); if(id) bajarA(`quedada-${id}`); };
+  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); refetchPosts(); setTab("feed"); setFeedTab("fotos"); bajarA(`post-${postId}`); };
+  // Tras publicar se va al feed del grupo donde ha salido, arriba del todo
+  const fotoPublicada = async ({dia,grupoId}) => {
+    setSubir(null); setSelectedBar(null); setPerfilVer(null);
+    if(!dia&&grupoId!==grupo.id) cambiarGrupo(grupoId);
+    setTab("feed"); setFeedTab("fotos"); window.scrollTo({top:0});
+    const inicial = await tocaPreguntar(); // si no tiene los avisos activados, ahora es cuando sirven de algo
+    if(inicial) setPedirAvisos(inicial); else toast(dia?"Historia publicada ✓":"Publicado ✓");
+  };
 
   // Abre lo que anuncia un aviso, se toque en la campanita o en el móvil
   const abrirAviso = n => {
     setShowNotifs(false);
     if(n.type==="problema") return setVerProblemas(true);
     if(n.historia_respuestas) return setRespuestasDe(n.historia_respuestas.historia_id);
-    if(n.quedada_id||n.type.startsWith("quedada")) return abrirQuedada(n.quedada_id);
     if(n.post_id) return abrirPost(n.post_id);
     if(n.bar_id) {
       const otro = !grupo.ids.includes(n.from_user_id)&&grupos.find(g=>g.ids.includes(n.from_user_id));
@@ -494,7 +546,7 @@ export default function App() {
   alTocarAviso.current = async id => {
     // Se quita lo que haya delante, menos los formularios a medias
     [setShowNotifs,setShowGrupos,setShowAjustes,setVerProblemas].forEach(f=>f(false));
-    [setSelectedBar,setPerfilVer,setDebatePost,setRespuestasDe,setFotoGrande].forEach(f=>f(null));
+    [setSelectedBar,setPerfilVer,setDebatePost,setRespuestasDe,setFotoGrande,setVisor,setHistoriaVista].forEach(f=>f(null));
     setNovedades(false); // sin darlas por vistas: saldrán la próxima vez
     try {
       const n = await abrirUna(id);
@@ -508,64 +560,8 @@ export default function App() {
   const myPosts = feed.filter(f=>f.user_id===userId);
   const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1).replace(".",",") : "—";
 
-  const tarjetaPost = (post,pi) => (
-    <div key={`p-${post.id}`} id={`post-${post.id}`} className="feed-card">
-      <div className="feed-header">
-        <Avatar profile={post.profiles} size={30} bgIdx={pi+10} onClick={()=>abrirPerfil(post.user_id)}/>
-        <div>
-          <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
-          {post.bar_id
-            ? <div className="feed-bar-ref" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirFotosBar(post.bar_id)} onKeyDown={tecla(()=>abrirFotosBar(post.bar_id))}><Icono n="pin"/>{post.bares?.name}</div>
-            : <div className="feed-bar-ref"><Icono n="chat"/>Post libre</div>}
-        </div>
-        <span className="feed-time">{timeAgo(post.created_at)}</span>
-        {(post.user_id===userId || (grupo.soyAdmin&&!grupo.ids.includes(post.user_id))) && (
-          <button aria-label="Eliminar post" onClick={async()=>{ if(await confirmar('¿Eliminar este post?', post.bar_fotos?.length ? { detalle: 'Sus fotos se borrarán también de la ficha del bar.' } : undefined)) deletePost(post.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:14,padding:0}}><Icono n="cerrar" size={16} solo/></button>
-        )}
-      </div>
-      <ConQuien etiquetas={post.post_etiquetas} userId={userId} esMio={post.user_id===userId} onGuardar={(antes,ahora)=>cambiarEtiquetas(post.id,antes,ahora)} onOpenProfile={abrirPerfil} onQuitarme={async()=>{ if(await confirmar("¿Quitarte de este post?")) quitarEtiqueta(post.id) }}/>
-      {post.image_url&&<img className="feed-img" src={post.image_url} alt=""/>}
-      {post.bar_fotos?.length>0&&<FotosPost fotos={post.bar_fotos} bar={post.bares?.name} onOpenBar={()=>abrirFotosBar(post.bar_id)}/>}
-      {post.text&&<div className="feed-body"><div className="feed-text">{post.text}</div></div>}
-
-      {/* Post comments */}
-      <div className="comments-wrap">
-        {(post.post_comentarios||[]).map((c,ci)=>(
-          <div key={c.id} className="comment-row">
-            <Avatar profile={c.profiles} size={24} bgIdx={ci+5} onClick={()=>abrirPerfil(c.user_id)}/>
-            <div className="c-body">
-              <div className="c-user" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(c.user_id)} onKeyDown={tecla(()=>abrirPerfil(c.user_id))}>{c.profiles?.display_name||"Alguien"}</div>
-              <div className="c-text">{c.text}</div>
-            </div>
-            {c.user_id===userId&&<button aria-label="Eliminar comentario" onClick={()=>deletePostComment(c.id)} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0}}><Icono n="cerrar" size={16} solo/></button>}
-          </div>
-        ))}
-        <div className="add-comment-row">
-          <Avatar profile={profile} size={24}/>
-          <input
-            value={commentInputs[`post-${post.id}`]||""}
-            onChange={e=>setCommentInputs(p=>({...p,[`post-${post.id}`]:e.target.value}))}
-            onKeyDown={e=>e.key==="Enter"&&sendPostComment(post.id)}
-            placeholder="Comenta..."
-          />
-          <button className="send-btn" aria-label="Enviar comentario" onClick={()=>sendPostComment(post.id)}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div className="feed-actions-row">
-        <button className={`action-btn${post.userLiked?" liked":""}`} onClick={()=>togglePostLike(post.id,post.userLiked)}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill={post.userLiked?"var(--red)":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-          {post.likeCount}
-        </button>
-        <button className="action-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
-          {(post.post_comentarios||[]).length}
-        </button>
-      </div>
-    </div>
-  );
+  const avatar = (perfil,uid,size) => <Avatar profile={perfil} size={size} bgIdx={Math.max(0,grupo.ids.indexOf(uid))} onClick={()=>abrirPerfil(uid)}/>;
+  const consejo = <Consejo grupo={grupo} bares={bares} cargando={baresLoading} userId={userId} onAbrirBar={bar=>abrirBar(bar,"opinion")}/>;
   const tarjetaResena = (post,pi) => (
     <div key={`r-${post.id}`} className={`feed-card${post.isHot?" hot":""}`}>
       {post.isHot&&<div className="hot-banner"><Icono n="fuego"/>Opinión caliente en {post.bares?.name}</div>}
@@ -575,7 +571,7 @@ export default function App() {
           <div className="feed-user-name" style={{cursor:"pointer"}} role="button" tabIndex={0} onClick={()=>abrirPerfil(post.user_id)} onKeyDown={tecla(()=>abrirPerfil(post.user_id))}>{post.profiles?.display_name||"Alguien"}</div>
           <div className="feed-bar-ref"><Icono n="pin"/>{post.bares?.name}</div>
         </div>
-        <span className="feed-time">{timeAgo(post.created_at)}</span>
+        <span className="feed-time">{hace(post.created_at)}</span>
       </div>
       {post.image_url&&<img className="feed-img" src={post.image_url} alt="Bar"/>}
       <div className="feed-body">
@@ -637,10 +633,6 @@ export default function App() {
       </div>
     </div>
   );
-  const enFeed = [
-    ...(feedTab==="resenas"?[]:posts.map((p,i)=>({fecha:p.created_at,pinta:()=>tarjetaPost(p,i)}))),
-    ...(feedTab==="posts"?[]:feed.map((r,i)=>({fecha:r.created_at,pinta:()=>tarjetaResena(r,i)}))),
-  ].filter(x=>feedTab!=="todo"||new Date(x.fecha)>=desdeCuando(posts,feed)).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
 
   return (
     <GrupoContext.Provider value={grupo}>
@@ -668,11 +660,7 @@ export default function App() {
 
         {tab==="ranking" && (
           <div className="section">
-            <Consejo grupo={grupo} bares={bares} cargando={baresLoading} userId={userId} onAbrirBar={bar=>abrirBar(bar,"opinion")}/>
-
-            <ProximaQuedada quedadas={quedadas} userId={userId} onAbrir={verQuedadas} onToggleAsistencia={apuntarse}/>
-
-            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onQuedar={bar=>proponerQuedada(bar,true)} alLado={quedadas.length===0&&<ProponerHoy onProponer={()=>proponerQuedada(null,true)}/>}/>
+            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)} onAnadir={()=>setShowAdd(true)}/>
 
             <div className="rank-header">
               <div className="toggle-wrap" style={{flexShrink:0}}>
@@ -734,7 +722,7 @@ export default function App() {
               <div className="empty-state">
                 <div className="emoji">🍺</div>
                 <div className="title">{enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
-                <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Sé el primero en añadir uno con el botón +"}</div>
+                <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Empieza tú con «Añadir un bar»"}</div>
               </div>
             )}
           </div>
@@ -758,48 +746,47 @@ export default function App() {
 
         {tab==="feed" && (
           <div className="section">
-            <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} onVerRespuestas={setRespuestasDe} historias={historias} userId={userId} onAdd={addHistoria} uploadImage={uploadImage} onDelete={refetchHistorias} />
+            <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} perfil={profile} historias={historias} userId={userId} vista={historiaVista} onVista={setHistoriaVista} onNueva={()=>pedirFotos({dia:true})} onInvitar={()=>setShowGrupos(true)} onPerfil={abrirPerfil} onVerRespuestas={setRespuestasDe} onDelete={refetchHistorias}/>
 
-            {/* Feed sub-tabs */}
-            <div style={{display:"flex",gap:3,background:"var(--gray-100)",borderRadius:10,padding:3,margin:"10px 12px 0"}}>
-              {[["todo","Todo"],["resenas","Reseñas"],["posts","Posts"],["quedadas","Quedadas"]].map(([id,label])=>(
-                <button key={id} onClick={()=>setFeedTab(id)} style={{flex:1,padding:"6px 2px",border:"none",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",background:feedTab===id?"var(--paper)":"none",color:feedTab===id?"var(--ink)":"var(--gray-600)",boxShadow:feedTab===id?"0 1px 3px rgba(0,0,0,0.1)":"none",fontFamily:"var(--font-display)"}}>
-                  {label}
-                </button>
+            <div className="feed-pestanas" role="tablist" aria-label="Qué ver">
+              {[["fotos","Fotos"],["resenas","Reseñas"]].map(([id,label])=>(
+                <button key={id} role="tab" aria-selected={feedTab===id} onClick={()=>setFeedTab(id)}>{label}</button>
               ))}
             </div>
 
-            {/* New post button */}
-            {(feedTab==="todo"||feedTab==="posts") && (
-              <div style={{padding:"10px 12px 0"}}>
-                <button onClick={()=>setShowNewPost(true)} style={{width:"100%",padding:"11px 14px",background:"var(--gray-50)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)",cursor:"pointer",textAlign:"left",color:"var(--gray-400)",fontSize:13,fontFamily:"var(--font-body)",display:"flex",alignItems:"center",gap:10}}>
-                  <Avatar profile={profile} size={28} />
-                  ¿Qué está pasando en el barrio?
-                </button>
-              </div>
-            )}
+            {/* Las fotos del grupo, la más reciente primero. El consejo del día va detrás de la primera, para no taparla */}
+            {feedTab==="fotos" && <>
+              {posts.length===0 && consejo}
+              {posts.map((post,i)=>(
+                <Fragment key={post.id}>
+                  <TarjetaFoto post={post} userId={userId} avatar={avatar} cuando={hace(post.created_at)}
+                    puedeBorrar={post.user_id===userId||(grupo.soyAdmin&&!grupo.ids.includes(post.user_id))}
+                    onPerfil={abrirPerfil} onBar={abrirFotosBar} onVerFotos={(fotos,n)=>setVisor({fotos,i:n})}
+                    onLike={togglePostLike} onComentar={addPostComment} onBorrarComentario={deletePostComment} onBorrar={deletePost}
+                    onEtiquetas={cambiarEtiquetas} onQuitarme={quitarEtiqueta}/>
+                  {i===0 && consejo}
+                </Fragment>
+              ))}
+              {posts.length===0 && (postsLoading ? <SkelFotos/> : (
+                <div className="empty-state">
+                  <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="camara" size={44} solo/></div>
+                  <div className="title">Aquí irán vuestras fotos</div>
+                  <div style={{marginBottom:18}}>Solo las ve la gente de «{grupo.nombre}»</div>
+                  <button className="primary-btn" style={{width:"auto",padding:"12px 22px"}} onClick={()=>pedirFotos()}>Subir la primera</button>
+                </div>
+              ))}
+            </>}
 
-            {/* Quedadas tab */}
-            {feedTab==="quedadas" && (
-              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={proponer} onEditQuedada={editQuedada} onToggleAsistencia={apuntarse} onDeleteQuedada={deleteQuedada} /></Suspense>
-            )}
-
-            {/* Stats tab */}
-            {feedTab==="stats" && (
-              <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>
-            )}
-
-            {/* Posts y reseñas, lo más reciente primero */}
-            {(feedTab==="todo"||feedTab==="posts"||feedTab==="resenas") && (
+            {feedTab==="resenas" && (
               <div className="feed-wrap">
-                {enFeed.map(x=>x.pinta())}
-                {enFeed.length===0&&((feedTab!=="posts"&&feedLoading)||(feedTab!=="resenas"&&postsLoading)
-                  ? <SkelFeed/>
-                  : <div className="empty-state">
-                      <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
-                      <div className="title">{feedTab==="posts"?"Aún no hay posts":feedTab==="resenas"?"Aún no hay reseñas":"El feed está vacío"}</div>
-                      <div>{feedTab==="posts"?"Cuenta algo al grupo con el botón de arriba":"Añade un bar y escribe la primera reseña"}</div>
-                    </div>)}
+                {feed.map(tarjetaResena)}
+                {feed.length===0&&(feedLoading ? <SkelFeed/> : (
+                  <div className="empty-state">
+                    <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
+                    <div className="title">Aún no hay reseñas</div>
+                    <div>Abre un bar del ranking y da tu opinión</div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -830,6 +817,8 @@ export default function App() {
               <div className="stat-cell"><div className="stat-num">{bares.filter(b=>b.added_by===userId).length}</div><div className="stat-label">Bares añadidos</div></div>
               <div className="stat-cell"><div className="stat-num">{myAvg}</div><div className="stat-label">Nota media</div></div>
             </div>
+
+            <CuadriculaFotos posts={posts} personaId={userId} onAbrir={abrirPost}/>
 
             {/* Mis bares añadidos */}
             {bares.filter(b=>b.added_by===userId).length>0 && (
@@ -867,33 +856,28 @@ export default function App() {
           </div>
         )}
 
-        <div className="bottom-nav">
+        <nav className="bottom-nav" aria-label="Secciones">
           {[
+            {id:"feed",label:"Inicio",d:"M3 10.8L12 3.5l9 7.3M5.2 9.2V20h13.6V9.2M9.8 20v-5.6h4.4V20"},
             {id:"ranking",label:"Ranking",d:"M3 21v-6h6v6M9 21V6h6v15M15 21v-4h6v4M2 21h20M11 10.5l1.5-1.5v6"},
+            null,
             {id:"mapa",label:"Mapa",d:"M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13V7m0 13l6-3m-6-10l6-3m0 16l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9"},
-          ].map(n=>(
-            <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} onClick={()=>setTab(n.id)}>
-              <svg viewBox="0 0 24 24"><path d={n.d}/></svg>{n.label}
-            </button>
-          ))}
-          <button className="nav-fab" onClick={()=>setShowAdd(true)}>
-            <div className="fab-circle">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            </div>
-          </button>
-          {[
-            {id:"feed",label:"Feed",d:"M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1M19 20a2 2 0 002-2V8a2 2 0 00-2-2h-5M8 12h3m-3 4h8M8 8h1"},
             {id:"perfil",label:"Perfil",d:"M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"},
-          ].map(n=>(
-            <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} onClick={()=>setTab(n.id)}>
+          ].map(n=>n ? (
+            <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} aria-current={tab===n.id?"page":undefined} onClick={()=>{ if(tab===n.id) window.scrollTo({top:0,behavior:"smooth"}); else { setTab(n.id); window.scrollTo({top:0}); } }}>
               <svg viewBox="0 0 24 24"><path d={n.d}/></svg>{n.label}
             </button>
+          ) : (
+            <button key="camara" className="nav-fab" aria-label="Subir foto" onClick={()=>pedirFotos()}>
+              <div className="fab-circle"><Icono n="camara" size={24} solo style={{color:"white"}}/></div>
+            </button>
           ))}
-        </div>
+        </nav>
+        <input ref={elegirFotos} type="file" accept="image/*" multiple hidden onChange={e=>{ const archivos=[...e.target.files]; e.target.value=""; if(archivos.length) setSubir({archivos,...paraFotos.current}); }}/>
 
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
-        {pedirAvisos&&<PedirAvisos userId={userId} {...pedirAvisos} onClose={()=>setPedirAvisos(null)}/>}
+        {pedirAvisos&&<PedirAvisos userId={userId} inicial={pedirAvisos} onClose={()=>setPedirAvisos(null)}/>}
         {showAjustes&&<Suspense fallback={null}><Ajustes userId={userId} correo={session.user.email} onProblema={()=>setContarProblema(true)} onVerProblemas={llevaLaApp?()=>{setShowAjustes(false);setVerProblemas(true)}:null} onNovedades={conocioLoAnterior(profile)?()=>{setShowAjustes(false);setNovedades(true)}:null} onSalir={()=>{setShowAjustes(false);signOut()}} onBorrarCuenta={borrarCuenta} onClose={()=>setShowAjustes(false)}/></Suspense>}
         {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
@@ -901,13 +885,14 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onQuedar={proponerQuedada} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} uploadImage={uploadImage} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
-        {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} allProfiles={bares.flatMap(b=>b.resenas||[]).map(r=>r.profiles).filter(Boolean)} onClose={()=>setSelectedBar(null)} onRefresh={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
         {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={abrirAviso}/>}
-        {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
+        {subir&&<SubirFoto archivos={subir.archivos} barInicial={subir.barId} diaInicial={subir.dia} grupo={grupo} grupos={grupos} bares={bares} userId={userId} uploadImage={uploadImage} onCrearBar={b=>addBar({name:b.name,...b.coords},{avisar:false})} onPublicar={publicarFotos} onHistoria={addHistorias} onHecho={fotoPublicada} onClose={()=>setSubir(null)}/>}
+        {visor&&<Visor fotos={visor.fotos} inicial={visor.i} onClose={()=>setVisor(null)}/>}
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
         <UIHost/>
       </div>

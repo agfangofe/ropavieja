@@ -5,9 +5,10 @@ import { computeBadges } from '../lib/badges'
 import Estrellas from './Estrellas'
 import FotoAmpliada from './FotoAmpliada'
 import PerfilExtras from './PerfilExtras'
+import CuadriculaFotos from './CuadriculaFotos'
 
 // Ficha de otra persona del grupo: sus datos, logros, estadísticas, opiniones y bares añadidos.
-export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBar }) {
+export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBar, onVerPost }) {
   const [perfil, setPerfil] = useState(null)
   const [resenas, setResenas] = useState(null)
   const [ampliada, setAmpliada] = useState(false)
@@ -58,6 +59,8 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
           <div className="stat-cell"><div className="stat-num">{anadidos.length}</div><div className="stat-label">Bares añadidos</div></div>
           <div className="stat-cell"><div className="stat-num">{media != null ? media.toFixed(1).replace('.', ',') : '—'}</div><div className="stat-label">Nota media</div></div>
         </div>
+
+        <CuadriculaFotos posts={posts} personaId={personaId} onAbrir={onVerPost} />
 
         <div className="profile-section">
           <div className="section-label">Sus opiniones</div>

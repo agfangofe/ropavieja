@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import Icono from './Icono'
-import { mitad } from './ProximaQuedada'
 import { distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 
 // «¿Dónde vamos hoy?»: un bar al azar, pero cerca y que no esté mal puntuado.
@@ -19,6 +18,9 @@ function ubicacion() {
   })
 }
 
+// Dos botones a la par: añadir un bar y que decida el azar
+const mitad = { flex: '1 1 0', minWidth: 0, minHeight: 58, padding: '10px 14px', borderRadius: 'var(--radius-lg)', textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--font-display)' }
+
 const peso = b => b.avgScore == null ? 1 : Math.max(0.5, (b.avgScore - 2) ** 2) // 3 → 1, 4 → 4, 5 → 9
 
 function sortear(lista, evitar) {
@@ -28,8 +30,7 @@ function sortear(lista, evitar) {
   return opciones[opciones.length - 1]
 }
 
-// alLado: otro botón con el que compartir la fila; sin él, ocupa todo el ancho
-export default function DondeVamos({ bares, onVerBar, onQuedar, alLado }) {
+export default function DondeVamos({ bares, onVerBar, onAnadir }) {
   const [res, setRes] = useState(null) // { bar, metros, aviso } | { vacio }
   const [buscando, setBuscando] = useState(false)
 
@@ -60,10 +61,13 @@ export default function DondeVamos({ bares, onVerBar, onQuedar, alLado }) {
   return (
     <div style={{ padding: '12px 12px 0' }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        {alLado}
+        <button onClick={onAnadir} style={{ ...mitad, background: 'var(--paper)', border: '1px solid var(--red)', color: 'var(--ink)' }}>
+          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="cerveza"/>Añadir un bar</div>
+          <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 2 }}>¿Falta alguno?</div>
+        </button>
         <button onClick={tirar} disabled={buscando} style={{ ...mitad, background: 'var(--chrome)', border: '1px solid var(--border-strong)', color: 'var(--on-chrome)' }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="dados"/>{alLado ? '¿Dónde vamos?' : '¿Dónde vamos hoy?'}</div>
-          <div style={{ fontSize: 12, color: '#A9A59D', marginTop: 2 }}>{buscando ? 'Mirando cerca…' : alLado ? 'Que decida el azar' : 'Que decida el azar (entre los buenos y cercanos)'}</div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}><Icono n="dados"/>¿Dónde vamos?</div>
+          <div style={{ fontSize: 12, color: '#A9A59D', marginTop: 2 }}>{buscando ? 'Mirando cerca…' : 'Que decida el azar'}</div>
         </button>
       </div>
       {res && (
@@ -74,7 +78,6 @@ export default function DondeVamos({ bares, onVerBar, onQuedar, alLado }) {
             <div className="donde-sub">{[res.metros != null && res.metros < 20000 && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
             {res.aviso && <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
-              <button style={enlace} onClick={() => onQuedar(res.bar)}><Icono n="quedada"/>Quedar aquí hoy</button>
               <button style={enlace} onClick={() => onVerBar(res.bar)}>Ver bar</button>
               <button style={enlace} onClick={tirar}><Icono n="dados"/>Otro</button>
             </div>

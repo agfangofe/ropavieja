@@ -11,6 +11,7 @@ export default function ConQuien({ etiquetas, userId, esMio, onOpenProfile, onQu
   const [guardando, setGuardando] = useState(false)
   const lista = etiquetas || []
   const n = lista.length
+  const yo = lista.some(e => e.user_id === userId), otros = lista.filter(e => e.user_id !== userId)
   if (!n && !esMio) return null
 
   async function guardar() {
@@ -21,7 +22,7 @@ export default function ConQuien({ etiquetas, userId, esMio, onOpenProfile, onQu
   }
 
   if (elegidos) return (
-    <div style={{ padding:'2px 14px 10px' }}>
+    <div style={{ padding:'6px 0 10px' }}>
       <SelectorAmigos userId={userId} elegidos={elegidos} onChange={setElegidos} disabled={guardando} />
       <div style={{ display:'flex', gap:8 }}>
         <button type="button" onClick={guardar} disabled={guardando} style={{ background:'var(--red)', color:'white', border:'none', borderRadius:8, padding:'8px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>{guardando ? 'Guardando...' : 'Guardar'}</button>
@@ -32,15 +33,15 @@ export default function ConQuien({ etiquetas, userId, esMio, onOpenProfile, onQu
 
   const editar = () => setElegidos(lista.map(e => e.user_id))
   return (
-    <div style={{ padding:'0 14px 8px', fontSize:12, color:'var(--gray-600)' }}>
-      {n > 0 && <><Icono n="amigos"/>con {lista.map((e, i) => (
+    <div className="con-quien" style={{ color:'var(--gray-600)' }}>
+      {n > 0 && <><Icono n="amigos"/>{otros.length > 0 && 'con '}{otros.map((e, i) => (
         <Fragment key={e.user_id}>
-          {i > 0 && (i === n - 1 ? ' y ' : ', ')}
-          <span role="button" tabIndex={0} onClick={() => onOpenProfile(e.user_id)} style={{ fontWeight:700, color:'var(--ink)', cursor:'pointer' }}>{e.profiles?.display_name?.trim() || 'alguien'}</span>
+          {i > 0 && (i === otros.length - 1 && !yo ? ' y ' : ', ')}
+          <span role="button" tabIndex={0} onClick={() => onOpenProfile(e.user_id)} style={{ fontWeight:700, color:'var(--ink)', cursor:'pointer' }}>{e.profiles?.display_name?.trim().split(' ')[0] || 'alguien'}</span>
         </Fragment>
-      ))}</>}
+      ))}{yo && <>{otros.length > 0 && ' y '}<b style={{ color:'var(--ink)' }}>contigo</b></>}</>}
       {esMio && <button type="button" onClick={editar} style={n ? enlace : { ...enlace, paddingLeft:0, textDecoration:'none', fontWeight:600 }}>{n ? 'Cambiar' : <><Icono n="amigos"/>Etiquetar amigos</>}</button>}
-      {lista.some(e => e.user_id === userId) && <button type="button" onClick={onQuitarme} style={enlace}>Quitarme</button>}
+      {yo && <button type="button" onClick={onQuitarme} style={enlace}>Quitarme</button>}
     </div>
   )
 }

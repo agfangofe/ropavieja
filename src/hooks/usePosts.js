@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { chk, toast } from '../lib/ui'
+import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
 import { leerCopia, guardarCopia } from '../lib/copia'
@@ -53,10 +54,19 @@ export function usePosts(userId, grupo) {
   const gente = grupo?.ids.join()
   useEffect(() => { fetch() }, [fetch, gente])
 
-  async function createPost({ text, image_url, amigos }) {
-    const { data: post, error } = await supabase.from('posts').insert({ user_id: userId, grupo_id: grupoId, text, image_url }).select('id').single()
-    if (error) throw error
+  useAlVolver(fetch)
+
+  // Fotos ya subidas (urls) → una publicación en el grupo elegido, con su texto, su bar y sus amigos si los hay
+  async function publicarFotos({ urls, texto, bar_id, amigos, grupo: destino }) {
+    const { data: post } = await chk(supabase.from('posts').insert({ user_id: userId, grupo_id: destino.id, bar_id, text: texto }).select('id').single())
+    try {
+      const t = Date.now() // un milisegundo entre fotos, para que conserven el orden en que se eligieron
+      await chk(supabase.from('bar_fotos').insert(urls.map((image_url, i) => ({ bar_id, user_id: userId, image_url, post_id: post.id, created_at: new Date(t + i).toISOString() }))))
+    } catch (e) { await supabase.from('posts').delete().eq('id', post.id); throw e }
     await etiquetar(post.id, amigos)
+    // Los etiquetados ya reciben su propio aviso
+    const avisar = destino.ids.filter(id => id !== userId && !amigos.includes(id))
+    if (avisar.length) await chk(supabase.from('notificaciones').insert(avisar.map(id => ({ user_id: id, from_user_id: userId, type: 'new_photo', bar_id, post_id: post.id })))).catch(e => console.error('notif error', e))
     fetch()
   }
 
@@ -88,8 +98,12 @@ export function usePosts(userId, grupo) {
   }
 
   async function toggleLike(postId, liked) {
-    if (liked) await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', userId)
-    else await supabase.from('post_likes').insert({ post_id: postId, user_id: userId })
+    // Se marca al instante; la recarga confirma después
+    setPosts(p => p.map(x => x.id !== postId ? x : { ...x, userLiked: !liked, post_likes: liked ? x.post_likes.filter(l => l.user_id !== userId) : [...x.post_likes, { user_id: userId }] }))
+    const { error } = liked
+      ? await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', userId)
+      : await supabase.from('post_likes').insert({ post_id: postId, user_id: userId })
+    if (error) toast('No se pudo guardar', 'error')
     fetch()
   }
 
@@ -106,9 +120,5 @@ export function usePosts(userId, grupo) {
     fetch()
   }
 
-  async function uploadImage(file, uploadFn) {
-    return uploadFn(file)
-  }
-
-  return { posts, loading, createPost, deletePost, quitarEtiqueta, cambiarEtiquetas, toggleLike, addComment, deleteComment, refetch: fetch }
+  return { posts, loading, publicarFotos, deletePost, quitarEtiqueta, cambiarEtiquetas, toggleLike, addComment, deleteComment, refetch: fetch }
 }

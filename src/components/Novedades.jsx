@@ -17,8 +17,8 @@ function Punto({ emoji, titulo, children }) {
 const MAXIMO = 3
 const PUNTOS = [
   { v: 1, emoji: '👥', titulo: 'Ahora hay grupos', texto: g => `Tus opiniones y fotos solo las ve la gente de tus grupos. Toca «${g.nombre}», arriba, para crear otro o invitar.` },
+  { v: 11, emoji: '📸', titulo: 'Las fotos, lo primero', texto: () => 'Toca la cámara, elige y publica. ¿El bar no está? Escribe su nombre y se añade solo.' },
   { v: 10, emoji: '🏆', titulo: 'Un ranking más justo', texto: () => 'También cuenta cuánta gente ha votado. Y en «El mío» ves solo tus notas.' },
-  { v: 9, emoji: '🔁', titulo: 'Cambiar una quedada', texto: () => 'Toca el lápiz en la tuya. Avisamos a los apuntados.' },
   { v: 9, emoji: '🔔', titulo: 'Avisos directos', texto: () => 'Al tocar uno en el móvil, se abre lo que anuncia.' },
 ]
 

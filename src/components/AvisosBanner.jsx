@@ -17,7 +17,7 @@ export default function AvisosBanner({ userId, variante = 'banner', onCerrar }) 
   const box = { margin: fijo ? 0 : '10px 12px 0', padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--amber-light)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.45, display: 'flex', gap: 10, alignItems: 'flex-start' }
   const x = { marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--gray-600)', fontSize: 16, cursor: 'pointer', padding: 0, lineHeight: 1 }
 
-  if (estado === 'on') return <div style={box}><span style={{ fontSize: 20, display: 'flex' }}><Icono n="campana" size={22} solo/></span><div><b>Avisos activados</b><br />Este móvil te avisa de quedadas, bares nuevos, opiniones y comentarios.</div></div>
+  if (estado === 'on') return <div style={box}><span style={{ fontSize: 20, display: 'flex' }}><Icono n="campana" size={22} solo/></span><div><b>Avisos activados</b><br />Este móvil te avisa de fotos, comentarios, opiniones y bares nuevos.</div></div>
   if (estado === 'unsupported') return <div style={box}><span style={{ fontSize: 20, display: 'flex' }}><Icono n="campanaOff" size={22} solo/></span><div>Este navegador no admite avisos. Prueba a abrir Barrio en el móvil.</div></div>
 
   if (estado === 'ios-install') return (
@@ -40,7 +40,7 @@ export default function AvisosBanner({ userId, variante = 'banner', onCerrar }) 
     <div style={box}>
       <span style={{ fontSize: 20, display: 'flex' }}><Icono n="campana" size={22} solo/></span>
       <div style={{ flex: 1 }}>
-        <b>Que no se te pase una quedada</b><br />Te avisamos de quedadas, bares nuevos, opiniones y comentarios.
+        <b>Entérate cuando suban fotos</b><br />Te avisamos de fotos, comentarios, opiniones y bares nuevos.
         <div style={{ marginTop: 8 }}>
           <button onClick={activar} disabled={cargando} style={{ background: 'var(--red)', color: 'white', border: 'none', borderRadius: 10, padding: '8px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--font-display)' }}>
             {cargando ? 'Activando…' : 'Activar avisos'}

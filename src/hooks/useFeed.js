@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { leerCopia, guardarCopia } from '../lib/copia'
 import { toast } from '../lib/ui'
@@ -78,6 +79,8 @@ export function useFeed(userId, grupo) {
 
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetchFeed, userId, grupo])
+
+  useAlVolver(fetchFeed)
 
   async function toggleLike(resenaId, currentlyLiked) {
     if (currentlyLiked) {

@@ -1,7 +1,9 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { hace } from '../lib/fecha'
+import { anotarVista, leerVistas } from '../lib/vistas'
 
 function Avatar({ profile, size = 52 }) {
   const initials = profile?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
@@ -12,43 +14,70 @@ function Avatar({ profile, size = 52 }) {
   )
 }
 
-export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, historias, userId, onAdd, uploadImage, onDelete }) {
-  const [viewing, setViewing] = useState(null)
-  const [viewIdx, setViewIdx] = useState(0)
-  const [adding, setAdding] = useState(false)
-  const [caption, setCaption] = useState('')
-  const [preview, setPreview] = useState(null)
-  const [file, setFile] = useState(null)
-  const [destinos, setDestinos] = useState([grupo.id]) // grupos donde saldrá
-  const [saving, setSaving] = useState(false)
+const ANILLO = { nuevo: 'linear-gradient(135deg, var(--red), var(--amber))', visto: 'var(--gray-200)', ninguno: 'transparent' }
+
+// Una cara de la fila de arriba. anillo: 'nuevo' | 'visto' | 'ninguno'
+function Cara({ perfil, nombre, etiqueta, anillo, onClick, children }) {
+  return (
+    <div style={{ position:'relative', flexShrink:0, width:66 }}>
+      <button type="button" aria-label={etiqueta} onClick={onClick} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:5, width:'100%', padding:0, background:'none', border:'none', cursor:'pointer', fontFamily:'var(--font-body)' }}>
+        <span style={{ padding:2.5, borderRadius:'50%', background:ANILLO[anillo] }}>
+          <span style={{ display:'block', padding:2.5, borderRadius:'50%', background:'var(--paper)' }}><Avatar profile={perfil} size={52} /></span>
+        </span>
+        <span style={{ fontSize:12, color: anillo === 'nuevo' ? 'var(--ink)' : 'var(--gray-600)', fontWeight: anillo === 'nuevo' ? 600 : 400, maxWidth:'100%', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{nombre}</span>
+      </button>
+      {children}
+    </div>
+  )
+}
+
+// El grupo entero en una fila: primero quien tiene historias y detrás los demás.
+// vista: qué historia se está viendo, { uid, i, cola }, o null. Vive en App.jsx para que el botón «atrás» la cierre
+export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, userId, vista, onVista, onNueva, onInvitar, onPerfil, onVerRespuestas, onDelete }) {
   const [replyText, setReplyText] = useState('')
   const [sendingReply, setSendingReply] = useState(false)
-  const fileRef = useRef()
+  const [vistas, setVistas] = useState(leerVistas)
 
-  const byUser = {}
-  historias.forEach(h => {
-    if (!byUser[h.user_id]) byUser[h.user_id] = { profile: h.profiles, items: [] }
-    byUser[h.user_id].items.push(h)
+  // Las de cada persona, de la más antigua a la más nueva
+  const porPersona = new Map()
+  ;[...historias].sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach(h => {
+    if (!porPersona.has(h.user_id)) porPersona.set(h.user_id, { uid: h.user_id, profile: h.profiles, items: [] })
+    porPersona.get(h.user_id).items.push(h)
   })
-  const groups = Object.values(byUser)
+  const mias = porPersona.get(userId)
+  const nuevas = p => p.items.some(h => !vistas.has(h.id))
+  const amigos = [...porPersona.values()].filter(p => p.uid !== userId)
+    .sort((a, b) => nuevas(b) - nuevas(a) || b.items.at(-1).created_at.localeCompare(a.items.at(-1).created_at))
+  const sinHistorias = grupo.miembros.filter(m => m.id !== userId && !porPersona.has(m.id))
 
-  async function submitHistoria() {
-    if (!file || !destinos.length) return
-    setSaving(true)
-    try {
-      const url = await uploadImage(file)
-      await onAdd({ image_url: url, caption: caption.trim() || null, grupos: destinos })
-      setAdding(false); setDestinos([grupo.id]); setCaption(''); setPreview(null); setFile(null)
-      toast('Historia publicada ✓')
-    } catch(e) { console.error(e); toast('No se pudo subir la historia', 'error') }
-    finally { setSaving(false) }
+  const viewing = vista && porPersona.get(vista.uid)
+  const viewIdx = vista?.i ?? 0
+  const currentHistoria = viewing?.items[viewIdx]
+
+  // Por la primera sin ver. «cola»: a quién se pasa después; se fija al abrir, porque la fila se reordena según se ven
+  const abrir = p => onVista({ uid: p.uid, i: Math.max(0, p.items.findIndex(h => !vistas.has(h.id))), cola: amigos.map(a => a.uid) })
+  function pasar(paso) {
+    if (viewing.items[viewIdx + paso]) { onVista({ ...vista, i: viewIdx + paso }); return }
+    const n = vista.cola.indexOf(vista.uid)
+    const otra = n >= 0 ? porPersona.get(vista.cola[n + paso]) : null // al acabar las de alguien se pasa a la siguiente persona
+    if (otra) onVista({ ...vista, uid: otra.uid, i: paso > 0 ? 0 : otra.items.length - 1 })
+    else if (paso > 0) onVista(null)
   }
+
+  const verId = currentHistoria?.id
+  useEffect(() => {
+    if (!verId) return
+    anotarVista(verId)
+    setVistas(leerVistas())
+  }, [verId])
+  // Si la que se veía se ha borrado o ha caducado, se cierra
+  useEffect(() => { if (vista && !verId) onVista(null) }, [vista, verId, onVista])
 
   async function deleteHistoria(historia) {
     if (!(await confirmar('¿Eliminar esta historia?'))) return
     try { await chk(supabase.from('historias').delete().eq('id', historia.id)) } catch { toast('No se pudo eliminar', 'error'); return }
-    setViewing(null)
-    if (onDelete) onDelete()
+    onVista(null)
+    onDelete()
   }
 
   async function sendReply(emoji) {
@@ -69,32 +98,23 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
     finally { setSendingReply(false) }
   }
 
-  const currentHistoria = viewing?.items?.[viewIdx]
-
   return (
     <>
-      <div style={{ display:'flex', gap:10, padding:'12px 14px', overflowX:'auto', borderBottom:'1px solid var(--border)', background:'var(--paper)' }}>
-        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, flexShrink:0, cursor:'pointer' }} onClick={() => setAdding(true)}>
-          <div style={{ width:52, height:52, borderRadius:'50%', border:'2px dashed var(--gray-200)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:24, color:'var(--gray-400)' }}>+</div>
-          <span style={{ fontSize:12, color:'var(--gray-400)', whiteSpace:'nowrap' }}>Tu historia</span>
-        </div>
-        {groups.map((g, i) => (
-          <div key={i} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, flexShrink:0, cursor:'pointer' }} onClick={() => { setViewing(g); setViewIdx(0) }}>
-            <div style={{ padding:2, borderRadius:'50%', background:'linear-gradient(135deg, var(--red), var(--amber))' }}>
-              <div style={{ padding:2, borderRadius:'50%', background:'var(--paper)' }}>
-                <Avatar profile={g.profile} size={48} />
-              </div>
-            </div>
-            <span style={{ fontSize:12, color:'var(--ink)', whiteSpace:'nowrap', maxWidth:60, overflow:'hidden', textOverflow:'ellipsis' }}>
-              {g.profile?.display_name?.split(' ')[0]}
-            </span>
-          </div>
-        ))}
+      <div className="caras" aria-label={`Gente de ${grupo.nombre}`} role="group">
+        <Cara perfil={perfil} nombre="Tú" etiqueta={mias ? 'Ver tu historia' : 'Subir una historia'} anillo={mias ? (nuevas(mias) ? 'nuevo' : 'visto') : 'ninguno'} onClick={() => mias ? abrir(mias) : onNueva()}>
+          <button type="button" aria-label="Subir una historia" onClick={onNueva} style={{ position:'absolute', top:38, right:3, width:24, height:24, borderRadius:'50%', background:'var(--red)', border:'2.5px solid var(--paper)', color:'white', fontSize:15, fontWeight:700, lineHeight:1, padding:0, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>+</button>
+        </Cara>
+        {amigos.map(p => <Cara key={p.uid} perfil={p.profile} nombre={p.profile?.display_name?.split(' ')[0]} etiqueta={`Ver la historia de ${p.profile?.display_name}`} anillo={nuevas(p) ? 'nuevo' : 'visto'} onClick={() => abrir(p)} />)}
+        {sinHistorias.map(m => <Cara key={m.id} perfil={m} nombre={m.display_name?.split(' ')[0]} etiqueta={`Perfil de ${m.display_name}`} anillo="ninguno" onClick={() => onPerfil(m.id)} />)}
+        <button type="button" onClick={onInvitar} style={{ flexShrink:0, width:66, display:'flex', flexDirection:'column', alignItems:'center', gap:5, padding:0, background:'none', border:'none', cursor:'pointer', fontFamily:'var(--font-body)' }}>
+          <span style={{ width:52, height:52, margin:5, borderRadius:'50%', border:'1.5px dashed var(--border-strong)', color:'var(--gray-600)', display:'flex', alignItems:'center', justifyContent:'center' }}><Icono n="amigos" size={20} solo /></span>
+          <span style={{ fontSize:12, color:'var(--gray-600)' }}>Invitar</span>
+        </button>
       </div>
 
       {viewing && currentHistoria && (
         <div style={{ position:'fixed', inset:0, background:'black', zIndex:400, display:'flex', flexDirection:'column' }}>
-          <div style={{ display:'flex', gap:3, padding:'12px 12px 0' }}>
+          <div style={{ display:'flex', gap:3, padding:'max(12px, env(safe-area-inset-top)) 12px 0' }}>
             {viewing.items.map((_, i) => (
               <div key={i} style={{ flex:1, height:3, borderRadius:2, background: i <= viewIdx ? 'white' : 'rgba(255,255,255,0.35)' }} />
             ))}
@@ -103,20 +123,20 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
             <Avatar profile={viewing.profile} size={32} />
             <div>
               <div style={{ color:'white', fontSize:13, fontWeight:700 }}>{viewing.profile?.display_name}</div>
-              <div style={{ color:'rgba(255,255,255,0.6)', fontSize:12 }}>{currentHistoria.bares?.name || ''}</div>
+              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:12 }}>{[hace(currentHistoria.created_at), currentHistoria.bares?.name?.trim()].filter(Boolean).join(' · ')}</div>
             </div>
             <div style={{ marginLeft:'auto', display:'flex', gap:10, alignItems:'center' }}>
               {currentHistoria.user_id === userId && (
                 <button onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:12, cursor:'pointer', fontWeight:600 }}><Icono n="papelera" solo/></button>
               )}
-              <button aria-label="Cerrar" onClick={() => setViewing(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
+              <button aria-label="Cerrar" onClick={() => onVista(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
             </div>
           </div>
 
-          <div style={{ flex:1, position:'relative', display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ flex:1, minHeight:0, position:'relative', display:'flex', alignItems:'center', justifyContent:'center' }}>
             <img src={currentHistoria.image_url} alt="" style={{ maxWidth:'100%', maxHeight:'100%', objectFit:'contain' }} />
-            <div style={{ position:'absolute', left:0, top:0, width:'40%', height:'100%' }} onClick={() => setViewIdx(i => Math.max(0, i-1))} />
-            <div style={{ position:'absolute', right:0, top:0, width:'40%', height:'100%' }} onClick={() => setViewIdx(i => Math.min(viewing.items.length-1, i+1))} />
+            <div style={{ position:'absolute', left:0, top:0, width:'40%', height:'100%' }} onClick={() => pasar(-1)} />
+            <div style={{ position:'absolute', right:0, top:0, width:'40%', height:'100%' }} onClick={() => pasar(1)} />
           </div>
 
           {currentHistoria.caption && (
@@ -127,7 +147,7 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
 
           {currentHistoria.user_id === userId ? (
             <div style={{ padding:'10px 14px 24px', textAlign:'center' }}>
-              <button onClick={() => { setViewing(null); onVerRespuestas(currentHistoria.id) }} style={{ width:'100%', background:'rgba(255,255,255,0.15)', border:'1px solid rgba(255,255,255,0.3)', borderRadius:20, padding:'11px 14px', color:'white', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>Ver respuestas</button>
+              <button onClick={() => { onVista(null); onVerRespuestas(currentHistoria.id) }} style={{ width:'100%', background:'rgba(255,255,255,0.15)', border:'1px solid rgba(255,255,255,0.3)', borderRadius:20, padding:'11px 14px', color:'white', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>Ver respuestas</button>
               {grupos.length > 1 && <div style={{ color:'rgba(255,255,255,0.75)', fontSize:12, marginTop:8 }}>Sale en {grupos.filter(g => currentHistoria.grupos.includes(g.id)).map(g => g.nombre).join(', ')}</div>}
             </div>
           ) : <>
@@ -154,34 +174,6 @@ export default function HistoriasCarrusel({ grupo, grupos, onVerRespuestas, hist
             )}
           </div>
           </>}
-        </div>
-      )}
-
-      {adding && (
-        <div className="overlay" onClick={e => e.target===e.currentTarget && setAdding(false)}>
-          <div className="sheet">
-            <div className="sheet-handle" />
-            <div className="sheet-title">Nueva historia</div>
-            <input ref={fileRef} type="file" accept="image/*" style={{ display:'none' }} onChange={e => { const f=e.target.files[0]; if(!f) return; setFile(f); setPreview(URL.createObjectURL(f)) }} />
-            <div onClick={() => fileRef.current.click()} style={{ width:'100%', height:200, border:'1.5px dashed var(--gray-200)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', overflow:'hidden', marginBottom:12 }}>
-              {preview ? <img src={preview} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <div style={{ textAlign:'center', color:'var(--gray-400)' }}><div style={{ fontSize:36 }}><Icono n="camara" size={36} solo/></div><div style={{ fontSize:13, marginTop:6 }}>Toca para añadir foto</div></div>}
-            </div>
-            <input className="form-input" placeholder="¿Qué está pasando? (opcional)" value={caption} onChange={e => setCaption(e.target.value)} style={{ marginBottom:12 }} />
-            {grupos.length > 1 && (
-              <div role="group" aria-label="Grupos donde sale" style={{ marginBottom:14 }}>
-                <div style={{ fontSize:13, fontWeight:600, color:'var(--ink)', marginBottom:8 }}>¿En qué grupos sale?</div>
-                <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                  {grupos.map(g => {
-                    const on = destinos.includes(g.id)
-                    return <button key={g.id} aria-pressed={on} disabled={saving} onClick={() => setDestinos(d => on ? d.filter(x => x !== g.id) : [...d, g.id])} style={{ maxWidth:'100%', overflowWrap:'break-word', minHeight:40, padding:'8px 14px', borderRadius:20, border:`1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--paper)', color: on ? 'var(--paper)' : 'var(--ink)', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>{on ? '✓ ' : ''}{g.nombre}</button>
-                  })}
-                </div>
-                {!destinos.length && <div style={{ fontSize:13, color:'var(--red-dark)', marginTop:8 }}>Elige al menos un grupo</div>}
-              </div>
-            )}
-            <button className="primary-btn" onClick={submitHistoria} disabled={!file||saving||!destinos.length}>{saving?'Publicando...':'Publicar historia'}</button>
-            <button className="cancel-lnk" onClick={() => setAdding(false)}>Cancelar</button>
-          </div>
         </div>
       )}
     </>

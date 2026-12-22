@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
 import { toast } from '../lib/ui'
@@ -97,7 +98,10 @@ export function useBares(userId, grupo) {
     return () => { clearTimeout(t); supabase.removeChannel(channel) }
   }, [fetchBares, userId, grupo])
 
-  async function addBar(data) {
+  useAlVolver(fetchBares)
+
+  // avisar: false si el bar llega con una foto, que ya lleva su propio aviso. Devuelve el id del bar
+  async function addBar(data, { avisar = true } = {}) {
     const { data: nuevo, error } = await supabase.from('bares').insert({
       name: data.name.trim(),
       barrio: data.barrio,
@@ -120,17 +124,18 @@ export function useBares(userId, grupo) {
     }
 
     // Primera opinión, si se puso nota
-    if (data.nota || data.tapa_score) {
+    if (data.nota || data.tapa_score || data.review?.trim()) {
       await supabase.from('resenas').insert({
         bar_id: nuevo.id,
         user_id: userId,
         score: parseFloat(String(data.nota).replace(',', '.')) || null,
         tapa_score: data.tapa_score || null,
-        review_text: data.review || null,
+        review_text: data.review?.trim() || null,
       })
     }
     await fetchBares()
 
+    if (!avisar) return nuevo.id
     // Avisar al resto
     try {
       const otros = grupo.ids.filter(id => id !== userId)
@@ -138,6 +143,7 @@ export function useBares(userId, grupo) {
         await supabase.from('notificaciones').insert(otros.map(id => ({ user_id: id, from_user_id: userId, type: 'new_bar', bar_id: nuevo.id })))
       }
     } catch(e) { console.error('notif error', e) }
+    return nuevo.id
   }
 
   async function toggleFav(barId, currentlyFav) {

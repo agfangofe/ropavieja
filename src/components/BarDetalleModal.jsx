@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, lazy, Suspense } from 'react'
+import { cargar } from '../lib/carga'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
@@ -9,10 +10,13 @@ import IconoFavorito from './IconoFavorito'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 
-export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, uploadImage, onOpenProfile, esFav, onToggleFav, onQuedar, tabInicial = 'info' }) {
+const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
+
+export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onRefresh, onOpenProfile, esFav, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
   const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
+  const [sitio, setSitio] = useState(bar.lat != null ? { lat: bar.lat, lng: bar.lng } : null)
   const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
   const myResena = bar.resenas?.find(r => r.user_id === userId)
   const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
@@ -36,7 +40,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
   async function saveBarEdit() {
     setSaving(true)
     try {
-      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null }).eq('id', bar.id))
+      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null, lat: sitio?.lat ?? null, lng: sitio?.lng ?? null }).eq('id', bar.id))
       toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)
     } catch(e) { console.error(e); toast('No se pudo guardar el bar', 'error') }
@@ -173,7 +177,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {!editing && (
           <div style={{ display:'flex', gap:8, marginBottom:14 }}>
-            <button onClick={()=>onQuedar(bar)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}><Icono n="quedada"/>Quedar aquí</button>
+            <button onClick={onSubirFotos} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}><Icono n="camara"/>Subir foto</button>
             <button aria-pressed={esFav} onClick={()=>onToggleFav(bar.id,esFav)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:esFav?'var(--red-light)':'var(--gray-100)',color:esFav?'var(--red-dark)':'var(--ink)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)',display:'flex',alignItems:'center',justifyContent:'center',gap:6 }}><IconoFavorito activo={esFav} size={16}/> Favorito</button>
           </div>
         )}
@@ -181,7 +185,10 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
         {editing && (
           <div style={{ marginBottom:14 }}>
             <CamposPrecio valores={editForm} onChange={(campo,v)=>setEditForm(p=>({...p,[campo]:v}))} />
-            <button className="primary-btn" onClick={saveBarEdit} disabled={saving}>{saving?'Guardando...':'Guardar cambios'}</button>
+            <div className="form-label" style={{ marginTop:12 }}>Dónde está</div>
+            <p style={{ fontSize:12, color:'var(--gray-600)', marginBottom:6 }}>{sitio ? 'Toca el mapa o arrastra el pin para corregirlo.' : 'Toca el mapa para ponerlo.'}</p>
+            <Suspense fallback={<div style={{ height:220 }} />}><MiniMapa onLocationPick={setSitio} initialCoords={sitio} /></Suspense>
+            <button className="primary-btn" style={{ marginTop:12 }} onClick={saveBarEdit} disabled={saving}>{saving?'Guardando...':'Guardar cambios'}</button>
           </div>
         )}
 
@@ -199,6 +206,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
           <div>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:14 }}>
               {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
+              {bar.lat==null && <button type="button" onClick={()=>setEditing(true)} style={{ fontSize:12,fontWeight:600,color:'var(--red-dark)',padding:'3px 10px',background:'var(--red-light)',border:'none',borderRadius:20,cursor:'pointer',fontFamily:'var(--font-body)' }}><Icono n="pin"/>Ponerlo en el mapa</button>}
               {bar.barrio && <span style={{ fontSize:12,color:'var(--gray-600)',padding:'3px 8px',background:'var(--gray-100)',borderRadius:20 }}><Icono n="pin"/>{bar.barrio}</span>}
             </div>
             <div style={{ fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--gray-400)',textTransform:'uppercase',letterSpacing:1,marginBottom:8 }}>Opiniones del grupo</div>
@@ -227,7 +235,7 @@ export default function BarDetalleModal({ bar, userId, allProfiles, onClose, onR
 
         {/* GALERIA */}
         {tab==='galeria' && (
-          <GaleriaBar barId={bar.id} portada={bar.image_url} fotos={fotos} userId={userId} uploadImage={uploadImage} onRefresh={fetchFotos} />
+          <GaleriaBar portada={bar.image_url} fotos={fotos} userId={userId} onSubir={onSubirFotos} onVer={onVerFotos} onRefresh={fetchFotos} />
         )}
 
         {/* OPINION */}

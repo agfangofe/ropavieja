@@ -1,7 +1,6 @@
-import { cuando } from '../lib/fecha'
 import Icono from './Icono'
 
-const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', quedada_join:'amigos', quedada_cancel:'calendario', quedada_cambio:'reloj', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', quedada:'calendario', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
+const ICONS = { new_user:'saludo', historia_reply:'chat', problema:'ayuda', new_bar:'cerveza', new_opinion:'estrella', mention:'chat', like:'corazon', new_photo:'camara', post_comment:'chat', post_like:'corazon', post_tag:'amigos', post_reply:'chat' }
 const TEXTS = {
   new_user: (n) => `${n.texto || 'Alguien'} se ha registrado en Barrio`,
   problema: (n) => `${n.problemas?.nombre || 'Alguien'} avisa de un problema: ${(n.problemas?.texto || '').slice(0, 90)}`,
@@ -12,15 +11,11 @@ const TEXTS = {
     : n.comentario_id ? `${n.from_user?.display_name} te mencionó en ${n.bares.name}` : `${n.from_user?.display_name} comentó tu reseña de ${n.bares.name}`,
   historia_reply: (n) => `${n.from_user?.display_name} respondió a tu historia: ${(n.historia_respuestas?.text || n.historia_respuestas?.emoji || '').slice(0, 90)}`,
   like: (n) => `${n.from_user?.display_name} le dio like a tu reseña`,
-  new_photo: (n) => `${n.from_user?.display_name} añadió fotos a ${n.bares?.name}`,
-  post_comment: (n) => `${n.from_user?.display_name} comentó tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  post_tag: (n) => `${n.from_user?.display_name} te etiquetó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  post_reply: (n) => `${n.from_user?.display_name} también comentó en un post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  post_like: (n) => `A ${n.from_user?.display_name} le gusta tu post${n.bares?.name ? ' de ' + n.bares.name : ''}`,
-  quedada: (n) => `${n.from_user?.display_name} propone quedar${n.bares?.name ? ' en ' + n.bares.name : ''}${n.quedadas ? ', ' + cuando(n.quedadas.scheduled_at) : ''}`,
-  quedada_cancel: (n) => `${n.from_user_id ? `${n.from_user?.display_name} ha cancelado` : 'Se ha cancelado'} ${n.texto || 'una quedada'}`,
-  quedada_cambio: (n) => `${n.from_user?.display_name} ha cambiado ${n.quedadas ? `«${n.quedadas.title}»: ${cuando(n.quedadas.scheduled_at)}` : 'una quedada'}${n.bares?.name ? ' en ' + n.bares.name : ''}`,
-  quedada_join: (n) => `${n.from_user?.display_name} se apunta a ${n.quedadas?.title || 'tu quedada'}`,
+  new_photo: (n) => `${n.from_user?.display_name} ha subido fotos${n.bares?.name ? ` en ${n.bares.name.trim()}` : ''}`,
+  post_comment: (n) => `${n.from_user?.display_name} comentó tu foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_tag: (n) => `${n.from_user?.display_name} te etiquetó en una foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_reply: (n) => `${n.from_user?.display_name} también comentó en una foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
+  post_like: (n) => `A ${n.from_user?.display_name} le gusta tu foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
 }
 
 function timeAgo(d) {
@@ -45,7 +40,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onAbrir, onAju
             <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Sin notificaciones</div>
           )}
           {notifs.map(n => (
-            <div key={n.id} onClick={() => { onMarkRead(); onAbrir(n) }} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.quedada_id || n.problema_id || n.respuesta_id ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={() => { onMarkRead(); onAbrir(n) }} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.problema_id || n.respuesta_id ? 'pointer' : 'default' }}>
               <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
                 <Icono n={ICONS[n.type] || 'campana'} size={18} solo style={{ color: 'white' }} />
               </div>

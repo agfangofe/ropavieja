@@ -21,9 +21,9 @@ export const comoDesbloquear = () => {
   return <>Pulsa el icono que hay a la izquierda de la dirección y permite las <b>notificaciones</b>.</>
 }
 
-// Sale justo después de apuntarse o de proponer una quedada, que es cuando un aviso sirve de algo.
-// motivo: 'apuntado' | 'propuesta'; inicial: cómo están los avisos en este móvil
-export default function PedirAvisos({ userId, motivo, inicial, onClose }) {
+// Sale justo después de publicar una foto, que es cuando un aviso sirve de algo.
+// inicial: cómo están los avisos en este móvil
+export default function PedirAvisos({ userId, inicial, onClose }) {
   const { estado, cargando, activar } = useAvisos(userId, inicial)
   const [fallo, setFallo] = useState(false)
   useEffect(() => { yaPreguntado() }, [])
@@ -33,9 +33,8 @@ export default function PedirAvisos({ userId, motivo, inicial, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const propuesta = motivo === 'propuesta'
-  const titulo = propuesta ? 'Quedada creada ✓' : 'Apuntado ✓'
-  const pregunta = propuesta ? '¿Te avisamos cuando alguien se apunte?' : '¿Te avisamos si cambia o se cancela?'
+  const titulo = 'Publicado ✓'
+  const pregunta = '¿Te avisamos si te comentan o suben otra foto?'
 
   async function si() {
     setFallo(false)
@@ -65,7 +64,7 @@ export default function PedirAvisos({ userId, motivo, inicial, onClose }) {
           <button className="primary-btn" autoFocus onClick={onClose}>Entendido</button>
         </> : <>
           <p style={{ ...texto, marginBottom: 6, fontSize: 16, color: 'var(--ink)' }}>{pregunta}</p>
-          <p style={{ ...texto, fontSize: 13 }}>También te llegarán bares nuevos y comentarios. En Perfil → Ajustes eliges cuáles.</p>
+          <p style={{ ...texto, fontSize: 13 }}>También te llegarán opiniones y bares nuevos. En Perfil → Ajustes eliges cuáles.</p>
           {fallo && <p role="alert" style={{ ...texto, color: 'var(--red-dark)' }}>No se han podido activar. Prueba otra vez.</p>}
           <button className="primary-btn" disabled={cargando} onClick={si}>{cargando ? 'Activando…' : 'Sí, avisadme'}</button>
           <button className="cancel-lnk" style={{ color: 'var(--gray-600)' }} onClick={onClose}>Ahora no</button>

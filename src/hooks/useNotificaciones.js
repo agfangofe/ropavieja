@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 
 const CAMPOS = `
   *,
   from_user:profiles!notificaciones_from_user_id_fkey(display_name, avatar_url),
   bares(name),
-  quedadas(title, scheduled_at),
   problemas(nombre, texto),
   historia_respuestas(historia_id, text, emoji)
 `
@@ -44,6 +44,8 @@ export function useNotificaciones(userId) {
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [fetch, userId])
+
+  useAlVolver(fetch)
 
   async function markAllRead() {
     await supabase.from('notificaciones').update({ read: true }).eq('user_id', userId).eq('read', false)

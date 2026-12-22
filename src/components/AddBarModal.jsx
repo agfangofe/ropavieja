@@ -11,7 +11,7 @@ const MAX_FOTOS = 10
 
 export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
   const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_tercio: '', precio_vermut: '', review: '', nota: '' })
-  const [stars, setStars] = useState(3)
+  const [stars, setStars] = useState(0) // sin marcar: solo cuenta si se valora
   const [notaStars, setNotaStars] = useState(0)
   const [fotos, setFotos] = useState([]) // la primera es la portada
   const [saving, setSaving] = useState(false)
@@ -67,7 +67,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
       const urls = []
       for (const f of fotos) urls.push(await uploadImage(f.file))
       const [image_url = null, ...masFotos] = urls
-      await onAdd({ ...form, nota: notaStars || '', tapa_score: stars, image_url, masFotos, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
+      await onAdd({ ...form, nota: notaStars || '', tapa_score: stars || null, image_url, masFotos, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
       toast(`${form.name.trim()} añadido ✓`)
       onClose()
     } catch(e) { console.error(e); toast('No se pudo añadir el bar', 'error') }
@@ -100,7 +100,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
           <label className="form-label">Calidad de la tapa</label>
           <div className="star-row">
             {[1,2,3,4,5].map(n => (
-              <button key={n} className={`star-b${stars >= n ? ' on' : ''}`} onClick={() => setStars(n)}>★</button>
+              <button key={n} type="button" aria-label={`Tapa: ${n} estrellas`} className={`star-b${stars >= n ? ' on' : ''}`} onClick={() => setStars(stars === n ? 0 : n)}>★</button>
             ))}
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
             <button
               onClick={searchAddress}
               disabled={locating || !searchAddr.trim()}
-              style={{ background:'var(--ink)', color:'white', border:'none', borderRadius:'var(--radius)', padding:'0 12px', fontSize:13, cursor:'pointer', fontWeight:600, flexShrink:0 }}
+              style={{ background:'var(--ink)', color:'var(--paper)', border:'none', borderRadius:'var(--radius)', padding:'0 12px', fontSize:13, cursor:'pointer', fontWeight:600, flexShrink:0 }}
             >
               {locating ? '...' : <Icono n="buscar" size={18} solo/>}
             </button>

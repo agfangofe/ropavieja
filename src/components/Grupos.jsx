@@ -67,7 +67,7 @@ export function SinGrupo({ nombre, onCrear, onUnirse, onSalir }) {
   return (
     <div style={{ padding: '40px 20px', maxWidth: 420, margin: '0 auto' }}>
       <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800, color: 'var(--ink)' }}>Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''} 👋</div>
-      <p style={{ ...nota, fontSize: 14, marginTop: 8 }}>Barrio funciona por grupos de amigos. Cada grupo tiene su ranking, sus posts y sus quedadas, y nadie de fuera los ve.</p>
+      <p style={{ ...nota, fontSize: 14, marginTop: 8 }}>Barrio funciona por grupos de amigos. Cada grupo tiene sus fotos y su ranking, y nadie de fuera los ve.</p>
       <CrearOUnirse onCrear={onCrear} onUnirse={onUnirse} />
       <button className="signout-btn" style={{ marginTop: 28 }} onClick={onSalir}>Cerrar sesión</button>
     </div>
@@ -85,7 +85,7 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
       <div className="sheet" role="dialog" aria-label="Invitación a un grupo">
         <div className="sheet-handle" />
         <div className="sheet-title">Te han invitado a «{info.nombre}»</div>
-        <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y tus favoritos, y tú los suyos. Los posts, las quedadas y las historias de otros grupos no se comparten.</p>
+        <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y tus favoritos, y tú los suyos. Las fotos y las historias de otros grupos no se comparten.</p>
         <button className="primary-btn" disabled={ocupado} onClick={aceptar}>{ocupado ? 'Entrando…' : 'Entrar en el grupo'}</button>
         <button className="cancel-lnk" disabled={ocupado} onClick={onRechazar}>Ahora no</button>
       </div>
@@ -117,8 +117,8 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
   async function salir() {
     const solo = grupo.miembros.length === 1
     const unicoAdmin = grupo.soyAdmin && grupo.miembros.filter(m => m.rol === 'admin').length === 1
-    const detalle = solo ? 'Eres la última persona: se borrará el grupo con sus posts y quedadas. No se puede deshacer.'
-      : `Dejarás de ver lo del grupo y ellos tus opiniones. Tus posts se quedan: si no quieres, bórralos antes.${unicoAdmin ? ' Pasará a administrarlo quien lleve más tiempo.' : ''}`
+    const detalle = solo ? 'Eres la última persona: se borrará el grupo con sus fotos. No se puede deshacer.'
+      : `Dejarás de ver lo del grupo y ellos tus opiniones. Tus fotos se quedan: si no quieres, bórralas antes.${unicoAdmin ? ' Pasará a administrarlo quien lleve más tiempo.' : ''}`
     if (!(await confirmar(`¿Salir de «${grupo.nombre}»?`, { boton: solo ? 'Salir y borrar el grupo' : 'Salir', detalle }))) return
     if (await hacer(() => onSalir(grupo.id), 'Has salido del grupo')) onClose()
   }

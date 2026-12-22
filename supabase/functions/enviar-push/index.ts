@@ -35,6 +35,7 @@ function texto(n: any) {
   switch (n.type) {
     case 'new_user': return { title: '👋 Usuario nuevo en Barrio', body: `${n.from_user?.display_name || 'Alguien'} se ha registrado` }
     case 'new_bar': return { title: '🍺 Bar nuevo', body: `${quien} ha añadido ${bar}` }
+    case 'new_photo': return { title: '📸 Foto nueva', body: `${quien} ha subido fotos${n.bares?.name ? ' en ' + bar : ''}` }
     case 'new_opinion': return { title: '⭐ Nueva opinión', body: `${quien} ha opinado sobre ${bar}` }
     case 'mention':
       if (!n.bares?.name) return { title: '💬 Nueva respuesta', body: `${quien} ha respondido a tu historia` }
@@ -50,9 +51,9 @@ function texto(n: any) {
     case 'quedada_cancel': return { title: '❌ Quedada cancelada', body: `${n.from_user ? quien + ' ha cancelado' : 'Se ha cancelado'} ${n.texto || 'una quedada'}` }
     case 'quedada_cambio': return { title: '🔁 Cambio de planes', body: `${quien} ha cambiado ${n.quedadas ? `«${n.quedadas.title}»: ${cuando(n.quedadas.scheduled_at)}` : 'una quedada'}${n.bares?.name ? ' en ' + bar : ''}` }
     case 'quedada_join': return { title: '🙌 Se apuntan a tu quedada', body: `${quien} se apunta a ${n.quedadas?.title || 'tu quedada'}` }
-    case 'post_comment': return { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu post${dePost}` }
-    case 'post_reply': return { title: '💬 Sigue la conversación', body: `${quien} también ha comentado en un post${dePost}` }
-    case 'post_tag': return { title: '👥 Te han etiquetado', body: `${quien} te ha etiquetado en un post${dePost}` }
+    case 'post_comment': return { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu foto${dePost}` }
+    case 'post_reply': return { title: '💬 Sigue la conversación', body: `${quien} también ha comentado en una foto${dePost}` }
+    case 'post_tag': return { title: '👥 Te han etiquetado', body: `${quien} te ha etiquetado en una foto${dePost}` }
     case 'problema': return { title: '🛠️ Algo no va bien en Barrio', body: `${quien}: ${(n.problemas?.texto || 'ha avisado de un problema').slice(0, 140)}` }
     default: return null
   }
