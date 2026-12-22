@@ -897,7 +897,7 @@ export default function App() {
         {showAjustes&&<Suspense fallback={null}><Ajustes userId={userId} correo={session.user.email} onProblema={()=>setContarProblema(true)} onVerProblemas={llevaLaApp?()=>{setShowAjustes(false);setVerProblemas(true)}:null} onNovedades={conocioLoAnterior(profile)?()=>{setShowAjustes(false);setNovedades(true)}:null} onSalir={()=>{setShowAjustes(false);signOut()}} onBorrarCuenta={borrarCuenta} onClose={()=>setShowAjustes(false)}/></Suspense>}
         {contarProblema&&<ProblemaModal onClose={()=>setContarProblema(false)}/>}
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
-        {verNovedades&&<Novedades grupo={grupos[0]} vistas={profile?.novedades_vistas??0} onClose={cerrarNovedades} onVerMapa={()=>{cerrarNovedades();setTab("mapa")}}/>}
+        {verNovedades&&<Novedades grupo={grupos[0]} vistas={novedades===true?1:profile?.novedades_vistas??0} onClose={cerrarNovedades}/>}
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal post={debatePost} onClose={()=>setDebatePost(null)}/>}
