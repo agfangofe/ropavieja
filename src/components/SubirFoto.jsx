@@ -8,7 +8,7 @@ import { toast } from '../lib/ui'
 export const MAX_FOTOS = 10
 const preparar = archivos => archivos.map(file => ({ file, preview: URL.createObjectURL(file) }))
 
-// El único sitio para publicar: con la cámara se llega con las fotos ya elegidas; desde «¿Qué está pasando en el barrio?», sin ninguna.
+// El único sitio para publicar: con el + se llega con las fotos ya elegidas; desde «¿Qué está pasando en el barrio?», sin ninguna.
 // dia: true = historia (desaparece en 24 horas), false = se queda en el feed
 export default function SubirFoto({ archivos, barInicial, diaInicial = false, grupo, grupos, bares, userId, uploadImage, onCrearBar, onPublicar, onHistoria, onHecho, onClose }) {
   const [fotos, setFotos] = useState(() => preparar(archivos.slice(0, MAX_FOTOS)))

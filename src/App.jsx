@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import Foto from "./components/Foto";
 import Icono from './components/Icono'
 import SinConexion from './components/SinConexion'
@@ -35,6 +35,7 @@ import Consejo from "./components/Consejo";
 import FotoAmpliada from "./components/FotoAmpliada";
 import TarjetaFoto from "./components/TarjetaFoto";
 import UltimaFoto from "./components/UltimaFoto";
+import MenuMas from "./components/MenuMas";
 import SubirFoto from "./components/SubirFoto";
 import Visor from "./components/Visor";
 import AlbumPersona from "./components/AlbumPersona";
@@ -66,12 +67,21 @@ body{font-family:var(--font-body);background:var(--gray-50);color:var(--ink);-we
 .grupo-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:12px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
 .user-chip img{width:100%;height:100%;object-fit:cover}
-.bottom-nav{background:var(--chrome);display:flex;position:sticky;bottom:0;z-index:50}
+.bottom-nav{background:var(--chrome);display:flex;position:sticky;bottom:0;z-index:51}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:#A9A59D;font-family:var(--font-body);font-size:12px;font-weight:500;transition:color 0.15s}
 .nav-item.active{color:var(--on-chrome)}
 .nav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav-fab{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 4px 12px;background:none;border:none;cursor:pointer}
 .fab-circle{width:44px;height:44px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;margin-top:-20px;border:3px solid var(--chrome)}
+.fab-circle svg{transition:transform .18s ease}
+.nav-fab[aria-expanded=true] .fab-circle svg{transform:rotate(45deg)}
+.mas-fondo{position:fixed;inset:0;z-index:50;background:rgba(26,25,22,.6);animation:fadeIn .15s ease}
+.mas-opciones{position:absolute;left:0;right:0;bottom:104px;display:flex;gap:10px;max-width:480px;margin:0 auto;padding:0 12px;animation:popIn .18s ease}
+.mas-opciones button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--gray-50);color:var(--ink);font-family:var(--font-body);text-align:left;cursor:pointer}
+.mas-opciones button::after{content:none}
+.mas-opciones .ico{margin-bottom:8px;color:var(--red)}
+.mas-opciones b{font-family:var(--font-display);font-size:16px}
+.mas-opciones small{font-size:13px;color:var(--gray-600)}
 .section{flex:1;overflow-y:auto;padding-bottom:8px}
 .rank-header{padding:14px 12px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rank-header .toggle-opt{min-height:32px}
@@ -418,7 +428,10 @@ export default function App() {
   const [showNotifs,setShowNotifs] = useState(false);
   const [feedTab,setFeedTab] = useState("fotos"); // fotos | resenas
 
-  // Subir fotos: el botón de la cámara abre la galería (o la cámara) del móvil y, al elegir, sale el formulario ya con ellas
+  const [mas,setMas] = useState(false); // el + de abajo, con sus dos opciones a la vista
+  const cerrarMas = useCallback(()=>setMas(false),[]);
+
+  // Subir fotos: se abre la galería (o la cámara) del móvil y, al elegir, sale el formulario ya con ellas
   const [subir,setSubir] = useState(null); // null | { archivos, barId, dia }
   const elegirFotos = useRef(null), paraFotos = useRef({});
   const pedirFotos = (opciones={}) => { paraFotos.current = opciones; elegirFotos.current?.click(); };
@@ -460,6 +473,7 @@ export default function App() {
   const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
   useAtras([
     {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
+    {abierta:mas,cerrar:cerrarMas},
     {abierta:!!historiaVista,cerrar:()=>setHistoriaVista(null)},
     {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
     {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
@@ -576,7 +590,7 @@ export default function App() {
   };
   alTocarAviso.current = async id => {
     // Se quita lo que haya delante, menos los formularios a medias
-    [setShowNotifs,setShowGrupos,setShowAjustes,setVerProblemas].forEach(f=>f(false));
+    [setMas,setShowNotifs,setShowGrupos,setShowAjustes,setVerProblemas].forEach(f=>f(false));
     [setSelectedBar,setPerfilVer,setDebatePost,setRespuestasDe,setFotoGrande,setVisor,setHistoriaVista].forEach(f=>f(null));
     setNovedades(false); // sin darlas por vistas: saldrán la próxima vez
     try {
@@ -898,16 +912,18 @@ export default function App() {
             {id:"feed",label:"Fotos",d:"M4 5h16v14H4zM4 16.500l4.700-4.700 3.600 3.600 2.700-2.700 5 5M15.500 9.200v.01"},
             {id:"perfil",label:"Perfil",d:"M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"},
           ].map(n=>n ? (
-            <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} aria-current={tab===n.id?"page":undefined} onClick={()=>{ if(tab===n.id) window.scrollTo({top:0,behavior:"smooth"}); else { setTab(n.id); window.scrollTo({top:0}); } }}>
+            <button key={n.id} className={`nav-item${tab===n.id?" active":""}`} aria-current={tab===n.id?"page":undefined} onClick={()=>{ setMas(false); if(tab===n.id) window.scrollTo({top:0,behavior:"smooth"}); else { setTab(n.id); window.scrollTo({top:0}); } }}>
               <svg viewBox="0 0 24 24"><path d={n.d}/></svg>{n.label}
             </button>
           ) : (
-            <button key="camara" className="nav-fab" aria-label="Subir foto" onClick={()=>pedirFotos()}>
-              <div className="fab-circle"><Icono n="camara" size={24} solo style={{color:"white"}}/></div>
+            <button key="mas" className="nav-fab" aria-label={mas?"Cerrar":"Subir foto o añadir un bar"} aria-expanded={mas} onClick={()=>setMas(m=>!m)}>
+              <div className="fab-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
             </button>
           ))}
         </nav>
-        <input ref={elegirFotos} type="file" accept="image/*" multiple hidden onChange={e=>{ const archivos=[...e.target.files]; e.target.value=""; if(archivos.length) setSubir({archivos,...paraFotos.current}); }}/>
+        <input ref={elegirFotos} type="file" accept="image/*" multiple hidden onChange={e=>{ const archivos=[...e.target.files]; e.target.value=""; if(archivos.length) { setMas(false); setSubir({archivos,...paraFotos.current}); } }}/>
+        {/* Con «Subir foto» el menú sigue detrás hasta que se eligen: si se cancela, no se pierde nada */}
+        {mas&&<MenuMas onFoto={()=>pedirFotos()} onBar={()=>{setMas(false);setShowAdd(true)}} onClose={cerrarMas}/>}
 
         {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}

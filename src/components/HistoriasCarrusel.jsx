@@ -32,7 +32,7 @@ function Cara({ perfil, nombre, etiqueta, anillo, onClick, children }) {
   )
 }
 
-// Las historias de hoy, si hay alguna. Para subir la primera basta la cámara: «Solo 24 horas».
+// Las historias de hoy, si hay alguna. La primera se sube con el + y «Solo 24 horas».
 // vista: qué historia se está viendo, { uid, i, cola }, o null. Vive en App.jsx para que el botón «atrás» la cierre
 export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, userId, vista, onVista, onNueva, onVerRespuestas, onDelete }) {
   const [replyText, setReplyText] = useState('')
