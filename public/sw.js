@@ -1,6 +1,9 @@
 // Service worker: avisos push y copia de la app para abrirla sin conexión.
-const VERSION = 'v2'
-const CACHE = 'barrio-app-' + VERSION
+// Al publicar, vite.config.js cambia __VERSION__ por la huella de los archivos de la app: así el
+// móvil ve que hay versión nueva y vuelve a guardarlos todos.
+const VERSION = '__VERSION__'
+const PREFIJO = 'barrio-app-'
+const CACHE = PREFIJO + VERSION
 
 self.addEventListener('install', (e) => {
   // Se guarda de entrada la página y todos los archivos de la app, para que haya algo que
@@ -10,14 +13,19 @@ self.addEventListener('install', (e) => {
     await c.add('/').catch(() => {})
     try {
       const lista = await (await fetch('/precache.json', { cache: 'no-store' })).json()
-      await Promise.all(lista.map((f) => c.add(f).catch(() => {})))
+      // Los que no han cambiado se copian de la versión anterior, sin descargarlos otra vez
+      await Promise.all(lista.map(async (f) => {
+        const ya = await caches.match(f)
+        return ya ? c.put(f, ya) : c.add(f)
+      }).map((p) => p.catch(() => {})))
     } catch { /* sin lista (p. ej. en desarrollo): se irán guardando al usarlos */ }
     await self.skipWaiting()
   })())
 })
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  const claves = await caches.keys()
-  await Promise.all(claves.filter((k) => k.startsWith('barrio-app-') && k !== CACHE).map((k) => caches.delete(k)))
+  // Se conserva la versión anterior por si la app estaba abierta con ella y aún le faltan pantallas por cargar
+  const viejas = (await caches.keys()).filter((k) => k.startsWith(PREFIJO) && k !== CACHE)
+  await Promise.all(viejas.slice(0, -1).map((k) => caches.delete(k)))
   await self.clients.claim()
 })()))
 
@@ -49,11 +57,10 @@ self.addEventListener('fetch', (event) => {
   // Archivos con huella en el nombre: no cambian nunca, se sirven de la copia
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith((async () => {
-      const c = await caches.open(CACHE)
-      const guardado = await c.match(req)
+      const guardado = await caches.match(req)
       if (guardado) return guardado
       const res = await fetch(req)
-      if (res.ok) c.put(req, res.clone())
+      if (res.ok) { const c = await caches.open(CACHE); c.put(req, res.clone()) }
       return res
     })())
   }
@@ -68,16 +75,28 @@ self.addEventListener('push', (event) => {
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     tag: data.tag,
-    data: { url: data.url || '/' },
+    data: { url: data.url || '/', aviso: data.aviso },
   }))
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.url) || '/'
+  const { url = '/', aviso } = event.notification.data || {}
   event.waitUntil((async () => {
+    // Qué aviso se ha tocado, para que la app abra lo que anuncia (lo recoge useAvisoTocado.js)
+    if (aviso) {
+      try {
+        const buzon = await caches.open('barrio-aviso')
+        await buzon.put('/aviso', new Response(JSON.stringify({ id: aviso, cuando: Date.now() })))
+      } catch { /* queda la dirección */ }
+    }
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    for (const w of wins) { if ('focus' in w) return w.focus() }
+    for (const w of wins) {
+      if (!('focus' in w)) continue
+      try { await w.focus() } catch { continue }
+      w.postMessage({ tipo: 'aviso' })
+      return
+    }
     return self.clients.openWindow(url)
   })())
 })

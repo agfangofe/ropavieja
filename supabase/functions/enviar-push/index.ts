@@ -37,15 +37,18 @@ function texto(n: any) {
     case 'new_bar': return { title: '🍺 Bar nuevo', body: `${quien} ha añadido ${bar}` }
     case 'new_opinion': return { title: '⭐ Nueva opinión', body: `${quien} ha opinado sobre ${bar}` }
     case 'mention':
-      return n.bares?.name
+      if (!n.bares?.name) return { title: '💬 Nueva respuesta', body: `${quien} ha respondido a tu historia` }
+      // Con comentario enlazado es una mención con @; sin él, un comentario en tu reseña
+      return n.comentario_id
         ? { title: '💬 Te han mencionado', body: `${quien} te ha mencionado en ${bar}` }
-        : { title: '💬 Nueva respuesta', body: `${quien} ha respondido a tu historia` }
+        : { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu reseña de ${bar}` }
     case 'historia_reply': {
       const r = n.historia_respuestas
       return { title: '💬 Respuesta a tu historia', body: `${quien}: ${(r?.text || r?.emoji || 'ha respondido').slice(0, 140)}` }
     }
     case 'quedada': return { title: '📅 Nueva quedada', body: `${quien} propone quedar${n.bares?.name ? ' en ' + bar : ''}${n.quedadas ? ': ' + cuando(n.quedadas.scheduled_at) : ''}` }
     case 'quedada_cancel': return { title: '❌ Quedada cancelada', body: `${n.from_user ? quien + ' ha cancelado' : 'Se ha cancelado'} ${n.texto || 'una quedada'}` }
+    case 'quedada_cambio': return { title: '🔁 Cambio de planes', body: `${quien} ha cambiado ${n.quedadas ? `«${n.quedadas.title}»: ${cuando(n.quedadas.scheduled_at)}` : 'una quedada'}${n.bares?.name ? ' en ' + bar : ''}` }
     case 'quedada_join': return { title: '🙌 Se apuntan a tu quedada', body: `${quien} se apunta a ${n.quedadas?.title || 'tu quedada'}` }
     case 'post_comment': return { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu post${dePost}` }
     case 'post_reply': return { title: '💬 Sigue la conversación', body: `${quien} también ha comentado en un post${dePost}` }
@@ -55,7 +58,7 @@ function texto(n: any) {
   }
 }
 
-const CAMPOS = 'type, user_id, bar_id, post_id, texto, from_user:profiles!notificaciones_from_user_id_fkey(display_name), bares(name)'
+const CAMPOS = 'type, user_id, bar_id, post_id, comentario_id, texto, from_user:profiles!notificaciones_from_user_id_fkey(display_name), bares(name)'
 
 async function leer(id: string): Promise<any> {
   const { data, error } = await supabase.from('notificaciones')
@@ -97,7 +100,8 @@ Deno.serve(async (req) => {
     // uno por post, el nuevo sustituye al anterior. Quedadas: uno por quedada. El resto, por bar.
     const unoACadaUno = ['post_comment', 'quedada_join', 'quedada_cancel'].includes(n.type)
     const tag = unoACadaUno ? `${n.type}-${id}` : `${n.type}-${n.quedada_id || n.post_id || n.bar_id || id}`
-    const payload = JSON.stringify({ ...msg, url: APP_URL, tag })
+    // La app abre lo que anuncia el aviso (sw.js y useAvisoTocado.js)
+    const payload = JSON.stringify({ ...msg, url: `${APP_URL}/?aviso=${id}`, aviso: id, tag })
     let enviados = 0
     for (const s of subs) {
       try {

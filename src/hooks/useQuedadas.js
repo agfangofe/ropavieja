@@ -54,6 +54,14 @@ export function useQuedadas(userId, grupo) {
     fetch()
   }
 
+  // La base de datos avisa a quienes se habían apuntado si cambia el día, la hora o el bar
+  async function editQuedada(quedadaId, { title, description, bar_id, scheduled_at }) {
+    const { data, error } = await supabase.from('quedadas').update({ title, description, bar_id, scheduled_at }).eq('id', quedadaId).select('id')
+    if (error) throw error
+    if (!data.length) throw new Error('La quedada ya no existe')
+    fetch()
+  }
+
   async function toggleAsistencia(quedadaId, attending) {
     const { error } = attending
       ? await supabase.from('quedada_asistentes').delete().eq('quedada_id', quedadaId).eq('user_id', userId)
@@ -71,5 +79,5 @@ export function useQuedadas(userId, grupo) {
     fetch()
   }
 
-  return { quedadas, createQuedada, toggleAsistencia, deleteQuedada, refetch: fetch }
+  return { quedadas, createQuedada, editQuedada, toggleAsistencia, deleteQuedada, refetch: fetch }
 }

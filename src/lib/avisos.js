@@ -5,7 +5,7 @@ import { estaOculto, ocultar } from './ocultar'
 
 // Lo que cada persona puede elegir. Los tipos de aviso de cada tema están en la función notificar_push (supabase/17).
 export const TEMAS = [
-  { id: 'quedadas', icono: 'calendario', nombre: 'Quedadas', detalle: 'Nuevas, canceladas y quién se apunta' },
+  { id: 'quedadas', icono: 'calendario', nombre: 'Quedadas', detalle: 'Nuevas, cambios, canceladas y quién se apunta' },
   { id: 'bares', icono: 'cerveza', nombre: 'Bares nuevos', detalle: 'Cuando alguien añade un bar' },
   { id: 'opiniones', icono: 'estrella', nombre: 'Opiniones', detalle: 'Cuando alguien puntúa un bar' },
   { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus posts, reseñas e historias' },

@@ -1,6 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 
+const CAMPOS = `
+  *,
+  from_user:profiles!notificaciones_from_user_id_fkey(display_name, avatar_url),
+  bares(name),
+  quedadas(title, scheduled_at),
+  problemas(nombre, texto),
+  historia_respuestas(historia_id, text, emoji)
+`
+
 export function useNotificaciones(userId) {
   const [notifs, setNotifs] = useState([])
   const [unread, setUnread] = useState(0)
@@ -9,14 +18,7 @@ export function useNotificaciones(userId) {
     if (!userId) return
     const { data } = await supabase
       .from('notificaciones')
-      .select(`
-        *,
-        from_user:profiles!notificaciones_from_user_id_fkey(display_name, avatar_url),
-        bares(name),
-        quedadas(title, scheduled_at),
-        problemas(nombre, texto),
-        historia_respuestas(historia_id, text, emoji)
-      `)
+      .select(CAMPOS)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20)
@@ -48,6 +50,15 @@ export function useNotificaciones(userId) {
     fetch()
   }
 
+  // El aviso que se ha tocado en el móvil, que queda leído. null = ya no existe (p. ej. se canceló la quedada)
+  async function abrirUna(id) {
+    const { data, error } = await supabase.from('notificaciones').select(CAMPOS).eq('id', id).maybeSingle()
+    if (error) throw error
+    if (data && !data.read) await supabase.from('notificaciones').update({ read: true }).eq('id', id)
+    fetch()
+    return data
+  }
+
   async function createNotif(toUserId, type, extra = {}) {
     if (toUserId === userId) return // no te notifiques a ti mismo
     await supabase.from('notificaciones').insert({
@@ -58,5 +69,5 @@ export function useNotificaciones(userId) {
     })
   }
 
-  return { notifs, unread, markAllRead, createNotif, refetch: fetch }
+  return { notifs, unread, markAllRead, abrirUna, createNotif, refetch: fetch }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Icono from './Icono'
 import { cuando } from '../lib/fecha'
 import { useGrupo } from '../hooks/useGrupos'
@@ -16,16 +16,27 @@ function paraHoy() {
   return { date: `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`, time: hora > 23 ? '23:30' : `${dos(hora)}:00` }
 }
 
-export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, userId, bares, onCreateQuedada, onToggleAsistencia, onDeleteQuedada }) {
+// Fecha y hora de una quedada, como las piden los campos del formulario
+function enCampos(fecha) {
+  const d = new Date(fecha), dos = n => String(n).padStart(2, '0')
+  return { date: `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`, time: `${dos(d.getHours())}:${dos(d.getMinutes())}` }
+}
+
+const VACIO = { title:'', description:'', bar_id:'', date:'', time:'' }
+
+export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, userId, bares, onCreateQuedada, onEditQuedada, onToggleAsistencia, onDeleteQuedada }) {
   const grupo = useGrupo()
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ title:'', description:'', bar_id:'', date:'', time:'' })
+  const [form, setForm] = useState(VACIO)
+  const [editando, setEditando] = useState(null) // la quedada que se está cambiando, o null si es nueva
+  const formulario = useRef(null)
   const [saving, setSaving] = useState(false)
 
   // Se llega desde "Quedar aquí" o "Proponer": abre el formulario ya relleno
   useEffect(() => {
     if (!proponer) return
     const bar = proponer.bar
+    setEditando(null)
     setShowForm(true)
     const hoy = proponer.hoy ? paraHoy() : { date:'', time:'' }
     const titulo = bar ? `${proponer.hoy ? 'Hoy en' : 'Quedada en'} ${bar.name.trim()}` : proponer.hoy ? '¿Quién se apunta hoy?' : ''
@@ -38,17 +49,35 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
   const cambiarFecha = date => setForm(p => ({ ...p, date, title: !date || date === paraHoy().date ? p.title
     : p.title === '¿Quién se apunta hoy?' ? '¿Quién se apunta?' : p.title.replace(/^Hoy en /, 'Quedada en ') }))
 
+  const cerrarForm = () => { setShowForm(false); setEditando(null); setForm(VACIO) }
+  function editar(q) {
+    setEditando(q)
+    setForm({ title: q.title, description: q.description || '', bar_id: q.bar_id || '', ...enCampos(q.scheduled_at) })
+    setShowForm(true)
+    setTimeout(() => formulario.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }
+
   async function submit() {
     if (!form.title.trim() || !form.date || !form.time) return
-    if (new Date(`${form.date}T${form.time}`) < new Date()) { toast('Esa fecha ya ha pasado', 'error'); return }
+    // Si no se toca la fecha se deja como estaba, también en una quedada que ya ha empezado
+    const antes = editando && enCampos(editando.scheduled_at)
+    const mismaFecha = !!antes && antes.date === form.date && antes.time === form.time
+    if (!mismaFecha && new Date(`${form.date}T${form.time}`) < new Date()) { toast('Esa fecha ya ha pasado', 'error'); return }
     setSaving(true)
     try {
-      const scheduled_at = new Date(`${form.date}T${form.time}`).toISOString()
-      const preguntando = await onCreateQuedada({ title: form.title, description: form.description, bar_id: form.bar_id || null, scheduled_at })
-      setShowForm(false)
-      setForm({ title:'', description:'', bar_id:'', date:'', time:'' })
-      if (!preguntando) toast('Quedada creada ✓ Avisamos al resto')
-    } catch(e) { console.error(e); toast('No se pudo crear la quedada', 'error') }
+      const scheduled_at = mismaFecha ? editando.scheduled_at : new Date(`${form.date}T${form.time}`).toISOString()
+      const datos = { title: form.title, description: form.description, bar_id: form.bar_id || null, scheduled_at }
+      if (editando) {
+        await onEditQuedada(editando.id, datos)
+        const seAvisa = (!mismaFecha || datos.bar_id !== editando.bar_id) && editando.quedada_asistentes?.some(a => a.user_id !== userId)
+        cerrarForm()
+        toast(seAvisa ? 'Quedada cambiada ✓ Avisamos a los apuntados' : 'Quedada cambiada ✓')
+      } else {
+        const preguntando = await onCreateQuedada(datos)
+        cerrarForm()
+        if (!preguntando) toast('Quedada creada ✓ Avisamos al resto')
+      }
+    } catch(e) { console.error(e); toast(editando ? 'No se pudo cambiar la quedada' : 'No se pudo crear la quedada', 'error') }
     finally { setSaving(false) }
   }
 
@@ -56,13 +85,14 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
     <div style={{ padding:'12px 12px 0' }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
         <span style={{ fontFamily:'var(--font-display)', fontSize:13, fontWeight:700, color:'var(--gray-600)', textTransform:'uppercase', letterSpacing:1 }}><Icono n="calendario"/>Quedadas</span>
-        <button onClick={() => setShowForm(p=>!p)} style={{ background:'var(--red)', color:'white', border:'none', borderRadius:20, padding:'4px 12px', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'var(--font-display)' }}>
-          {showForm ? 'Cancelar' : '+ Proponer'}
+        <button onClick={() => showForm ? cerrarForm() : setShowForm(true)} style={{ background:'var(--red)', color:'white', border:'none', borderRadius:20, padding:'4px 12px', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'var(--font-display)' }}>
+          {showForm ? (editando ? 'Dejarla como está' : 'Cancelar') : '+ Proponer'}
         </button>
       </div>
 
       {showForm && (
-        <div style={{ background:'var(--gray-50)', borderRadius:'var(--radius)', padding:12, marginBottom:12, border:'1px solid var(--border)' }}>
+        <div ref={formulario} style={{ background:'var(--gray-50)', borderRadius:'var(--radius)', padding:12, marginBottom:12, border:'1px solid var(--border)' }}>
+          {editando && <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)', marginBottom:10 }}>Cambiar «{editando.title}»</div>}
           <div className="form-group">
             <label className="form-label">Título *</label>
             <input className="form-input" placeholder="Cañas del viernes" value={form.title} onChange={e => set('title', e.target.value)} />
@@ -89,7 +119,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
             <input className="form-input" placeholder="Detalles opcionales..." value={form.description} onChange={e => set('description', e.target.value)} />
           </div>
           <button className="primary-btn" onClick={submit} disabled={saving || !form.title.trim() || !form.date || !form.time}>
-            {saving ? 'Guardando...' : 'Proponer quedada'}
+            {saving ? 'Guardando...' : editando ? 'Guardar cambios' : 'Proponer quedada'}
           </button>
         </div>
       )}
@@ -104,7 +134,7 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
         const attending = q.quedada_asistentes?.some(a => a.user_id === userId)
         const attendees = q.quedada_asistentes || []
         return (
-          <div key={q.id} style={{ background:'var(--paper)', border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', padding:12, marginBottom:8 }}>
+          <div key={q.id} id={`quedada-${q.id}`} style={{ background:'var(--paper)', border:'1px solid var(--border)', borderRadius:'var(--radius-lg)', padding:12, marginBottom:8 }}>
             <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
               <div style={{ flex:1 }}>
                 <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)' }}>{q.title}</div>
@@ -114,6 +144,9 @@ export default function QuedadasPanel({ proponer, onProponerUsado, quedadas, use
                 </div>
                 {q.description && <div style={{ fontSize:12, color:'var(--gray-600)', marginTop:4 }}>{q.description}</div>}
               </div>
+              {q.user_id === userId && (
+                <button aria-label="Cambiar quedada" onClick={() => editar(q)} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14, marginRight:10 }}><Icono n="lapiz" size={16} solo/></button>
+              )}
               {(q.user_id === userId || (grupo.soyAdmin && !grupo.ids.includes(q.user_id))) && (
                 <button aria-label="Cancelar quedada" onClick={async () => { if (await confirmar('¿Cancelar esta quedada?', { boton: 'Sí, cancelarla', volver: 'No, dejarla', detalle: attendees.some(a => a.user_id !== userId) && new Date(q.scheduled_at) > new Date() ? 'Avisaremos a quienes se han apuntado.' : '' })) onDeleteQuedada(q.id) }} style={{ background:'none', border:'none', color:'var(--gray-400)', cursor:'pointer', fontSize:14 }}><Icono n="cerrar" size={16} solo/></button>
               )}

@@ -35,7 +35,7 @@ export default function PedirAvisos({ userId, motivo, inicial, onClose }) {
 
   const propuesta = motivo === 'propuesta'
   const titulo = propuesta ? 'Quedada creada ✓' : 'Apuntado ✓'
-  const pregunta = propuesta ? '¿Te avisamos cuando alguien se apunte?' : '¿Te avisamos si se cancela?'
+  const pregunta = propuesta ? '¿Te avisamos cuando alguien se apunte?' : '¿Te avisamos si cambia o se cancela?'
 
   async function si() {
     setFallo(false)

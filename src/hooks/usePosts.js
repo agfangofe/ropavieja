@@ -93,10 +93,12 @@ export function usePosts(userId, grupo) {
     fetch()
   }
 
+  // Devuelve si se ha enviado, para no perder lo escrito
   async function addComment(postId, text) {
-    if (!text.trim()) return
-    await supabase.from('post_comentarios').insert({ post_id: postId, user_id: userId, text: text.trim() })
+    const { error } = await supabase.from('post_comentarios').insert({ post_id: postId, user_id: userId, text: text.trim() })
+    if (error) { toast('No se pudo enviar el comentario', 'error'); return false }
     fetch()
+    return true
   }
 
   async function deleteComment(commentId) {

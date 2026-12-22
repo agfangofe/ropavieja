@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import Icono from './components/Icono'
 import SinConexion from './components/SinConexion'
 import { useAuth } from "./hooks/useAuth";
@@ -12,6 +12,7 @@ import { computeBadges } from "./lib/badges";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
+import { useAvisoTocado } from "./hooks/useAvisoTocado";
 import { borrarMiCuenta } from "./lib/cuenta";
 import { tocaPreguntar } from "./lib/avisos";
 import { tecla } from "./lib/tecla";
@@ -310,11 +311,11 @@ export default function App() {
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | { motivo: "apuntado" | "propuesta", inicial }
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
-  const {feed,loading:feedLoading,toggleLike,postComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
-  const {notifs,unread,markAllRead} = useNotificaciones(userId);
+  const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
+  const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
   const {historias,addHistoria,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,loading:postsLoading,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment} = usePosts(userId,grupo);
-  const {quedadas,createQuedada,toggleAsistencia,deleteQuedada} = useQuedadas(userId,grupo);
+  const {posts,loading:postsLoading,createPost,deletePost,quitarEtiqueta,cambiarEtiquetas,toggleLike:togglePostLike,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
+  const {quedadas,createQuedada,editQuedada,toggleAsistencia,deleteQuedada,refetch:refetchQuedadas} = useQuedadas(userId,grupo);
   // Justo después de apuntarse o proponer es cuando un aviso sirve de algo: si no los tiene activados, se le pregunta
   const preguntarAvisos = async motivo => { const inicial = await tocaPreguntar(); if(inicial) setPedirAvisos({motivo,inicial}); return !!inicial; };
   const apuntarse = async(id,yaVoy) => {
@@ -358,6 +359,25 @@ export default function App() {
     return ()=>{vivo=false};
   },[userId]);
   useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); },[tab,feedTab]);
+
+  // Un aviso de un bar: antes de abrir la ficha se recarga, que lo guardado puede no tener aún lo que anuncia
+  const [barDeAviso,setBarDeAviso] = useState(null); // null | { id, tab }
+  useEffect(()=>{
+    if(!barDeAviso||!grupo) return;
+    let vivo=true;
+    Promise.race([refetch(),new Promise(r=>setTimeout(r,4000))]).catch(()=>null).then(lista=>{
+      if(!vivo) return;
+      setBarDeAviso(null);
+      const bar=(lista||bares).find(b=>b.id===barDeAviso.id);
+      if(bar) setSelectedBar({...bar,tabInicial:barDeAviso.tab}); else toast("No se pudo abrir ese bar","error");
+    });
+    return ()=>{vivo=false};
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[barDeAviso,grupo?.id]);
+
+  // Al tocar un aviso del móvil (la función se rellena más abajo, cuando ya hay grupo)
+  const alTocarAviso = useRef(null);
+  useAvisoTocado(!authLoading&&!!session&&!!grupo&&!gruposCargando,alTocarAviso);
 
   // Botón «atrás» del móvil: de la pantalla de abajo a la de arriba
   const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
@@ -431,11 +451,15 @@ export default function App() {
     setLocalCheckins(p=>({...p,[barId]:true}));
   };
 
-  const sendComment = async(resenaId) => {
-    const t = commentInputs[resenaId]||"";
-    await postComment(resenaId,t);
-    setCommentInputs(p=>({...p,[resenaId]:""}));
+  // El campo se vacía al momento; si no se pudo enviar, vuelve lo escrito
+  const enviarComentario = async(clave,enviar) => {
+    const t = commentInputs[clave]||"";
+    if(!t.trim()) return;
+    setCommentInputs(p=>({...p,[clave]:""}));
+    if(!(await enviar(t))) setCommentInputs(p=>({...p,[clave]:p[clave]||t}));
   };
+  const sendComment = resenaId => enviarComentario(resenaId,t=>postComment(resenaId,t));
+  const sendPostComment = postId => enviarComentario(`post-${postId}`,t=>addPostComment(postId,t));
 
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
   // Un aviso puede ser de otro de tus grupos: se cambia a él antes de abrirlo
@@ -444,7 +468,36 @@ export default function App() {
     const {data} = await supabase.from(tabla).select("grupo_id").eq("id",id).maybeSingle();
     if(data&&data.grupo_id!==grupo.id) cambiarGrupo(data.grupo_id);
   };
-  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); setTab("feed"); setFeedTab("posts"); let n=0; const ver=()=>{ const el=document.getElementById(`post-${postId}`); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else if(n++<15) setTimeout(ver,200); }; setTimeout(ver,300); };
+  // Baja hasta una tarjeta en cuanto aparece (puede estar cargándose)
+  const bajarA = idTarjeta => { let n=0; const ver=()=>{ const el=document.getElementById(idTarjeta); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); else if(n++<30) setTimeout(ver,200); }; setTimeout(ver,300); };
+  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); refetchPosts(); setTab("feed"); setFeedTab("posts"); bajarA(`post-${postId}`); };
+  const abrirQuedada = async id => { await irAlGrupoDe("quedadas",id); refetchQuedadas(); verQuedadas(); if(id) bajarA(`quedada-${id}`); };
+
+  // Abre lo que anuncia un aviso, se toque en la campanita o en el móvil
+  const abrirAviso = n => {
+    setShowNotifs(false);
+    if(n.type==="problema") return setVerProblemas(true);
+    if(n.historia_respuestas) return setRespuestasDe(n.historia_respuestas.historia_id);
+    if(n.quedada_id||n.type.startsWith("quedada")) return abrirQuedada(n.quedada_id);
+    if(n.post_id) return abrirPost(n.post_id);
+    if(n.bar_id) {
+      const otro = !grupo.ids.includes(n.from_user_id)&&grupos.find(g=>g.ids.includes(n.from_user_id));
+      if(otro) cambiarGrupo(otro.id);
+      setBarDeAviso({id:n.bar_id,tab:{new_photo:"galeria",mention:"debate"}[n.type]||"info"});
+    }
+  };
+  alTocarAviso.current = async id => {
+    // Se quita lo que haya delante, menos los formularios a medias
+    [setShowNotifs,setShowGrupos,setShowAjustes,setVerProblemas].forEach(f=>f(false));
+    [setSelectedBar,setPerfilVer,setDebatePost,setRespuestasDe,setFotoGrande].forEach(f=>f(null));
+    setNovedades(false); // sin darlas por vistas: saldrán la próxima vez
+    try {
+      const n = await abrirUna(id);
+      if(!n) toast("Eso ya no está: puede que se haya cancelado o borrado","error");
+      else if(n.type==="new_user") setShowNotifs(true);
+      else abrirAviso(n);
+    } catch(e) { console.error(e); setShowNotifs(true); }
+  };
   const abrirFotosBar = barId => { const bar=bares.find(b=>b.id===barId); if(bar) abrirBar(bar,"galeria"); };
 
   const myPosts = feed.filter(f=>f.user_id===userId);
@@ -487,10 +540,10 @@ export default function App() {
           <input
             value={commentInputs[`post-${post.id}`]||""}
             onChange={e=>setCommentInputs(p=>({...p,[`post-${post.id}`]:e.target.value}))}
-            onKeyDown={e=>{ if(e.key==="Enter"){ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}}
+            onKeyDown={e=>e.key==="Enter"&&sendPostComment(post.id)}
             placeholder="Comenta..."
           />
-          <button className="send-btn" onClick={()=>{ addPostComment(post.id, commentInputs[`post-${post.id}`]||""); setCommentInputs(p=>({...p,[`post-${post.id}`]:""})) }}>
+          <button className="send-btn" aria-label="Enviar comentario" onClick={()=>sendPostComment(post.id)}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
           </button>
         </div>
@@ -548,6 +601,7 @@ export default function App() {
                   </div>
                 )}
               </div>
+              {c.user_id===userId&&<button aria-label="Eliminar comentario" onClick={async()=>{ if(await confirmar("¿Eliminar este comentario?")) deleteComment(c.id) }} style={{background:"none",border:"none",color:"var(--gray-400)",cursor:"pointer",fontSize:12,padding:0,flexShrink:0,alignSelf:"flex-start"}}><Icono n="cerrar" size={16} solo/></button>}
             </div>
           );
         })}
@@ -560,7 +614,7 @@ export default function App() {
           <Avatar profile={profile} size={24}/>
           <input value={commentInputs[post.id]||""} onChange={e=>setCommentInputs(p=>({...p,[post.id]:e.target.value}))}
             onKeyDown={e=>e.key==="Enter"&&sendComment(post.id)} placeholder="Añade un comentario..."/>
-          <button className="send-btn" onClick={()=>sendComment(post.id)}>
+          <button className="send-btn" aria-label="Enviar comentario" onClick={()=>sendComment(post.id)}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
           </button>
         </div>
@@ -718,7 +772,7 @@ export default function App() {
 
             {/* Quedadas tab */}
             {feedTab==="quedadas" && (
-              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={proponer} onToggleAsistencia={apuntarse} onDeleteQuedada={deleteQuedada} /></Suspense>
+              <Suspense fallback={<Cargando/>}><QuedadasPanel proponer={quedarEn} onProponerUsado={()=>setQuedarEn(null)} quedadas={quedadas} userId={userId} bares={bares} onCreateQuedada={proponer} onEditQuedada={editQuedada} onToggleAsistencia={apuntarse} onDeleteQuedada={deleteQuedada} /></Suspense>
             )}
 
             {/* Stats tab */}
@@ -842,7 +896,7 @@ export default function App() {
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
-        {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} onRespuestaClick={id=>{setShowNotifs(false);setRespuestasDe(id)}} onProblemaClick={()=>{setShowNotifs(false);setVerProblemas(true)}} onQuedadaClick={async id=>{setShowNotifs(false);await irAlGrupoDe("quedadas",id);verQuedadas()}} notifs={notifs} bares={bares} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onPostClick={id=>{setShowNotifs(false);abrirPost(id)}} onBarClick={(bar,tabInicial)=>{setShowNotifs(false);abrirBar(bar,tabInicial)}}/>}
+        {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={abrirAviso}/>}
         {showNewPost&&<NuevoPostModal userId={userId} onPost={createPost} onClose={()=>setShowNewPost(false)} uploadImage={uploadImage}/>}
         </Suspense>
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}

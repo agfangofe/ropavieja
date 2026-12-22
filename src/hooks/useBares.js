@@ -72,6 +72,7 @@ export function useBares(userId, grupo) {
     setBares(crowned)
     setLoading(false)
     guardarCopia(clave, crowned)
+    return crowned
   }, [userId, grupo])
 
   useEffect(() => {

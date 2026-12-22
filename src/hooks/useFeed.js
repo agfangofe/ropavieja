@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { leerCopia, guardarCopia } from '../lib/copia'
+import { toast } from '../lib/ui'
 
 export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
@@ -94,16 +95,24 @@ export function useFeed(userId, grupo) {
     await fetchFeed()
   }
 
+  // Devuelve si se ha enviado, para no perder lo escrito
   async function postComment(resenaId, text) {
-    if (!text.trim()) return
-    await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: text.trim() })
+    const { error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: text.trim() })
+    if (error) { toast('No se pudo enviar el comentario', 'error'); return false }
     // Notify reseña author
     try {
       const { data: resena } = await supabase.from('resenas').select('user_id, bar_id').eq('id', resenaId).single()
       if (resena && resena.user_id !== userId) {
-        await supabase.from('notificaciones').insert({ user_id: resena.user_id, from_user_id: userId, type: 'mention', bar_id: resena.bar_id })
+        await supabase.from('notificaciones').insert({ user_id: resena.user_id, from_user_id: userId, type: 'mention', bar_id: resena.bar_id, resena_id: resenaId })
       }
     } catch(e) { console.error('notif error', e) }
+    await fetchFeed()
+    return true
+  }
+
+  async function deleteComment(comentarioId) {
+    const { error } = await supabase.from('comentarios').delete().eq('id', comentarioId)
+    if (error) toast('No se pudo eliminar', 'error')
     await fetchFeed()
   }
 
@@ -125,9 +134,10 @@ export function useFeed(userId, grupo) {
   }
 
   async function addEmojiComment(resenaId, emoji) {
-    await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: emoji })
+    const { error } = await supabase.from('comentarios').insert({ resena_id: resenaId, user_id: userId, text: emoji })
+    if (error) toast('No se pudo enviar el comentario', 'error')
     await fetchFeed()
   }
 
-  return { feed, loading, toggleLike, postComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
+  return { feed, loading, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
 }
