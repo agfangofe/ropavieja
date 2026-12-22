@@ -12,13 +12,13 @@ $$;
 revoke execute on function public.se_ve_la_foto(text) from public, anon;
 grant execute on function public.se_ve_la_foto(text) to authenticated;
 
+-- (Se sigue llamando «Imágenes públicas»: Supabase no deja cambiar el nombre de las reglas de Storage)
 alter policy "Imágenes públicas" on storage.objects
   using (bucket_id = 'bar-images' and (owner = (select auth.uid()) or public.se_ve_la_foto(name)));
-alter policy "Imágenes públicas" on storage.objects rename to "Ver las fotos de tus grupos";
 
 -- Pasadas las 24 horas, una historia solo la ve quien la subió
 alter policy "Historias visibles" on public.historias
   using (public.coincide_en_grupos(user_id, grupos) and (user_id = (select auth.uid()) or expires_at > now()));
 
--- Último paso, con la app que ya pide los enlaces publicada:
--- update storage.buckets set public = false where id = 'bar-images';
+-- Último paso, ya con la app que pide los enlaces firmados publicada: dejan de abrirse con su dirección
+update storage.buckets set public = false where id = 'bar-images';
