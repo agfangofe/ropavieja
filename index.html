@@ -3,14 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <script>
-      // iPhone o iPad con una invitación: si pone la app en su pantalla de inicio, que la invitación vaya con ella (api/manifest.js)
+      // La ficha para instalar la app. En iPhone o iPad, si hay una invitación, es otra que la lleva dentro (api/manifest.js).
+      // Se enlaza una sola vez y ya con la dirección buena: Safari se queda con la primera que ve y no hace caso si luego cambia
       (function () {
         var g = /[?&]g=([0-9a-z]{8,64})(?:&|$)/i.exec(location.search)
         try { g = g ? g[1] : localStorage.getItem('barrio.invitacion') } catch (e) { g = g && g[1] }
-        if (g && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)))
-          document.querySelector('link[rel=manifest]').href = '/api/manifest?g=' + encodeURIComponent(g)
+        var apple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        var ficha = document.createElement('link')
+        ficha.rel = 'manifest'
+        ficha.href = g && apple ? '/api/manifest?g=' + encodeURIComponent(g) : '/manifest.webmanifest'
+        document.head.appendChild(ficha)
       })()
     </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
