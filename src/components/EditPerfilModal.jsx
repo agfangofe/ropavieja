@@ -3,6 +3,7 @@ import { useState, useRef } from 'react'
 import Icono from './Icono'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen, AVATAR } from '../lib/imagen'
+import { subirFoto } from '../lib/fotos'
 import { toast, chk } from '../lib/ui'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
@@ -38,8 +39,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
         // Nombre nuevo cada vez: así el móvil no sigue enseñando la foto anterior guardada en caché
         const file = await comprimirImagen(avatarFile, AVATAR)
         const path = `avatars/${profile.id}-${Date.now()}.jpg`
-        await chk(supabase.storage.from('bar-images').upload(path, file, { contentType: file.type || 'image/jpeg', cacheControl: '31536000' }))
-        avatar_url = supabase.storage.from('bar-images').getPublicUrl(path).data.publicUrl
+        avatar_url = await subirFoto(path, file)
       }
       await chk(supabase.from('profiles').update({
         display_name: form.display_name.trim().slice(0, 60),
@@ -70,7 +70,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
           <button type="button" aria-label="Cambiar foto" style={{ position: 'relative', cursor: 'pointer', background: 'none', border: 'none', padding: 0 }} onClick={() => fileRef.current.click()}>
             <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--red)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, color: 'white' }}>
               {avatarPreview
-                ? <Foto src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ? <Foto mini src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 : form.display_name?.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
             </div>
             <div style={{ position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: '50%', background: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}><Icono n="camara" size={14} solo/></div>

@@ -64,7 +64,7 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
           <div style={{ fontSize:12, color:'var(--purple)', marginBottom:6, textTransform:'uppercase', letterSpacing:0.5, fontWeight:700 }}><Icono n="trofeo"/>Miembro más activo</div>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
             <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--purple)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800, color:'white', fontFamily:'var(--font-display)', overflow:'hidden' }}>
-              {stats.mostActive[1].profile?.avatar_url ? <Foto src={stats.mostActive[1].profile.avatar_url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials(stats.mostActive[1].profile?.display_name)}
+              {stats.mostActive[1].profile?.avatar_url ? <Foto mini src={stats.mostActive[1].profile.avatar_url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials(stats.mostActive[1].profile?.display_name)}
             </div>
             <div>
               <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)' }}>{stats.mostActive[1].profile?.display_name}</div>

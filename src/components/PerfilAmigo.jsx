@@ -42,7 +42,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
         <div className="profile-hero" style={{ borderRadius: '24px 24px 0 0', position: 'relative', background: perfil?.color || undefined }}>
           <button onClick={onClose} aria-label="Cerrar" style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 20, cursor: 'pointer' }}><Icono n="cerrar" size={16} solo/></button>
           <div className="profile-big-avatar" style={{ width: 76, height: 76, cursor: perfil?.avatar_url ? 'zoom-in' : undefined }} onClick={() => perfil?.avatar_url && setAmpliada(true)}>
-            {perfil?.avatar_url ? <Foto src={perfil.avatar_url} alt={`Foto de ${nombre}`} /> : iniciales}
+            {perfil?.avatar_url ? <Foto mini src={perfil.avatar_url} alt={`Foto de ${nombre}`} /> : iniciales}
           </div>
           <div className="profile-name-big">{perfil ? nombre : '…'}</div>
           {perfil && <div className="profile-city">{perfil.ciudad || 'Madrid'}{perfil.created_at ? ` · desde ${new Date(perfil.created_at).getFullYear()}` : ''}</div>}

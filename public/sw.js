@@ -4,6 +4,8 @@
 const VERSION = '__VERSION__'
 const PREFIJO = 'barrio-app-'
 const CACHE = PREFIJO + VERSION
+const FOTOS = 'barrio-fotos', MAX_FOTOS = 300 // se borra al cerrar sesión (src/lib/copia.js)
+const PACIENCIA = 1200 // lo que se espera a la red al abrir antes de tirar de la copia
 
 self.addEventListener('install', (e) => {
   // Se guarda de entrada la página y todos los archivos de la app, para que haya algo que
@@ -29,23 +31,46 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim()
 })()))
 
-// Solo se guarda lo propio de la app (página y archivos con huella). Los datos
+// Una foto no cambia nunca, pero su enlace sí (caduca): se guarda por su ruta, sin la firma. Así no se descarga dos veces
+async function foto(event, url) {
+  const clave = url.origin + url.pathname
+  try { const ya = await (await caches.open(FOTOS)).match(clave); if (ya) return ya } catch { /* sin almacenamiento */ }
+  let res
+  try { res = await fetch(url.href, { mode: 'cors', credentials: 'omit' }) } catch { return fetch(event.request) }
+  if (res.ok) {
+    const copia = res.clone()
+    event.waitUntil((async () => {
+      const c = await caches.open(FOTOS)
+      await c.put(clave, copia)
+      const todas = await c.keys()
+      await Promise.all(todas.slice(0, Math.max(0, todas.length - MAX_FOTOS)).map((k) => c.delete(k)))
+    })().catch(() => {}))
+  }
+  return res
+}
+
+// Se guarda lo propio de la app (página y archivos con huella) y las fotos ya vistas. Los datos
 // (Supabase), el mapa y todo lo externo pasan sin tocar.
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
+  if (url.pathname.startsWith('/storage/v1/object/sign/bar-images/')) { event.respondWith(foto(event, url)); return }
   if (url.origin !== self.location.origin) return
 
-  // Páginas: primero la red; sin red, la última copia
+  // Páginas: primero la red; sin red, o si tarda demasiado, la última copia (y la nueva queda para la próxima vez)
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      try {
-        const res = await fetch(req)
-        if (res.ok && (url.pathname === '/' || url.pathname === '/index.html')) {
-          const c = await caches.open(CACHE); c.put('/', res.clone())
-        }
+      const esLaApp = url.pathname === '/' || url.pathname === '/index.html'
+      const red = fetch(req).then(async (res) => {
+        if (res.ok && esLaApp) { const copia = res.clone(); await (await caches.open(CACHE)).put('/', copia) }
         return res
+      })
+      try {
+        if (!esLaApp) return await red
+        event.waitUntil(red.catch(() => {}))
+        const tarde = new Promise((r) => setTimeout(r, PACIENCIA)).then(async () => (await caches.open(CACHE)).match('/'))
+        return (await Promise.race([red, tarde])) || (await red)
       } catch {
         const c = await caches.open(CACHE)
         return (await c.match(req)) || (await c.match('/')) || Response.error()
@@ -55,7 +80,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Archivos con huella en el nombre: no cambian nunca, se sirven de la copia
-  if (url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/letras/')) {
     event.respondWith((async () => {
       const guardado = await caches.match(req)
       if (guardado) return guardado

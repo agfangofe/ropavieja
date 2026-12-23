@@ -12,7 +12,7 @@ export default function UltimaFoto({ posts, userId, onAbrir }) {
   const cuantas = fotos.length > 1 ? `${fotos.length} fotos` : 'una foto'
   return (
     <button type="button" className="ultima" onClick={() => onAbrir(p.id)}>
-      <Foto src={fotos[0]} alt="" />
+      <Foto mini src={fotos[0]} alt="" />
       <span>
         <b>{p.user_id === userId ? `Has subido ${cuantas}` : `${p.profiles?.display_name?.trim().split(' ')[0] || 'Alguien'} ha subido ${cuantas}`}</b>
         <small>{p.bares?.name ? `En ${p.bares.name.trim()}, ${cuando}` : cuando[0].toUpperCase() + cuando.slice(1)}</small>

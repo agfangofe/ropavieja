@@ -15,7 +15,7 @@ export default function SelectorAmigos({ userId, elegidos, onChange, disabled })
           return (
             <button key={a.id} type="button" aria-pressed={on} disabled={disabled} onClick={() => onChange(on ? elegidos.filter(id => id !== a.id) : [...elegidos, a.id])}
               style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 12px', borderRadius:20, border:`1px solid ${on ? 'var(--purple)' : 'var(--border)'}`, background: on ? 'var(--purple-light)' : 'var(--gray-50)', color: on ? 'var(--purple)' : 'var(--gray-600)', fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:'var(--font-body)' }}>
-              {a.avatar_url && <Foto src={a.avatar_url} alt="" style={{ width:18, height:18, borderRadius:'50%', objectFit:'cover' }} />}
+              {a.avatar_url && <Foto mini src={a.avatar_url} alt="" style={{ width:18, height:18, borderRadius:'50%', objectFit:'cover' }} />}
               {on ? '✓ ' : ''}{a.display_name}
             </button>
           )

@@ -31,7 +31,7 @@ export default function RespuestasHistoria({ historiaId, onOpenProfile, onClose 
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Respuestas a tu historia">
         <div className="sheet-handle" />
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10 }}>
-          {datos && <Foto src={datos.image_url} alt="Tu historia" style={{ width: 48, height: 68, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />}
+          {datos && <Foto mini src={datos.image_url} alt="Tu historia" style={{ width: 48, height: 68, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />}
           <div style={{ minWidth: 0 }}>
             <div className="sheet-title" style={{ marginBottom: 2 }}>Respuestas a tu historia</div>
             <div style={{ ...nota, fontSize: 13 }}>{datos ? `${hora(datos.created_at)} · ` : ''}Solo las ves tú</div>
@@ -43,7 +43,7 @@ export default function RespuestasHistoria({ historiaId, onOpenProfile, onClose 
         {filas.map(r => (
           <div key={r.id} style={{ display: 'flex', gap: 10, padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
             <button aria-label={`Ver perfil de ${r.profiles?.display_name || 'alguien'}`} onClick={() => onOpenProfile(r.user_id)} style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', padding: 0, background: 'var(--red)', color: 'white', fontSize: 13, fontWeight: 700, overflow: 'hidden', flexShrink: 0, cursor: 'pointer' }}>
-              {r.profiles?.avatar_url ? <Foto src={r.profiles.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (r.profiles?.display_name || '?')[0].toUpperCase()}
+              {r.profiles?.avatar_url ? <Foto mini src={r.profiles.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (r.profiles?.display_name || '?')[0].toUpperCase()}
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>

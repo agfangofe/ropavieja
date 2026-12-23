@@ -1,6 +1,7 @@
 // Reduce las fotos del móvil antes de subirlas, para que quepan muchas más en el plan gratis.
 // Se baja la calidad poco a poco hasta entrar en el peso. Si algo falla, se sube la original.
 const FOTO = { lado: 1280, peso: 250 * 1024 }
+export const MINI = { lado: 400, peso: 28 * 1024 } // para listas y caras
 export const AVATAR = { lado: 512, peso: 80 * 1024 }
 export const CAPTURA = { lado: 1600, peso: 400 * 1024 } // más grande: hay que poder leer el texto
 const CALIDADES = [0.8, 0.7, 0.6, 0.5]

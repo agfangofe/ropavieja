@@ -19,7 +19,8 @@ async function borrarMisArchivos() {
       if (!enUso.has(supabase.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl)) sobran.push(ruta)
     }
   }
-  if (sobran.length) await supabase.storage.from(BUCKET).remove(sobran)
+  // Con cada foto se va su miniatura, la hiciera quien la hiciera
+  if (sobran.length) await supabase.storage.from(BUCKET).remove(sobran.flatMap(r => [r, `mini/${r}`]))
 }
 
 export async function borrarMiCuenta() {

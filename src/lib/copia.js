@@ -18,4 +18,5 @@ export function borrarCopias() {
   try {
     Object.keys(localStorage).filter(k => k.startsWith(PREFIJO)).forEach(k => localStorage.removeItem(k))
   } catch { /* nada que borrar */ }
+  try { caches.delete('barrio-fotos').catch(() => {}) } catch { /* sin almacenamiento */ } // las fotos ya vistas (public/sw.js)
 }

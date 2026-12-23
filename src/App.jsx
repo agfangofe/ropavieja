@@ -342,7 +342,7 @@ function Avatar({profile,size=30,bgIdx=0,onClick}) {
   const bg = COLORS[bgIdx%COLORS.length];
   const s = {width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--font-display)",fontSize:size*0.33,fontWeight:800,color:"white",flexShrink:0,overflow:"hidden",cursor:onClick?"pointer":undefined};
   const extra = onClick ? {onClick, role:"button", tabIndex:0, "aria-label":`Ver perfil de ${profile?.display_name||"alguien"}`, onKeyDown:e=>{if(e.key==="Enter")onClick()}} : {};
-  if(profile?.avatar_url) return <div style={s} {...extra}><Foto src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
+  if(profile?.avatar_url) return <div style={s} {...extra}><Foto mini src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>;
   return <div style={s} {...extra}>{initials(profile?.display_name)}</div>;
 }
 
@@ -699,7 +699,7 @@ export default function App() {
               {unread>0 && <div style={{position:'absolute',top:-6,right:-8,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
             </div>
             <div className="user-chip" role="button" tabIndex={0} aria-label="Mi perfil" onClick={()=>setTab("perfil")} onKeyDown={tecla(()=>setTab("perfil"))}>
-              {profile?.avatar_url ? <Foto src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
+              {profile?.avatar_url ? <Foto mini src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
             </div>
           </div>
         </div>
@@ -743,7 +743,7 @@ export default function App() {
                   {enMio&&porNota&&bar.miScore==null
                     ? <span className="rank-num" aria-hidden="true">–</span>
                     : <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
-                  <div className="bar-thumb">{bar.image_url?<Foto src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
+                  <div className="bar-thumb">{bar.image_url?<Foto mini src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
                     <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
                     {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
@@ -847,7 +847,7 @@ export default function App() {
           <div className="section">
             <div className="profile-hero" style={profile?.color?{background:profile.color}:undefined}>
               <div className="profile-big-avatar" style={profile?.avatar_url?{cursor:"zoom-in"}:undefined} onClick={()=>profile?.avatar_url&&setFotoGrande(profile.avatar_url)}>
-                {profile?.avatar_url?<Foto src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
+                {profile?.avatar_url?<Foto mini src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
               </div>
               <div className="profile-name-big">{profile?.display_name||session.user.email}</div>
               <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>

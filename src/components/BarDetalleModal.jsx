@@ -218,7 +218,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
               <div key={r.id} style={{ padding:'10px 0', borderBottom:'1px solid var(--border)' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5 }}>
                   <div role="button" tabIndex={0} aria-label={`Ver perfil de ${r.profiles?.display_name||'alguien'}`} onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',width:26,height:26,borderRadius:'50%',background:'var(--red)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:800,color:'white',fontFamily:'var(--font-display)',overflow:'hidden' }}>
-                    {r.profiles?.avatar_url?<Foto src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+                    {r.profiles?.avatar_url?<Foto mini src={r.profiles.avatar_url} alt="" style={{ width:'100%',height:'100%',objectFit:'cover' }}/>:r.profiles?.display_name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
                   </div>
                   <span onClick={()=>onOpenProfile?.(r.user_id)} style={{ cursor:'pointer',fontFamily:'var(--font-display)',fontSize:12,fontWeight:700,color:'var(--ink)' }}>{r.profiles?.display_name||'Alguien'}</span>
                   {r.score!=null && <span style={{ marginLeft:'auto' }}><Estrellas valor={r.score} size={14}/></span>}

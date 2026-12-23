@@ -8,7 +8,7 @@ export function useAlVolver(recargar) {
     let salida = 0
     const mirar = () => {
       if (document.visibilityState === 'hidden') salida = Date.now()
-      else if (Date.now() - salida > 5000) actual.current()
+      else if (salida && Date.now() - salida > 5000) actual.current()
     }
     document.addEventListener('visibilitychange', mirar)
     return () => document.removeEventListener('visibilitychange', mirar)

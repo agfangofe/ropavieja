@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen } from '../lib/imagen'
+import { subirFoto } from '../lib/fotos'
 import { toast } from '../lib/ui'
 import { leerCopia, guardarCopia } from '../lib/copia'
 import { conRanking } from '../lib/ranking'
@@ -16,6 +17,8 @@ export function useBares(userId, grupo) {
   const fetchBares = useCallback(async () => {
     if (!grupo) return
     const clave = `bares.${userId}.${grupo.id}`
+    // A la vez que los bares, las notas personales: tabla aparte que solo devuelve las del propio usuario
+    const pideNotas = supabase.from('notas_personales').select('bar_id, nota').eq('user_id', userId).then(r => r.data || [])
     const { data, error } = await supabase
       .from('bares')
       .select(`
@@ -36,15 +39,7 @@ export function useBares(userId, grupo) {
 
     if (error) { console.error(error); setLoading(false); return }
 
-    // Notas personales: tabla aparte que solo devuelve las del propio usuario
-    const misNotas = {}
-    if (userId) {
-      const { data: notas } = await supabase
-        .from('notas_personales')
-        .select('bar_id, nota')
-        .eq('user_id', userId)
-      ;(notas || []).forEach(n => { misNotas[n.bar_id] = n.nota })
-    }
+    const misNotas = Object.fromEntries((await pideNotas).map(n => [n.bar_id, n.nota]))
 
     if (actual.current !== grupo.id) return
     // La ficha del bar es común a todos los grupos; el resto, solo de la gente de este
@@ -166,10 +161,7 @@ export function useBares(userId, grupo) {
     const file = await comprimirImagen(original)
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
     const path = `bars/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-    const { error } = await supabase.storage.from('bar-images').upload(path, file, { contentType: file.type || undefined, cacheControl: '31536000' })
-    if (error) throw error
-    const { data } = supabase.storage.from('bar-images').getPublicUrl(path)
-    return data.publicUrl
+    return subirFoto(path, file)
   }
 
   return { bares, loading, addBar, toggleFav, addCheckin, uploadImage, refetch: fetchBares }

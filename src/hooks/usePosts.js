@@ -13,6 +13,7 @@ export function usePosts(userId, grupo) {
   actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
 
   const grupoId = grupo?.id
+  const gente = grupo?.ids.join() // si alguien entra o sale, se vuelve a pedir
   const fetch = useCallback(async () => {
     if (!grupoId) return
     const { data } = await supabase
@@ -48,11 +49,7 @@ export function usePosts(userId, grupo) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comentarios' }, programar)
       .subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [fetch, userId, grupoId])
-
-  // Alguien ha entrado o salido del grupo
-  const gente = grupo?.ids.join()
-  useEffect(() => { fetch() }, [fetch, gente])
+  }, [fetch, userId, grupoId, gente])
 
   useAlVolver(fetch)
 

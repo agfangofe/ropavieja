@@ -1,3 +1,7 @@
+/* Las letras van con la app: no se piden a Google y se ven sin conexión. Si cambia un archivo, se le cambia el número */
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(/letras/instrument-sans-1.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(/letras/instrument-sans-ext-1.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Syne";font-weight:800;font-display:swap;src:url(/letras/syne-800-1.woff2) format("woff2")}
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #F7F6F4; }
 

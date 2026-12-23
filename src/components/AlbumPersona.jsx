@@ -13,7 +13,7 @@ export default function AlbumPersona({ titulo, posts, personaId, onAbrir }) {
       <div className="album" role="group" aria-label={titulo}>
         {suyos.map(p => (
           <button key={p.id} type="button" onClick={() => onAbrir(p.id)}>
-            <Foto src={p.foto} alt="" loading="lazy" />
+            <Foto mini src={p.foto} alt="" loading="lazy" />
             <b>{p.sitio || 'Sin bar'}</b>
             <span>{p.cuando}</span>
           </button>
