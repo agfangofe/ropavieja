@@ -1,4 +1,5 @@
 // Arrastrar hacia abajo la parte de arriba de una ficha (barrita y título) la cierra, como en las apps del móvil.
+// Lo marcado con data-arrastre (la foto y el nombre en la ficha del bar) también vale, aunque quede más abajo o sea un botón.
 // Se instala una sola vez para todas las fichas; cerrar = pulsar su fondo, que ya sabe cerrarla.
 const DISTANCIA = 110   // píxeles arrastrados a partir de los cuales se cierra
 const VELOCIDAD = 0.6   // o un gesto rápido (px por ms)
@@ -61,12 +62,14 @@ export function instalarArrastreDeFichas() {
     zona = null
     if (activo || e.touches.length !== 1) return
     const t = e.target
-    if (!t.closest || t.closest('.sheet-handle') || t.closest(INTERACTIVO)) return
+    if (!t.closest || t.closest('.sheet-handle')) return
+    const asa = t.closest('[data-arrastre]'), control = t.closest(INTERACTIVO)
+    if (control && control !== asa) return
     const hoja = t.closest('.sheet')
     const fondo = hoja?.parentElement
     if (!hoja || !fondo?.classList.contains('overlay') || hoja.scrollTop > 0) return
     const p = e.touches[0]
-    if (p.clientY - hoja.getBoundingClientRect().top > ZONA) return
+    if (!asa && p.clientY - hoja.getBoundingClientRect().top > ZONA) return
     zona = { x0: p.clientX, y0: p.clientY, dy: 0, t0: performance.now(), hoja, fondo, arrastrando: false }
   }, { passive: true })
   document.addEventListener('touchmove', e => {
