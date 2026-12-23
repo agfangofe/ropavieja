@@ -3,10 +3,11 @@ import { chk } from './ui'
 import { pushState } from './push'
 import { estaOculto, ocultar } from './ocultar'
 
-// Lo que cada persona puede elegir. Los tipos de aviso de cada tema están en la función notificar_push (supabase/17).
+// Lo que cada persona puede elegir. Los tipos de aviso de cada tema están en la función notificar_push (supabase/25).
 export const TEMAS = [
   { id: 'fotos', icono: 'camara', nombre: 'Fotos', detalle: 'Cuando alguien sube una' },
   { id: 'bares', icono: 'cerveza', nombre: 'Bares nuevos', detalle: 'Cuando alguien añade un bar' },
+  { id: 'quiero', icono: 'marcador', nombre: 'Quiero ir', detalle: 'Cuando alguien quiere ir al mismo bar que tú' },
   { id: 'opiniones', icono: 'estrella', nombre: 'Opiniones', detalle: 'Cuando alguien puntúa un bar' },
   { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus fotos, opiniones e historias' },
   { id: 'etiquetas', icono: 'amigos', nombre: 'Etiquetas', detalle: 'Cuando te etiquetan en una foto' },

@@ -39,9 +39,11 @@ import MenuMas from "./components/MenuMas";
 import SubirFoto from "./components/SubirFoto";
 import Visor from "./components/Visor";
 import AlbumPersona from "./components/AlbumPersona";
+import BaresQueQuiere from "./components/BaresQueQuiere";
+import { loQuiere, quienQuiere } from "./lib/quiero";
 import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar, toast } from "./lib/ui";
-import IconoFavorito from "./components/IconoFavorito";
+import Marcador from "./components/Marcador";
 import { cargar } from "./lib/carga";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
@@ -99,7 +101,6 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .toggle-opt{font-size:12px;font-weight:500;padding:4px 10px;border-radius:6px;border:none;background:none;color:var(--gray-600);cursor:pointer;font-family:var(--font-body)}
 .toggle-opt.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.12)}
 .bar-card{background:var(--paper);margin:0 12px 8px;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;cursor:pointer}
-.bar-card.crown{border-color:var(--amber);border-width:1.5px}
 .bar-card.hot-card{border-color:var(--red);border-width:1.5px}
 .card-main{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .rank-num{font-family:var(--font-display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:center;color:var(--gray-400)}
@@ -107,18 +108,19 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .bar-thumb{width:50px;height:50px;border-radius:10px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;border:1px solid var(--border);overflow:hidden}
 .bar-thumb img{width:100%;height:100%;object-fit:cover}
 .bar-info{flex:1;min-width:0}
-.bar-name{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px;overflow-wrap:break-word;line-height:1.25}
+.bar-name{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;hyphens:auto;line-height:1.25}
+@media(max-width:350px){.card-main{gap:8px;padding-left:10px;padding-right:8px}}
 .bar-meta{font-size:12px;color:var(--gray-400);margin-top:2px}
 .bar-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .score-num{font-family:var(--font-display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
 .score-sub{font-size:12px;color:var(--gray-400)}
-.fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:12px;font-weight:600;line-height:1;color:var(--gray-600)}
+.fav-btn{background:none;border:none;cursor:pointer;padding:6px 2px;min-width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--font-body);font-size:12px;font-weight:600;line-height:1.1;white-space:nowrap;text-align:center;color:var(--gray-600)}
 .fav-btn.on{color:var(--red)}
 .pills-row{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
 .pill{font-size:12px;font-weight:500;padding:3px 8px;border-radius:20px}
 .pill-beer{background:var(--amber-light);color:var(--amber);font-size:12px;font-weight:700}
 .pill-est{background:var(--gray-100);color:var(--gray-600);font-size:12px}
-.pill-crown{background:var(--amber-light);color:var(--amber)}
+.pill-quiero{background:var(--red-light);color:var(--red-dark);display:inline-flex;align-items:center;gap:4px}
 .pill-visit{background:var(--purple-light);color:var(--purple)}
 .pill-hot{background:var(--red-light);color:var(--red-dark)}
 .donde-wrap{margin:4px 12px 12px}
@@ -422,7 +424,7 @@ export default function App() {
   const [showAjustes,setShowAjustes] = useState(false);
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
-  const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
+  const {bares,loading:baresLoading,addBar,cambiarQuiero,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
   const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
@@ -543,14 +545,15 @@ export default function App() {
   const rankFilter = filtroElegido ?? (isViernes && rankMode === "global" ? "precio" : "score");
   const porPrecio = rankFilter === "precio";
   const porNota = rankFilter === "score";
+  const heIdo = bar => bar.miScore!=null||bar.userVisited||!!localCheckins[bar.id];
   const enMio = rankMode === "personal"; // ahí solo cuenta mi nota
   const ordenActual = ORDENES.find(o=>o.filtro===rankFilter&&(!o.bebida||o.bebida===bebidaPrecio));
 
   const sorted = (() => {
     let list = [...bares]
-    // «El mío»: los bares que he puntuado y, detrás, los que añadí, visité o tengo en favoritos
+    // «El mío»: los bares que he puntuado y, detrás, los que añadí o visité
     if (enMio) {
-      list = list.filter(b => b.miScore != null || b.added_by === userId || b.isFav || b.userVisited || localCheckins[b.id])
+      list = list.filter(b => b.miScore != null || b.added_by === userId || b.userVisited || localCheckins[b.id])
     }
     // Sort by filter
     switch(rankFilter) {
@@ -728,7 +731,7 @@ export default function App() {
           <div className="section">
             <UltimaFoto posts={posts} userId={userId} onAbrir={abrirPost}/>
             {consejo}
-            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)}/>
+            <DondeVamos bares={bares} userId={userId} onVerBar={bar=>abrirBar(bar)}/>
 
             <div className="rank-header">
               <div className="toggle-wrap" style={{flexShrink:0}}>
@@ -756,31 +759,31 @@ export default function App() {
             {baresLoading && rankMode!=="stats" && <SkelBares/>}
 
             {rankMode !== "stats" && sorted.map((bar,i)=>(
-              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
+              <div key={bar.id} className={`bar-card${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
                 <div className="card-main">
                   {enMio&&porNota&&bar.miScore==null
                     ? <span className="rank-num" aria-hidden="true">–</span>
                     : <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
                   <div className="bar-thumb">{bar.image_url?<Foto mini src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
                   <div className="bar-info">
-                    <div className="bar-name">{bar.name}{bar.isCrown&&<span>👑</span>}</div>
+                    <div className="bar-name">{bar.name}</div>
                     {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
                   </div>
                   <div className="bar-right">
                     <span className="score-num">{nota1(enMio?bar.miScore:bar.avgScore)}</span>
                     <span className="score-sub">{enMio?(bar.miScore==null?"sin puntuar":"tu nota"):`${bar.reviewCount} ${bar.reviewCount===1?"voto":"votos"}`}</span>
                   </div>
-                  <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
-                    <IconoFavorito activo={bar.isFav}/>
-                    Favorito
+                  <button className={`fav-btn${loQuiere(bar,userId)?" on":""}`} aria-pressed={loQuiere(bar,userId)} aria-label={`${heIdo(bar)?"Quiero volver":"Quiero ir"} a ${bar.name}`} onClick={e=>{e.stopPropagation();cambiarQuiero(bar)}}>
+                    <Marcador activo={loQuiere(bar,userId)}/>
+                    {heIdo(bar)?<span>Quiero<br/>volver</span>:"Quiero ir"}
                   </button>
                 </div>
                 <div className="pills-row">
-                  {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
                   {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
                   {porPrecio&&bebidaPrecio==="cerveza"&&precioComparable(bar)?.estimado&&<span className="pill pill-est">≈ caña a {formatPrecio(precioComparable(bar).valor)}</span>}
                   {porPrecio&&!precioComparable(bar,bebidaPrecio)&&<span className="pill pill-est">Sin precio de {bebidaPrecio}</span>}
                   {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
+                  {quienQuiere(bar,userId)&&<span className="pill pill-quiero"><Marcador activo size={11}/>{quienQuiere(bar,userId)}</span>}
                   {(bar.userVisited||localCheckins[bar.id])&&<span className="pill pill-visit">✓ estuve aquí</span>}
                 </div>
               </div>
@@ -800,9 +803,10 @@ export default function App() {
           <div className="section" style={{display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,paddingBottom:0}}>
             <Suspense fallback={<Cargando/>}><MapaReal
               bares={bares}
+              userId={userId}
               localCheckins={localCheckins}
               onCheckin={handleCheckin}
-              onToggleFav={toggleFav}
+              onQuiero={cambiarQuiero}
               onBarClick={(bar) => setSelectedBar(bar)}
               onAddBar={(coords) => {
                 setPendingCoords(coords);
@@ -889,13 +893,15 @@ export default function App() {
 
             <AlbumPersona titulo="Tus fotos" posts={posts} personaId={userId} onAbrir={abrirPost}/>
 
+            <BaresQueQuiere titulo="Quieres ir" bares={bares} personaId={userId} onAbrir={setSelectedBar}/>
+
             {/* Mis bares añadidos */}
             {bares.filter(b=>b.added_by===userId).length>0 && (
               <div className="profile-section">
                 <div className="section-label">Bares que añadí</div>
                 {bares.filter(b=>b.added_by===userId).map(bar=>(
                   <div key={bar.id} className="visit-item" style={{cursor:'pointer'}} role="button" tabIndex={0} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
-                    <div className="visit-icon">{bar.isCrown?'👑':'🍺'}</div>
+                    <div className="visit-icon">🍺</div>
                     <div style={{flex:1}}>
                       <div className="visit-name">{bar.name}</div>
                       {bar.barrio&&<div className="visit-meta">{bar.barrio}</div>}
@@ -956,7 +962,7 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} esFav={!!bares.find(b=>b.id===selectedBar.id)?.isFav} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} heIdo={heIdo(selectedBar)} onQuiero={cambiarQuiero} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} bares={bares} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}

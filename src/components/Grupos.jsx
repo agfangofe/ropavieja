@@ -89,7 +89,7 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
       <div className="sheet" role="dialog" aria-label="Invitación a un grupo">
         <div className="sheet-handle" />
         <div className="sheet-title">Te han invitado a «{info.nombre}»</div>
-        <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y tus favoritos, y tú los suyos. Las fotos y las historias de otros grupos no se comparten.</p>
+        <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y a qué bares quieres ir, y tú lo de ellos. Las fotos y las historias de otros grupos no se comparten.</p>
         <button className="primary-btn" disabled={ocupado} onClick={aceptar}>{ocupado ? 'Entrando…' : 'Entrar en el grupo'}</button>
         <button className="cancel-lnk" disabled={ocupado} onClick={onRechazar}>Ahora no</button>
       </div>

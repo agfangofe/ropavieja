@@ -1,5 +1,6 @@
 import Foto from './Foto'
-import IconoFavorito from './IconoFavorito'
+import Marcador from './Marcador'
+import { loQuiere, quienQuiere } from '../lib/quiero'
 import { porValoracion } from '../lib/ranking'
 import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -63,7 +64,7 @@ const CSS = `
 const FILTROS = [
   ['todos', 'Todos', () => true],
   ['probar', 'Por probar', b => !b.visto],
-  ['fav', <><IconoFavorito activo size={12} /> Favoritos</>, b => b.isFav],
+  ['quiero', <><Marcador activo size={12} /> Queremos ir</>, b => b.favoritos?.length > 0],
   ['top', '★ 4 o más', b => b.avgScore >= 4],
   ['vermut', <><Icono n="vermut"/>Con vermut</>, b => !!b.precio_vermut],
 ]
@@ -71,20 +72,20 @@ const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : n
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const comoLlegar = bar => `https://www.google.com/maps/dir/?api=1&destination=${bar.lat},${bar.lng}`
 
-// Mismo dibujo que IconoFavorito, para los pines (que no son de React)
+// Mismo dibujo que Marcador, para los pines (que no son de React)
 const MARCADOR = '<svg width="11" height="13" viewBox="4 2 16 20" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>'
 
 function elementoPin(bar) {
   const el = document.createElement('div')
   const poner = (clase, texto) => { const d = document.createElement('div'); d.className = clase; d.textContent = texto; el.append(d) }
   poner('globo', nota(bar) || '🍺')
-  if (bar.isFav) el.firstChild.insertAdjacentHTML('afterbegin', MARCADOR)
+  if (bar.favoritos?.length) el.firstChild.insertAdjacentHTML('afterbegin', MARCADOR)
   poner('pico', '')
   poner('rotulo', bar.name.trim())
   return el
 }
 
-export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, localCheckins, onBarClick }) {
+export default function MapaReal({ bares, onAddBar, onCheckin, onQuiero, userId, localCheckins, onBarClick }) {
   const caja = useRef(null)
   const mapa = useRef(null)
   const pines = useRef({})
@@ -180,7 +181,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
       const el = elementoPin(bar)
       el.className = `mp-pin${bar.visto ? ' visto' : ''}${bar.id === ahora.current.sel ? ' sel' : ''}`
       el.setAttribute('role', 'button')
-      el.setAttribute('aria-label', bar.isFav ? `${bar.name}, en tus favoritos` : bar.name)
+      el.setAttribute('aria-label', bar.favoritos?.length ? `${bar.name}, alguien quiere ir` : bar.name)
       el.addEventListener('click', e => { e.stopPropagation(); if (!ahora.current.nuevo) elegir(bar.id) })
       pines.current[bar.id] = new Marker({ element: el, anchor: 'bottom' }).setLngLat([bar.lng, bar.lat]).addTo(m)
     })
@@ -348,7 +349,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
               <div className="mp-acc" onClick={e => e.stopPropagation()}>
                 <a className="pri" href={comoLlegar(bar)} target="_blank" rel="noreferrer">Cómo llegar</a>
                 {bar.visto ? <button className="hecho" disabled>✓ Estuviste</button> : <button onClick={() => onCheckin(bar.id)}>Estuve aquí</button>}
-                <button className={`mp-fav${bar.isFav ? ' on' : ''}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav ? 'Quitar de' : 'Añadir a'} favoritos: ${bar.name}`} onClick={() => onToggleFav(bar.id, bar.isFav)}><IconoFavorito activo={bar.isFav} /></button>
+                <button className={`mp-fav${loQuiere(bar, userId) ? ' on' : ''}`} aria-pressed={loQuiere(bar, userId)} aria-label={`${bar.visto ? 'Quiero volver' : 'Quiero ir'} a ${bar.name}`} onClick={() => onQuiero(bar)}><Marcador activo={loQuiere(bar, userId)} /></button>
               </div>
             </div>
           ))}

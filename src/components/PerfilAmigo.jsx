@@ -7,6 +7,7 @@ import Estrellas from './Estrellas'
 import FotoAmpliada from './FotoAmpliada'
 import PerfilExtras from './PerfilExtras'
 import AlbumPersona from './AlbumPersona'
+import BaresQueQuiere from './BaresQueQuiere'
 
 // Ficha de otra persona del grupo: sus datos, logros, estadísticas, opiniones y bares añadidos.
 export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBar, onVerPost }) {
@@ -63,6 +64,8 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
 
         <AlbumPersona titulo="Sus fotos" posts={posts} personaId={personaId} onAbrir={onVerPost} />
 
+        <BaresQueQuiere titulo="Quiere ir" bares={bares} personaId={personaId} onAbrir={onOpenBar} />
+
         <div className="profile-section">
           <div className="section-label">Sus opiniones</div>
           {resenas === null && <div style={{ fontSize: 13, color: 'var(--gray-400)', padding: '12px 0' }}>Cargando…</div>}
@@ -84,7 +87,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
             <div className="section-label">Bares que añadió</div>
             {anadidos.map(bar => (
               <div key={bar.id} className="visit-item" style={{ cursor: 'pointer' }} onClick={() => onOpenBar(bar)}>
-                <div className="visit-icon">{bar.isCrown ? '👑' : '🍺'}</div>
+                <div className="visit-icon">🍺</div>
                 <div style={{ flex: 1 }}>
                   <div className="visit-name">{bar.name}</div>
                   <div className="visit-meta">{bar.reviewCount} {bar.reviewCount === 1 ? 'opinión' : 'opiniones'}</div>

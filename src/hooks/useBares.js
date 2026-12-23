@@ -6,6 +6,7 @@ import { subirFoto } from '../lib/fotos'
 import { toast } from '../lib/ui'
 import { leerCopia, guardarCopia } from '../lib/copia'
 import { conRanking } from '../lib/ranking'
+import { loQuiere, quienQuiere } from '../lib/quiero'
 
 export function useBares(userId, grupo) {
   const [bares, setBares] = useState([])
@@ -32,7 +33,7 @@ export function useBares(userId, grupo) {
           )
         ),
         bar_fotos!bar_fotos_bar_id_fkey(image_url, user_id, es_portada),
-        favoritos(user_id),
+        favoritos(user_id, profiles!favoritos_user_id_fkey(display_name)),
         checkins(user_id, created_at, profiles!checkins_user_id_fkey(display_name))
       `)
       .order('created_at', { ascending: false })
@@ -55,21 +56,17 @@ export function useBares(userId, grupo) {
       }
       const scores = bar.resenas.map(r => r.score).filter(Boolean)
       const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : null
-      const isFav = bar.favoritos.some(f => f.user_id === userId)
       const userVisited = bar.checkins.some(c => c.user_id === userId)
-      const favCount = bar.favoritos.length
       const checkinCount = bar.checkins?.length || 0
 
-      return { ...bar, miNota: misNotas[bar.id] || null, avgScore, isFav, userVisited, favCount, reviewCount: scores.length, checkinCount }
+      return { ...bar, miNota: misNotas[bar.id] || null, avgScore, userVisited, reviewCount: scores.length, checkinCount }
     })
 
-    // Crown = most favorited
-    const maxFavs = Math.max(...enriched.map(b => b.favCount), 0)
-    const crowned = conRanking(enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 0 })), userId)
-    setBares(crowned)
+    const listos = conRanking(enriched, userId)
+    setBares(listos)
     setLoading(false)
-    guardarCopia(clave, crowned)
-    return crowned
+    guardarCopia(clave, listos)
+    return listos
   }, [userId, grupo])
 
   useEffect(() => {
@@ -141,14 +138,16 @@ export function useBares(userId, grupo) {
     return nuevo.id
   }
 
-  async function toggleFav(barId, currentlyFav) {
+  // Marca o quita «Quiero ir». A quien también quiere le avisa la base de datos (supabase/25)
+  async function cambiarQuiero(bar) {
+    const quitar = loQuiere(bar, userId)
     // Se marca al instante; la recarga confirma después
-    setBares(prev => prev.map(b => b.id === barId ? { ...b, isFav: !currentlyFav, favCount: b.favCount + (currentlyFav ? -1 : 1) } : b))
-    const { error } = currentlyFav
-      ? await supabase.from('favoritos').delete().eq('bar_id', barId).eq('user_id', userId)
-      : await supabase.from('favoritos').insert({ bar_id: barId, user_id: userId })
-    if (error) toast('No se pudo cambiar el favorito', 'error')
-    else toast(currentlyFav ? 'Quitado de favoritos' : 'Añadido a favoritos ✓')
+    setBares(prev => prev.map(b => b.id !== bar.id ? b : { ...b, favoritos: quitar ? b.favoritos.filter(f => f.user_id !== userId) : [...b.favoritos, { user_id: userId }] }))
+    const { error } = quitar
+      ? await supabase.from('favoritos').delete().eq('bar_id', bar.id).eq('user_id', userId)
+      : await supabase.from('favoritos').insert({ bar_id: bar.id, user_id: userId })
+    if (error) toast('No se pudo guardar', 'error')
+    else if (!quitar) { const otros = quienQuiere({ ...bar, favoritos: [...bar.favoritos, { user_id: userId }] }, userId); toast(otros ? `¡${otros}!` : 'Apuntado ✓') }
     await fetchBares()
   }
 
@@ -164,5 +163,5 @@ export function useBares(userId, grupo) {
     return subirFoto(path, file)
   }
 
-  return { bares, loading, addBar, toggleFav, addCheckin, uploadImage, refetch: fetchBares }
+  return { bares, loading, addBar, cambiarQuiero, addCheckin, uploadImage, refetch: fetchBares }
 }

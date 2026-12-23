@@ -9,7 +9,8 @@ import { guardarOpinion } from '../lib/opinion'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
 import { useGrupo } from '../hooks/useGrupos'
-import IconoFavorito from './IconoFavorito'
+import Marcador from './Marcador'
+import { loQuiere, quienQuiere } from '../lib/quiero'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 import { comentarResena, comoMencion } from '../lib/comentarios'
@@ -17,7 +18,7 @@ import { comentarResena, comoMencion } from '../lib/comentarios'
 const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 // onRefresh: recarga los datos y deja la ficha abierta con lo nuevo; onBorrado: el bar ya no existe
-export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, esFav, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
+export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, vivo, heIdo, onQuiero, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
   const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
@@ -29,6 +30,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
   const [tapaStars, setTapaStars] = useState(myResena?.tapa_score ? Math.round(myResena.tapa_score) : 0)
   const [saving, setSaving] = useState(false)
   const [savingOpinion, setSavingOpinion] = useState(false)
+  const quiero = loQuiere(vivo, userId)
   const [comentario, setComentario] = useState('')
   const [showMentions, setShowMentions] = useState(false)
   const [fotos, setFotos] = useState([])
@@ -157,7 +159,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
           <div style={{ flex:1 }}>
             {editing
               ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:20,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />
-              : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name} {bar.isCrown?'👑':''}</div>
+              : <div style={{ fontFamily:'var(--font-display)',fontSize:20,fontWeight:800,color:'var(--ink)' }}>{bar.name}</div>
             }
             {avgScore!=null && <div style={{ display:'flex',alignItems:'center',gap:6,fontSize:13,color:'var(--gray-600)',fontWeight:600,marginTop:4 }}><Estrellas valor={avgScore} size={17}/> <span>{avgScore.toFixed(1).replace('.', ',')} · {conNota.length} {conNota.length===1?'opinión':'opiniones'}</span></div>}
           </div>
@@ -176,8 +178,11 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
         {!editing && (
           <div style={{ display:'flex', gap:8, marginBottom:14 }}>
             <button onClick={onSubirFotos} style={{ flex:1,height:42,border:'none',borderRadius:12,background:'var(--ink)',color:'var(--paper)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)' }}><Icono n="camara"/>Subir foto</button>
-            <button aria-pressed={esFav} onClick={()=>onToggleFav(bar.id,esFav)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:esFav?'var(--red-light)':'var(--gray-100)',color:esFav?'var(--red-dark)':'var(--ink)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)',display:'flex',alignItems:'center',justifyContent:'center',gap:6 }}><IconoFavorito activo={esFav} size={16}/> Favorito</button>
+            <button aria-pressed={quiero} onClick={()=>onQuiero(vivo)} style={{ flex:1,height:42,border:'none',borderRadius:12,background:quiero?'var(--red-light)':'var(--gray-100)',color:quiero?'var(--red-dark)':'var(--ink)',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--font-display)',display:'flex',alignItems:'center',justifyContent:'center',gap:6 }}><Marcador activo={quiero} size={16}/> {heIdo?'Quiero volver':'Quiero ir'}</button>
           </div>
+        )}
+        {!editing && quienQuiere(vivo, userId) && (
+          <div style={{ display:'flex',alignItems:'center',justifyContent:'center',gap:6,margin:'-4px 0 12px',fontSize:13,fontWeight:600,color:'var(--red-dark)' }}><Marcador activo size={13}/>{quienQuiere(vivo, userId)}</div>
         )}
 
         {editing && (
