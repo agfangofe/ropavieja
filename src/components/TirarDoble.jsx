@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Icono from './Icono'
-import { MAX_TIROS, crearJuego, diaDeHoy, formatoMm, guardarTiro, leerTiros, mejorTiro, retoDe, tablaDeHoy } from '../lib/doble'
+import { MAX_TIROS, compartirTiros, crearJuego, diaDeHoy, formatoMm, guardarTiro, leerTiros, mejorTiro, retoDe, tablaDeHoy, textoParaCompartir } from '../lib/doble'
 import { reportarError } from '../lib/errores'
+import { toast } from '../lib/ui'
 import { useAlVolver } from '../hooks/useAlVolver'
 
 const CSS = `
@@ -35,6 +36,9 @@ const CSS = `
 .td-gota{stroke-dasharray:260;stroke-dashoffset:260}.td.fuera .td-gota{stroke-dashoffset:0;transition:stroke-dashoffset .7s ease-in}
 .td-charco{transform:scaleX(0);transform-box:fill-box;transform-origin:center}.td.fuera .td-charco{transform:scaleX(1);transition:transform .6s .4s ease-out}
 .td-nota{font-size:14px;color:var(--gray-600);margin:-10px 0 12px}
+.td-fin{margin:-6px 0 14px;font-size:16px;color:var(--ink)}
+.td-fin b{display:block;font-family:var(--font-display);font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums}
+.td-volver{width:100%;min-height:44px;margin-top:8px;border:none;background:none;color:var(--gray-600);font-family:var(--font-body);font-size:15px;font-weight:600;cursor:pointer}
 .td-tabla{list-style:none;margin-bottom:16px}
 .td-tabla li{display:flex;align-items:center;gap:12px;padding:11px 10px;border-top:1px solid var(--border);font-weight:600;color:var(--ink)}
 .td-tabla li.yo{background:var(--red-light);border-radius:var(--radius);border-color:transparent}
@@ -142,6 +146,21 @@ export default function TirarDoble({ grupo, userId, onClose }) {
   const acabado = mios.length >= MAX_TIROS
   const tabla = tablaDeHoy(grupo.miembros, tiros || [])
   const puesto = tabla.findIndex(f => f.id === userId) + 1
+
+  // Gastados los tres, se pasa solo a la tabla: tras ver el resultado del último, o nada más abrir si ya no quedaban
+  const reposo = estado === 'listo' || estado === 'visto' || estado === 'fuera'
+  const recienAcabado = estado !== 'listo'
+  useEffect(() => {
+    if (!acabado || !reposo) return
+    const t = setTimeout(() => setVerTabla(true), recienAcabado ? 1800 : 0)
+    return () => clearTimeout(t)
+  }, [acabado, reposo, recienAcabado])
+
+  const compartir = async () => {
+    const r = await compartirTiros(textoParaCompartir(mios, reto, puesto))
+    if (r === 'copiado') toast('Copiado: pégalo donde quieras')
+    else if (r === 'fallo') toast('No se pudo compartir', 'error')
+  }
 
   const alSoltar = async mm => {
     if (mm === undefined) { setEstado('listo'); setMensaje(['No vale un toque', 'Deja el dedo puesto hasta que se llene.']); return }
@@ -254,7 +273,8 @@ export default function TirarDoble({ grupo, userId, onClose }) {
           <div className="sheet" role="dialog" aria-modal="true" aria-label="La tabla de hoy">
             <div className="sheet-handle" />
             <div className="sheet-title">La tabla de hoy</div>
-            <p className="td-nota">Tres tiros al día y cuenta el mejor. Mañana empieza de cero y cada lunes cambia el reto.</p>
+            {acabado && <p className="td-fin">{mejor == null ? <><b>Los tres al suelo</b>Mañana, revancha.</> : <><b>{mejor === 0 ? 'Justo en la línea' : `A ${formatoMm(mejor)}`}</b>{mejor === 0 ? '' : 'de la línea, tu mejor tiro. '}Vas {puesto}.º de {tabla.length}.</>}</p>}
+            <p className="td-nota" style={acabado ? { marginTop: 0 } : undefined}>Tres tiros al día y cuenta el mejor. Mañana empieza de cero y cada lunes cambia el reto.</p>
             <ol className="td-tabla">
               {tabla.map((f, i) => (
                 <li key={f.id} className={f.id === userId ? 'yo' : undefined}>
@@ -262,7 +282,10 @@ export default function TirarDoble({ grupo, userId, onClose }) {
                 </li>
               ))}
             </ol>
-            <button className="primary-btn" onClick={() => setVerTabla(false)}>Volver</button>
+            {acabado ? <>
+              <button className="primary-btn" onClick={compartir}>Compartir mi tiro</button>
+              <button className="td-volver" onClick={onClose}>Volver a Barrio</button>
+            </> : <button className="primary-btn" onClick={() => setVerTabla(false)}>Volver</button>}
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-// Minijuego escondido (cinco toques al logo): llenar el vaso y soltar en la línea. Aquí van los retos, el dibujo
+// Minijuego escondido (tres toques al logo): llenar el vaso y soltar en la línea. Aquí van los retos, el dibujo
 // que cambia en cada fotograma y la física; la pantalla es components/TirarDoble.jsx y los tiros se guardan en «tiros».
 import { supabase } from './supabase'
 
@@ -39,6 +39,23 @@ export function tablaDeHoy(miembros, tiros) {
   tiros.forEach((t, i) => { if (t.mm != null && mejorTiro(tiros.filter(x => x.user_id === t.user_id)) === Number(t.mm) && !orden.has(t.user_id)) orden.set(t.user_id, i) })
   return miembros.map(m => ({ id: m.id, nombre: m.display_name, mm: mejorTiro(tiros.filter(t => t.user_id === m.id)) }))
     .sort((a, b) => (a.mm ?? 1e9) - (b.mm ?? 1e9) || (orden.get(a.id) ?? 1e9) - (orden.get(b.id) ?? 1e9))
+}
+
+// Lo que se comparte al acabar: los tres tiros y el mejor. No dice cómo se abre el juego, para que lo busquen
+export function textoParaCompartir(tiros, reto, puesto) {
+  const mejor = mejorTiro(tiros), vaso = reto.vermut ? '🥃' : '🍺'
+  const dibujo = tiros.map(t => t.mm == null ? '💦' : vaso).join('')
+  const cuanto = mejor == null ? 'Hoy se me han derramado los tres.'
+    : mejor === 0 ? 'Hoy la he clavado: justo en la línea.'
+    : `Hoy me he quedado a ${formatoMm(mejor)} de la línea${puesto === 1 ? ' y voy primero' : ''}.`
+  return `${reto.titulo} ${dibujo}\n${cuanto} ¿Lo mejoras? Está escondido en Barrio.`
+}
+export async function compartirTiros(texto) {
+  const url = location.origin
+  if (navigator.share) {
+    try { await navigator.share({ text: texto, url }); return '' } catch (e) { if (e.name === 'AbortError') return '' }
+  }
+  try { await navigator.clipboard.writeText(`${texto}\n${url}`); return 'copiado' } catch { return 'fallo' }
 }
 
 const PX = 1.6, BASE = 404

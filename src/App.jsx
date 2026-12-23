@@ -528,13 +528,13 @@ export default function App() {
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
-  // Cinco toques seguidos al logo abren el minijuego. El punto crece un poco con cada uno, sin más pistas
+  // Tres toques seguidos al logo abren el minijuego. El punto crece un poco con cada uno, sin más pistas
   const tocarLogo = e => {
     const t = performance.now(), punto = e.currentTarget.firstElementChild;
     toquesLogo.current = [...toquesLogo.current.filter(x=>t-x<2500),t];
     const n = toquesLogo.current.length;
-    punto.style.transform = n>1&&n<5 ? `scale(${1+n*0.18})` : "";
-    if(n>=5) { toquesLogo.current = []; setMas(false); setDoble(true); }
+    punto.style.transform = n===2 ? "scale(1.5)" : "";
+    if(n>=3) { toquesLogo.current = []; setMas(false); setDoble(true); }
     else setTimeout(()=>{ if(toquesLogo.current.at(-1)===t) punto.style.transform = ""; },900);
   };
 
