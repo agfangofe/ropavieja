@@ -4,6 +4,7 @@ import { useAlVolver } from './useAlVolver'
 import { supabase } from '../lib/supabase'
 import { etiquetar } from '../lib/etiquetas'
 import { leerCopia, guardarCopia } from '../lib/copia'
+import { limpiarFotos } from '../lib/fotos'
 
 export function usePosts(userId, grupo) {
   const [posts, setPosts] = useState([])
@@ -70,6 +71,7 @@ export function usePosts(userId, grupo) {
   async function deletePost(postId) {
     const { error } = await supabase.from('posts').delete().eq('id', postId)
     if (error) toast('No se pudo eliminar el post', 'error')
+    else { const p = posts.find(x => x.id === postId); limpiarFotos([p?.image_url, ...(p?.bar_fotos || []).map(f => f.image_url)]) }
     fetch()
   }
 

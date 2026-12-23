@@ -4,6 +4,7 @@ import { cargar } from '../lib/carga'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { limpiarFotos } from '../lib/fotos'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
 import { useGrupo } from '../hooks/useGrupos'
@@ -45,7 +46,8 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
   async function saveBarEdit() {
     setSaving(true)
     try {
-      await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null, lat: sitio?.lat ?? null, lng: sitio?.lng ?? null }).eq('id', bar.id))
+      const { data: hechos } = await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null, lat: sitio?.lat ?? null, lng: sitio?.lng ?? null }).eq('id', bar.id).select('id'))
+      if (!hechos?.length) { toast('No se puede cambiar: es de otro grupo', 'error'); return }
       toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)
     } catch(e) { console.error(e); toast('No se pudo guardar el bar', 'error') }
@@ -57,6 +59,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
     try {
       const { data: borrados } = await chk(supabase.from('bares').delete().eq('id', bar.id).select('id'))
       if (!borrados?.length) { toast('No se puede borrar: lo usa otro grupo', 'error'); return }
+      limpiarFotos([bar.image_url, ...fotos.map(f => f.image_url)])
       toast('Bar eliminado')
       onBorrado()
     } catch(e) { console.error(e); toast('No se pudo eliminar el bar', 'error') }

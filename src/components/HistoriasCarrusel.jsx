@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { limpiarFotos } from '../lib/fotos'
 import { hace } from '../lib/fecha'
 import { anotarVista, leerVistas } from '../lib/vistas'
 
@@ -76,6 +77,7 @@ export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, us
   async function deleteHistoria(historia) {
     if (!(await confirmar('¿Eliminar esta historia?'))) return
     try { await chk(supabase.from('historias').delete().eq('id', historia.id)) } catch { toast('No se pudo eliminar', 'error'); return }
+    limpiarFotos([historia.image_url])
     onVista(null)
     onDelete()
   }
@@ -128,7 +130,7 @@ export default function HistoriasCarrusel({ grupo, grupos, perfil, historias, us
             </div>
             <div style={{ marginLeft:'auto', display:'flex', gap:10, alignItems:'center' }}>
               {currentHistoria.user_id === userId && (
-                <button onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:12, cursor:'pointer', fontWeight:600 }}><Icono n="papelera" solo/></button>
+                <button aria-label="Eliminar historia" onClick={() => deleteHistoria(currentHistoria)} style={{ background:'rgba(255,255,255,0.2)', border:'none', color:'white', borderRadius:8, padding:'4px 10px', fontSize:12, cursor:'pointer', fontWeight:600 }}><Icono n="papelera" solo/></button>
               )}
               <button aria-label="Cerrar" onClick={() => onVista(null)} style={{ background:'none', border:'none', color:'white', fontSize:24, cursor:'pointer', padding:0 }}><Icono n="cerrar" size={16} solo/></button>
             </div>

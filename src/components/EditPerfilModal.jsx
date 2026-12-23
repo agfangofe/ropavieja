@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import Icono from './Icono'
 import { supabase } from '../lib/supabase'
 import { comprimirImagen, AVATAR } from '../lib/imagen'
-import { subirFoto } from '../lib/fotos'
+import { subirFoto, limpiarFotos } from '../lib/fotos'
 import { toast, chk } from '../lib/ui'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
@@ -50,6 +50,7 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
         bar_favorito: form.bar_favorito || null,
         avatar_url,
       }).eq('id', profile.id))
+      if (avatarFile) await limpiarFotos([profile.avatar_url]) // antes de recargar
       toast('Perfil guardado ✓')
       onRefresh()
       onClose()

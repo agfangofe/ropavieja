@@ -86,6 +86,31 @@ function hacerMini(ruta) {
   }, 4000)
 }
 
+// Al borrar una foto se borra también su archivo, con la miniatura, si ya no se usa en ningún otro sitio.
+// Sin urls repasa lo que haya quedado suelto (p. ej. si otra persona borró el bar). La lista la da la base de datos (supabase/24)
+export async function limpiarFotos(urls = []) {
+  try {
+    const { data } = await supabase.rpc('mis_fotos_sin_uso', { p_recientes: urls.map(rutaDe).filter(Boolean) })
+    if (!data?.length) return
+    const rutas = data.flatMap(r => r.startsWith(DE_MINIS) ? [r] : [r, DE_MINIS + r])
+    const { error } = await supabase.storage.from(CUBO).remove(rutas)
+    if (error) throw error
+    rutas.forEach(r => leer().delete(r))
+    guardar()
+    // Y la copia de este móvil (public/sw.js), que se guarda por la ruta del archivo
+    const copias = 'caches' in window && await caches.has('barrio-fotos') && await caches.open('barrio-fotos')
+    if (copias) for (const c of await copias.keys()) if (rutas.some(r => decodeURIComponent(c.url).endsWith(`/${CUBO}/${r}`))) await copias.delete(c)
+  } catch (e) { console.warn('limpiar fotos', e) } // no molesta a nadie: se vuelve a intentar en el repaso diario
+}
+const REPASO = 'barrio.repaso'
+export function repasarFotos() {
+  try {
+    if (Date.now() - (Number(localStorage.getItem(REPASO)) || 0) < 86400e3 || navigator.onLine === false) return
+    localStorage.setItem(REPASO, String(Date.now()))
+  } catch { return }
+  limpiarFotos()
+}
+
 const vale = e => !!e && e.hasta - Date.now() > RENOVAR
 
 // Enlace con el que enseñar una foto guardada, o null mientras llega. Las que no son nuestras (Google) o aún no se han subido, tal cual.

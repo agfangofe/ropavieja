@@ -2,6 +2,7 @@ import Foto from './Foto'
 import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
+import { limpiarFotos } from '../lib/fotos'
 
 export default function GaleriaBar({ portada, fotos, userId, onSubir, onVer, onRefresh }) {
   // La foto con la que se creó el bar va primero, aunque no esté en la tabla de fotos
@@ -16,6 +17,7 @@ export default function GaleriaBar({ portada, fotos, userId, onSubir, onVer, onR
       if (foto.post_id && !fotos.some(f => f.post_id === foto.post_id && f.id !== foto.id)) {
         await supabase.from('posts').delete().eq('id', foto.post_id).is('text', null)
       }
+      limpiarFotos([foto.image_url])
     } catch(err) { console.error(err); toast('No se pudo eliminar', 'error') }
     onRefresh()
   }

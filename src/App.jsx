@@ -52,6 +52,7 @@ import ProblemaModal from "./components/ProblemaModal";
 import { anotarPantalla } from "./lib/problemas";
 import { conocioLoAnterior, hayNovedades, marcarVistas } from "./lib/novedades";
 import { supabase } from "./lib/supabase";
+import { repasarFotos } from "./lib/fotos";
 
 
 const CSS = `
@@ -451,6 +452,8 @@ export default function App() {
     supabase.from("app_admins").select("user_id").maybeSingle().then(({data})=>{ if(vivo) setLlevaLaApp(!!data); });
     return ()=>{vivo=false};
   },[userId]);
+  // Una vez al día, con la app ya abierta y tranquila, se borran los archivos de mis fotos que ya no estén en ningún sitio
+  useEffect(()=>{ if(userId){ const t=setTimeout(repasarFotos,20000); return ()=>clearTimeout(t); } },[userId]);
   useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); },[tab,feedTab]);
 
   // Un aviso de un bar: antes de abrir la ficha se recarga, que lo guardado puede no tener aún lo que anuncia
