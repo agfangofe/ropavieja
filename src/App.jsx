@@ -26,6 +26,7 @@ const BarDetalleModal = lazy(() => cargar(() => import("./components/BarDetalleM
 const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilModal")));
 const PerfilAmigo = lazy(() => cargar(() => import("./components/PerfilAmigo")));
 const Ajustes = lazy(() => cargar(() => import("./components/Ajustes")));
+const TirarDoble = lazy(() => cargar(() => import("./components/TirarDoble")));
 const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
 import RespuestasHistoria from "./components/RespuestasHistoria";
@@ -65,8 +66,8 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .app-shell{min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;background:var(--paper);position:relative;box-shadow:0 2px 8px rgba(26,25,22,0.1),0 8px 24px rgba(26,25,22,0.07)}
 .app-shell.en-mapa{min-height:0;height:100vh;height:100dvh;overflow:hidden}
 .topbar{background:var(--chrome);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
-.logo{font-family:var(--font-brand);font-size:24px;font-weight:800;color:var(--on-chrome);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
-.logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
+.logo{font-family:var(--font-brand);font-size:24px;font-weight:800;color:var(--on-chrome);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.logo-dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block;transition:transform .12s}
 .viernes-chip{font-size:12px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
 .grupo-chip{display:flex;align-items:center;gap:4px;min-width:0;max-width:44vw;margin:0 auto 0 12px;padding:6px 12px;border-radius:20px;border:none;background:var(--chrome-soft);color:var(--on-chrome);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
 .grupo-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -429,6 +430,8 @@ export default function App() {
   const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const [showGrupos,setShowGrupos] = useState(false);
+  const [doble,setDoble] = useState(false); // el minijuego escondido
+  const toquesLogo = useRef([]);
   const [showAjustes,setShowAjustes] = useState(false);
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
@@ -503,6 +506,7 @@ export default function App() {
   useAtras([
     {abierta:!!session&&tab!=="ranking",cerrar:()=>setTab("ranking")},
     {abierta:mas,cerrar:cerrarMas},
+    {abierta:doble,cerrar:()=>setDoble(false)},
     {abierta:!!historiaVista,cerrar:()=>setHistoriaVista(null)},
     {abierta:showGrupos,cerrar:()=>setShowGrupos(false)},
     {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
@@ -523,6 +527,16 @@ export default function App() {
   ]);
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
+
+  // Cinco toques seguidos al logo abren el minijuego. El punto crece un poco con cada uno, sin más pistas
+  const tocarLogo = e => {
+    const t = performance.now(), punto = e.currentTarget.firstElementChild;
+    toquesLogo.current = [...toquesLogo.current.filter(x=>t-x<2500),t];
+    const n = toquesLogo.current.length;
+    punto.style.transform = n>1&&n<5 ? `scale(${1+n*0.18})` : "";
+    if(n>=5) { toquesLogo.current = []; setMas(false); setDoble(true); }
+    else setTimeout(()=>{ if(toquesLogo.current.at(-1)===t) punto.style.transform = ""; },900);
+  };
 
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"var(--red)"}}>.</span></div></>;
   if(!session) return <LoginPage onLogin={signInWithGoogle} invitacion={invitacion.codigo&&invitacion.info}/>;
@@ -719,7 +733,7 @@ export default function App() {
       <div className={`app-shell${tab==="mapa"?" en-mapa":""}`}>
 
         <div className="topbar">
-          <div className="logo">
+          <div className="logo" onClick={tocarLogo}>
             <span className="logo-dot"/>
             Barrio
           </div>
@@ -975,6 +989,7 @@ export default function App() {
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
+        {doble&&<TirarDoble grupo={grupo} userId={userId} onClose={()=>setDoble(false)}/>}
         {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={abrirAviso}/>}
         </Suspense>
         {subir&&<SubirFoto archivos={subir.archivos} barInicial={subir.barId} diaInicial={subir.dia} grupo={grupo} grupos={grupos} bares={bares} userId={userId} uploadImage={uploadImage} onCrearBar={b=>addBar({name:b.name,...b.coords},{avisar:false})} onPublicar={publicarFotos} onHistoria={addHistorias} onHecho={fotoPublicada} onClose={()=>setSubir(null)}/>}
