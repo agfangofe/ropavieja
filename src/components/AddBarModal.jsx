@@ -106,7 +106,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
         </div>
 
         <div className="form-group">
-          <label className="form-label">Reseña pública</label>
+          <label className="form-label">Tu opinión</label>
           <input className="form-input" placeholder="Cuéntale al grupo qué tal está..." value={form.review} onChange={e => set('review', e.target.value)} />
         </div>
 

@@ -56,7 +56,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
         </div>
 
         <div className="stats-grid">
-          <div className="stat-cell"><div className="stat-num">{resenas ? resenas.length : '–'}</div><div className="stat-label">Reseñas</div></div>
+          <div className="stat-cell"><div className="stat-num">{resenas ? resenas.length : '–'}</div><div className="stat-label">Opiniones</div></div>
           <div className="stat-cell"><div className="stat-num">{anadidos.length}</div><div className="stat-label">Bares añadidos</div></div>
           <div className="stat-cell"><div className="stat-num">{media != null ? media.toFixed(1).replace('.', ',') : '—'}</div><div className="stat-label">Nota media</div></div>
         </div>
@@ -87,7 +87,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
                 <div className="visit-icon">{bar.isCrown ? '👑' : '🍺'}</div>
                 <div style={{ flex: 1 }}>
                   <div className="visit-name">{bar.name}</div>
-                  <div className="visit-meta">{bar.reviewCount} reseña{bar.reviewCount !== 1 ? 's' : ''}</div>
+                  <div className="visit-meta">{bar.reviewCount} {bar.reviewCount === 1 ? 'opinión' : 'opiniones'}</div>
                 </div>
                 <div className="with-chip">{bar.avgScore ? `★ ${bar.avgScore.toFixed(1).replace('.', ',')}` : 'sin votos'}</div>
               </div>

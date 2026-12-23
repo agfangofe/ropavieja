@@ -2,11 +2,12 @@ import { BEBIDAS_PRECIO, parsePrecio, precioComparable, compararPrecio } from '.
 import { porValoracion } from './ranking'
 
 // Computes badges based on user activity
-export function computeBadges(userId, bares, feed, posts) {
+export function computeBadges(userId, bares, resenas, posts) {
   const badges = []
-  const myResenas = feed.filter(f => f.user_id === userId)
+  const myResenas = resenas.filter(f => f.user_id === userId)
   const myBares = bares.filter(b => b.added_by === userId)
-  const myAvg = myResenas.length ? myResenas.reduce((s, r) => s + (r.score || 0), 0) / myResenas.length : null
+  const notas = myResenas.map(r => r.score).filter(n => n != null)
+  const myAvg = notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : null
 
   if (myBares.length >= 1) badges.push({ id: 'first_bar', emoji: '🍺', label: 'Primer bar del barrio' })
   if (myBares.length >= 5) badges.push({ id: 'explorer', emoji: '🗺️', label: 'Explorador del barrio' })
@@ -21,7 +22,8 @@ export function computeBadges(userId, bares, feed, posts) {
   return badges
 }
 
-export function computeStats(bares, feed, profiles) {
+export function computeStats(bares) {
+  const resenas = bares.flatMap(b => b.resenas || [])
   const topBar = bares.filter(b => b.valoracion != null).sort(porValoracion)[0]
   const masBarato = tipo => {
     const bar = bares.filter(b => precioComparable(b, tipo)).sort(compararPrecio(tipo))[0]
@@ -30,7 +32,7 @@ export function computeStats(bares, feed, profiles) {
   const baratos = [masBarato('cerveza'), masBarato('vermut')].filter(Boolean)
 
   const userActivity = {}
-  feed.forEach(r => {
+  resenas.forEach(r => {
     if (!userActivity[r.user_id]) userActivity[r.user_id] = { resenas: 0, profile: r.profiles }
     userActivity[r.user_id].resenas++
   })
@@ -48,5 +50,5 @@ export function computeStats(bares, feed, profiles) {
     return { ...b, media: precios.length ? precios.reduce((s, p) => s + p, 0) / precios.length : null }
   }).filter(b => b.media != null)
 
-  return { topBar, baratos, mostActive, medias, totalBares: bares.length, totalResenas: feed.length }
+  return { topBar, baratos, mostActive, medias, totalBares: bares.length, totalResenas: resenas.length }
 }

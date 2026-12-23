@@ -225,6 +225,19 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .star-row{display:flex;gap:5px}
 .star-b{font-size:24px;background:none;border:none;cursor:pointer;color:var(--gray-200);padding:0}
 .star-b.on{color:var(--amber)}
+.puntuar{position:relative;margin:12px 12px 0;padding:14px 14px 4px;background:var(--amber-light);border-radius:var(--radius-lg)}
+.puntuar-x{position:absolute;top:4px;right:4px;width:40px;height:40px;background:none;border:none;color:var(--gray-600);cursor:pointer}
+.puntuar-titulo{font-size:15px;font-weight:700;color:var(--ink);padding-right:32px}
+.puntuar-texto{font-size:14px;color:var(--gray-600);margin:4px 0 12px}
+.puntuar-bar{margin-top:10px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.puntuar-ficha{width:100%;display:flex;align-items:center;gap:12px;padding:12px 12px 4px;background:none;border:none;text-align:left;cursor:pointer;color:var(--ink)}
+.puntuar-datos{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere;font-size:13px;color:var(--gray-600)}
+.puntuar-datos b{font-size:16px;line-height:1.25;color:var(--ink)}
+.puntuar-estrellas{display:flex;justify-content:center;padding:0 8px 6px}
+.puntuar-estrellas button{flex:0 1 58px;height:52px;background:none;border:none;font-size:36px;line-height:1;color:var(--gray-200);color:color-mix(in srgb,var(--gray-400) 55%,transparent);cursor:pointer;transition:transform .12s}
+.puntuar-estrellas button.on{color:var(--amber)}
+.puntuar-estrellas button:active{transform:scale(1.15)}
+.puntuar-pasar{display:block;margin:0 auto;min-height:44px;padding:0 16px;background:none;border:none;font-size:14px;font-weight:600;color:var(--gray-600);cursor:pointer}
 .upload-zone{border:1.5px dashed var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;color:var(--gray-400);font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;overflow:hidden}
 .upload-zone:hover{border-color:var(--red);color:var(--red)}
 .primary-btn{width:100%;background:var(--red);color:white;border:none;border-radius:var(--radius);padding:13px;font-family:var(--font-display);font-size:16px;font-weight:700;cursor:pointer}
@@ -608,11 +621,13 @@ export default function App() {
   };
   const abrirFotosBar = barId => { const bar=bares.find(b=>b.id===barId); if(bar) abrirBar(bar,"galeria"); };
 
-  const myPosts = feed.filter(f=>f.user_id===userId);
-  const myAvg = myPosts.length ? (myPosts.reduce((s,f)=>s+(f.score||0),0)/myPosts.length).toFixed(1).replace(".",",") : "—";
+  // De los bares, que traen todas las opiniones: el feed solo tiene las 30 últimas
+  const opiniones = bares.flatMap(b=>b.resenas||[]);
+  const myPosts = opiniones.filter(f=>f.user_id===userId), conNota = myPosts.filter(f=>f.score!=null);
+  const myAvg = conNota.length ? (conNota.reduce((s,f)=>s+f.score,0)/conNota.length).toFixed(1).replace(".",",") : "—";
 
   const avatar = (perfil,uid,size) => <Avatar profile={perfil} size={size} bgIdx={Math.max(0,grupo.ids.indexOf(uid))} onClick={()=>abrirPerfil(uid)}/>;
-  const consejo = <Consejo grupo={grupo} bares={bares} cargando={baresLoading} userId={userId} onAbrirBar={bar=>abrirBar(bar,"opinion")}/>;
+  const consejo = <Consejo grupo={grupo} bares={bares} cargando={baresLoading} userId={userId} onAbrirBar={bar=>abrirBar(bar)} onAnadirBar={()=>setShowAdd(true)} onPuntuado={refetch}/>;
   const tarjetaResena = (post,pi) => (
     <div key={`r-${post.id}`} className={`feed-card${post.isHot?" hot":""}`}>
       {post.isHot&&<div className="hot-banner"><Icono n="fuego"/>Opinión caliente en {post.bares?.name}</div>}
@@ -626,7 +641,7 @@ export default function App() {
       </div>
       {post.image_url&&<Foto className="feed-img" src={post.image_url} alt="Bar"/>}
       <div className="feed-body">
-        <div className="feed-text">{post.review_text||"(Sin reseña)"}</div>
+        {post.review_text&&<div className="feed-text">{post.review_text}</div>}
         {post.score!=null&&<span className="nota-chip">★ {String(post.score).replace(".",",")}/5</span>}
       </div>
       <div className="comments-wrap">
@@ -736,7 +751,7 @@ export default function App() {
             {rankMode==="global" && porNota && votosMandan(sorted) && <div style={{padding:"0 14px 10px",fontSize:12,color:"var(--gray-600)"}}>Cuentan la nota y cuánta gente ha votado</div>}
 
             {/* Stats panel inside ranking */}
-            {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares} feed={feed} userId={userId} /></Suspense>}
+            {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares}/></Suspense>}
 
             {baresLoading && rankMode!=="stats" && <SkelBares/>}
 
@@ -807,7 +822,7 @@ export default function App() {
             <HistoriasCarrusel key={grupo.id} grupo={grupo} grupos={grupos} perfil={profile} historias={historias} userId={userId} vista={historiaVista} onVista={setHistoriaVista} onNueva={()=>pedirFotos({dia:true})} onVerRespuestas={setRespuestasDe} onDelete={refetchHistorias}/>
 
             <div className="feed-pestanas" role="tablist" aria-label="Qué ver">
-              {[["fotos","Fotos"],["resenas","Reseñas"]].map(([id,label])=>(
+              {[["fotos","Fotos"],["resenas","Opiniones"]].map(([id,label])=>(
                 <button key={id} role="tab" aria-selected={feedTab===id} onClick={()=>setFeedTab(id)}>{label}</button>
               ))}
             </div>
@@ -837,7 +852,7 @@ export default function App() {
                 {feed.length===0&&(feedLoading ? <SkelFeed/> : (
                   <div className="empty-state">
                     <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
-                    <div className="title">Aún no hay reseñas</div>
+                    <div className="title">Aún no hay opiniones</div>
                     <div>Abre un bar del ranking y da tu opinión</div>
                   </div>
                 ))}
@@ -861,13 +876,13 @@ export default function App() {
                 <button onClick={()=>setShowAjustes(true)} style={{display:'inline-flex',alignItems:'center',minHeight:36,background:'rgba(255,255,255,0.08)',border:'1px solid rgba(255,255,255,0.28)',color:'var(--on-chrome)',borderRadius:20,padding:'6px 16px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'var(--font-body)'}}><Icono n="ajustes"/>Ajustes</button>
               </div>
               <div className="badge-strip">
-                {computeBadges(userId, bares, feed, posts).map(b => (
+                {computeBadges(userId, bares, opiniones, posts).map(b => (
                   <span key={b.id} className="badge" style={{background:'var(--gray-600)',color:'var(--paper)'}}>{b.emoji} {b.label}</span>
                 ))}
               </div>
             </div>
             <div className="stats-grid">
-              <div className="stat-cell"><div className="stat-num">{myPosts.length}</div><div className="stat-label">Reseñas</div></div>
+              <div className="stat-cell"><div className="stat-num">{myPosts.length}</div><div className="stat-label">Opiniones</div></div>
               <div className="stat-cell"><div className="stat-num">{bares.filter(b=>b.added_by===userId).length}</div><div className="stat-label">Bares añadidos</div></div>
               <div className="stat-cell"><div className="stat-num">{myAvg}</div><div className="stat-label">Nota media</div></div>
             </div>

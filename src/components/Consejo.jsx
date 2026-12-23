@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import AvisosBanner, { AVISOS_OCULTO } from './AvisosBanner'
-import Bienvenida, { tocaPuntuar } from './Bienvenida'
+import Puntuar, { tocaPuntuar } from './Puntuar'
 import InstalarApp from './InstalarApp'
 import Icono from './Icono'
 import { compartirGrupo, invitarPorWhatsApp } from './Grupos'
@@ -23,7 +23,7 @@ function Invitar({ grupo, onCerrar }) {
 }
 
 // El consejo más útil ahora mismo, y solo ese
-export default function Consejo({ grupo, bares, cargando, userId, onAbrirBar }) {
+export default function Consejo({ grupo, bares, cargando, userId, onAbrirBar, onAnadirBar, onPuntuado }) {
   const { estado } = useAvisos(userId)
   const [, repintar] = useState(0)
 
@@ -31,21 +31,23 @@ export default function Consejo({ grupo, bares, cargando, userId, onAbrirBar }) 
   const puedeInstalar = esMovil && !instalada && !instalarOcultado()
   const puedeAvisar = estado === 'default' && !estaOculto(AVISOS_OCULTO)
   const puedeInvitar = !!grupo.codigo && !estaOculto(INVITAR_OCULTO)
-  const id = cargando || estado === null || enPausa() ? null : [
-    ['avisos', instalada && puedeAvisar],                              // acaba de instalarla: es lo que falta
+  const tocan = cargando || estado === null || enPausa() ? [] : [
     ['solo', grupo.ids.length === 1 && puedeInvitar],
-    ['puntuar', tocaPuntuar(bares, userId)],
+    ['votar', tocaPuntuar(bares, userId)],                             // lo primero, y al acabar sale el siguiente
+    ['avisos', instalada && puedeAvisar],                              // acaba de instalarla: es lo que falta
     ['instalar', puedeInstalar],
     ['avisos', !puedeInstalar && puedeAvisar],
     ['invitar', grupo.ids.length === 2 && puedeInvitar],
-  ].find(([id, toca]) => toca && (id === 'solo' || !cansado(id)))?.[0]
+  ].filter(([, toca]) => toca).map(([id]) => id)
+  // Si ya no queda otro que enseñar, vuelve el de puntuar
+  const id = tocan.find(id => id === 'solo' || !cansado(id)) || tocan.find(id => id === 'votar')
 
   useEffect(() => { if (id) anotarVisto(id) }, [id])
   const cerrar = () => { pausar(); repintar(n => n + 1) }
 
   if (id === 'avisos') return <AvisosBanner userId={userId} onCerrar={cerrar} />
   if (id === 'solo' || id === 'invitar') return <Invitar grupo={grupo} onCerrar={cerrar} />
-  if (id === 'puntuar') return <Bienvenida bares={bares} userId={userId} onAbrir={onAbrirBar} onCerrar={cerrar} />
+  if (id === 'votar') return <Puntuar key={grupo.id} bares={bares} userId={userId} onAbrir={onAbrirBar} onAnadir={onAnadirBar} onGuardado={onPuntuado} onCerrar={cerrar} />
   if (id === 'instalar') return <InstalarApp onCerrar={cerrar} />
   return null
 }

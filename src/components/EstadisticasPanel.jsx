@@ -7,8 +7,10 @@ function initials(name) {
   return name?.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?'
 }
 
-export default function EstadisticasPanel({ bares, feed, userId }) {
-  const stats = computeStats(bares, feed)
+const cuantos = (n, uno, varios) => `${n || 0} ${n === 1 ? uno : varios}`
+
+export default function EstadisticasPanel({ bares }) {
+  const stats = computeStats(bares)
 
   return (
     <div style={{ padding:'0 12px 12px' }}>
@@ -22,7 +24,7 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
           <div style={{ fontFamily:'var(--font-display)', fontSize:28, fontWeight:800, color:'var(--ink)' }}>{stats.totalBares}</div>
         </div>
         <div style={{ background:'var(--paper)', border:'1px solid var(--border)', borderRadius:'var(--radius)', padding:12 }}>
-          <div style={{ fontSize:12, color:'var(--gray-400)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5 }}>Total reseñas</div>
+          <div style={{ fontSize:12, color:'var(--gray-400)', marginBottom:4, textTransform:'uppercase', letterSpacing:0.5 }}>Total opiniones</div>
           <div style={{ fontFamily:'var(--font-display)', fontSize:28, fontWeight:800, color:'var(--ink)' }}>{stats.totalResenas}</div>
         </div>
       </div>
@@ -68,7 +70,7 @@ export default function EstadisticasPanel({ bares, feed, userId }) {
             </div>
             <div>
               <div style={{ fontFamily:'var(--font-display)', fontSize:14, fontWeight:700, color:'var(--ink)' }}>{stats.mostActive[1].profile?.display_name}</div>
-              <div style={{ fontSize:12, color:'var(--gray-400)' }}>{stats.mostActive[1].resenas} reseñas · {stats.mostActive[1].bares || 0} bares añadidos</div>
+              <div style={{ fontSize:12, color:'var(--gray-400)' }}>{cuantos(stats.mostActive[1].resenas, 'opinión', 'opiniones')} · {cuantos(stats.mostActive[1].bares, 'bar añadido', 'bares añadidos')}</div>
             </div>
           </div>
         </div>

@@ -18,6 +18,7 @@ const MAXIMO = 3
 const PUNTOS = [
   { v: 1, emoji: '👥', titulo: 'Ahora hay grupos', texto: g => `Tus opiniones y fotos solo las ve la gente de tus grupos. Toca «${g.nombre}», arriba, para crear otro o invitar.` },
   { v: 13, emoji: '🍺', titulo: 'Las fotos, a mano', texto: () => 'La última del grupo sale encima del ranking. Y se reacciona con 🍺 🤌 😂 🤣 💀.' },
+  { v: 15, emoji: '⭐', titulo: 'Puntuar, de un toque', texto: () => '¿Te faltan bares por votar? Salen encima del ranking: toca las estrellas y listo.' },
   { v: 11, emoji: '📸', titulo: 'Subir fotos, más fácil', texto: () => 'Toca el +, elige y publica. ¿El bar no está? Escribe su nombre y se añade solo.' },
   { v: 14, emoji: '⚡', titulo: 'Va más rápida', texto: () => 'Se abre al momento y gasta muchos menos datos.' },
   { v: 12, emoji: '🔒', titulo: 'Fotos solo vuestras', texto: () => 'Desde fuera de Barrio ya no se pueden abrir con su enlace.' },

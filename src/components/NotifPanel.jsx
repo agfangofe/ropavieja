@@ -8,9 +8,9 @@ const TEXTS = {
   new_opinion: (n) => `${n.from_user?.display_name} opinó sobre ${n.bares?.name}`,
   // Con comentario enlazado es una mención con @; sin él, un comentario en tu reseña
   mention: (n) => !n.bares?.name ? `${n.from_user?.display_name} respondió a tu historia`
-    : n.comentario_id ? `${n.from_user?.display_name} te mencionó en ${n.bares.name}` : `${n.from_user?.display_name} comentó tu reseña de ${n.bares.name}`,
+    : n.comentario_id ? `${n.from_user?.display_name} te mencionó en ${n.bares.name}` : `${n.from_user?.display_name} comentó tu opinión sobre ${n.bares.name}`,
   historia_reply: (n) => `${n.from_user?.display_name} respondió a tu historia: ${(n.historia_respuestas?.text || n.historia_respuestas?.emoji || '').slice(0, 90)}`,
-  like: (n) => `${n.from_user?.display_name} le dio like a tu reseña`,
+  like: (n) => `${n.from_user?.display_name} le gusta tu opinión`,
   new_photo: (n) => `${n.from_user?.display_name} ha subido fotos${n.bares?.name ? ` en ${n.bares.name.trim()}` : ''}`,
   post_comment: (n) => `${n.from_user?.display_name} comentó tu foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
   post_tag: (n) => `${n.from_user?.display_name} te etiquetó en una foto${n.bares?.name ? ' de ' + n.bares.name : ''}`,
@@ -32,12 +32,12 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onAbrir, onAju
       <div style={{ position:'absolute', inset:0, background:'rgba(26,25,22,0.4)' }} onClick={onClose} />
       <div style={{ position:'relative', background:'var(--paper)', maxWidth:480, width:'100%', margin:'56px auto 0', borderRadius:'0 0 16px 16px', maxHeight:'70vh', overflow:'hidden', display:'flex', flexDirection:'column', boxShadow:'0 8px 24px rgba(0,0,0,0.2)' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 16px', borderBottom:'1px solid var(--border)' }}>
-          <span style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:16, color:'var(--ink)' }}>Notificaciones</span>
-          <button onClick={onMarkRead} style={{ fontSize:12, color:'var(--gray-400)', background:'none', border:'none', cursor:'pointer' }}>Marcar todas leídas</button>
+          <span style={{ fontFamily:'var(--font-display)', fontWeight:700, fontSize:16, color:'var(--ink)' }}>Avisos</span>
+          <button onClick={onMarkRead} style={{ fontSize:12, color:'var(--gray-400)', background:'none', border:'none', cursor:'pointer' }}>Marcar todos como leídos</button>
         </div>
         <div style={{ overflowY:'auto', flex:1 }}>
           {notifs.length === 0 && (
-            <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Sin notificaciones</div>
+            <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Aún no tienes avisos</div>
           )}
           {notifs.map(n => (
             <div key={n.id} onClick={() => { onMarkRead(); onAbrir(n) }} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.problema_id || n.respuesta_id ? 'pointer' : 'default' }}>

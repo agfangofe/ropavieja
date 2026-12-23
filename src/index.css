@@ -3,6 +3,7 @@
 @font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(/letras/instrument-sans-ext-1.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Syne";font-weight:800;font-display:swap;src:url(/letras/syne-800-1.woff2) format("woff2")}
 * { box-sizing: border-box; margin: 0; padding: 0; }
+button, input, select, textarea { font-family: inherit; } /* si no, el móvil les pone la suya */
 body { background: #F7F6F4; }
 
 /* Colores y letras de toda la app. Van aquí y no en App.jsx porque la entrada y la pantalla de error también los usan */

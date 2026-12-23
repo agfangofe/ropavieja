@@ -42,7 +42,7 @@ function texto(n: any) {
       // Con comentario enlazado es una mención con @; sin él, un comentario en tu reseña
       return n.comentario_id
         ? { title: '💬 Te han mencionado', body: `${quien} te ha mencionado en ${bar}` }
-        : { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu reseña de ${bar}` }
+        : { title: '💬 Nuevo comentario', body: `${quien} ha comentado tu opinión sobre ${bar}` }
     case 'historia_reply': {
       const r = n.historia_respuestas
       return { title: '💬 Respuesta a tu historia', body: `${quien}: ${(r?.text || r?.emoji || 'ha respondido').slice(0, 140)}` }

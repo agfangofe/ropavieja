@@ -5,6 +5,7 @@ import Icono from './Icono'
 import { toast, confirmar, chk } from '../lib/ui'
 import { supabase } from '../lib/supabase'
 import { limpiarFotos } from '../lib/fotos'
+import { guardarOpinion } from '../lib/opinion'
 import GaleriaBar from './GaleriaBar'
 import Estrellas from './Estrellas'
 import { useGrupo } from '../hooks/useGrupos'
@@ -72,15 +73,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
     setSavingOpinion(true)
     try {
       if (hayOpinion) {
-        const data = { bar_id: bar.id, user_id: userId, score: stars||null, tapa_score: tapaStars||null, review_text: texto||null }
-        if (myResena) await chk(supabase.from('resenas').update(data).eq('id', myResena.id))
-        else {
-          await chk(supabase.from('resenas').insert(data))
-          const otherUsers = bar.resenas?.map(r => r.user_id).filter(id => id !== userId) || []
-          for (const uid of otherUsers) {
-            await supabase.from('notificaciones').insert({ user_id: uid, from_user_id: userId, type: 'new_opinion', bar_id: bar.id })
-          }
-        }
+        await guardarOpinion({ bar, userId, id: myResena?.id, datos: { score: stars||null, tapa_score: tapaStars||null, review_text: texto||null } })
       }
       // Nota personal: tabla aparte, solo legible por su autor. Se puede guardar sin opinar
       if (nota) await chk(supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' }))
@@ -105,7 +98,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
 
   const resenas = bar.resenas || []
   const comentada = resenas.find(r => r.id === resenaElegida) || resenas.find(r => r.user_id !== userId) || resenas[0]
-  const deQuien = r => r.user_id === userId ? 'tu reseña' : `la reseña de ${r.profiles?.display_name?.split(' ')[0] || 'alguien'}`
+  const deQuien = r => r.user_id === userId ? 'tu opinión' : `la opinión de ${r.profiles?.display_name?.split(' ')[0] || 'alguien'}`
 
   async function sendComentario() {
     if (!comentario.trim() || !comentada || enviando) return
@@ -264,7 +257,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
               </div>
             </div>
             <div className="form-group">
-              <label className="form-label">Reseña pública</label>
+              <label className="form-label">Opinión (la ve tu grupo)</label>
               <textarea className="form-input" rows={3} placeholder="Las gildas son increíbles, la tortilla un poco seca..." value={opinionForm.review_text} onChange={e=>setOpinionForm(p=>({...p,review_text:e.target.value}))} />
             </div>
             <div className="form-group">

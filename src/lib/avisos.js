@@ -8,7 +8,7 @@ export const TEMAS = [
   { id: 'fotos', icono: 'camara', nombre: 'Fotos', detalle: 'Cuando alguien sube una' },
   { id: 'bares', icono: 'cerveza', nombre: 'Bares nuevos', detalle: 'Cuando alguien añade un bar' },
   { id: 'opiniones', icono: 'estrella', nombre: 'Opiniones', detalle: 'Cuando alguien puntúa un bar' },
-  { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus fotos, reseñas e historias' },
+  { id: 'comentarios', icono: 'chat', nombre: 'Comentarios y respuestas', detalle: 'En tus fotos, opiniones e historias' },
   { id: 'etiquetas', icono: 'amigos', nombre: 'Etiquetas', detalle: 'Cuando te etiquetan en una foto' },
 ]
 

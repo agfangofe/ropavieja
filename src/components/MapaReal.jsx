@@ -342,7 +342,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
                 <div className="mp-info">
                   <div className="mp-nombre"><span>{bar.name}</span><b>{nota(bar) ? `★ ${nota(bar)}` : 'Sin nota'}</b></div>
                   <div className="mp-dato">{preciosDe(bar).map(p => `${p.nombre} ${p.texto}`).join(' · ') || 'Sin precios'}</div>
-                  <div className="mp-dato">{bar.metros != null ? textoDistancia(bar.metros) : `${bar.reviewCount} reseña${bar.reviewCount === 1 ? '' : 's'}`}</div>
+                  <div className="mp-dato">{bar.metros != null ? textoDistancia(bar.metros) : `${bar.reviewCount} ${bar.reviewCount === 1 ? 'opinión' : 'opiniones'}`}</div>
                 </div>
               </div>
               <div className="mp-acc" onClick={e => e.stopPropagation()}>
