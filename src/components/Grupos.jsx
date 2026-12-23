@@ -86,7 +86,7 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
   }
   return (
     <div className="overlay">
-      <div className="sheet" role="dialog" aria-label="Invitación a un grupo">
+      <div className="sheet" data-arrastre="no" role="dialog" aria-label="Invitación a un grupo">
         <div className="sheet-handle" />
         <div className="sheet-title">Te han invitado a «{info.nombre}»</div>
         <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y tus favoritos, y tú los suyos. Las fotos y las historias de otros grupos no se comparten.</p>

@@ -152,13 +152,13 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
 
         {/* Foto principal: la portada del bar o, si no tiene, la última de la galería */}
         {(bar.image_url || fotos[0]?.image_url) && (
-          <button type="button" data-arrastre onClick={()=>setTab('galeria')} aria-label="Ver fotos del bar" style={{ display:'block', width:'100%', padding:0, border:'none', background:'var(--gray-100)', borderRadius:14, overflow:'hidden', marginBottom:12, cursor:'pointer' }}>
+          <button type="button" data-asa onClick={()=>setTab('galeria')} aria-label="Ver fotos del bar" style={{ display:'block', width:'100%', padding:0, border:'none', background:'var(--gray-100)', borderRadius:14, overflow:'hidden', marginBottom:12, cursor:'pointer' }}>
             <Foto src={bar.image_url || fotos[0].image_url} alt={bar.name} style={{ width:'100%', height:170, objectFit:'cover', display:'block', pointerEvents:'none' }} />
           </button>
         )}
 
         {/* Header */}
-        <div data-arrastre style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:14 }}>
+        <div data-asa style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:14 }}>
           <div style={{ flex:1 }}>
             {editing
               ? <input className="form-input" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))} style={{ fontSize:20,fontWeight:800,fontFamily:'var(--font-display)',marginBottom:6 }} />

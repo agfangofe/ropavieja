@@ -1,10 +1,19 @@
-// Arrastrar hacia abajo la parte de arriba de una ficha (barrita y título) la cierra, como en las apps del móvil.
-// Lo marcado con data-arrastre (la foto y el nombre en la ficha del bar) también vale, aunque quede más abajo o sea un botón.
+// Arrastrar hacia abajo una ficha de las que salen desde abajo la cierra, como en las apps del móvil.
+// Vale desde cualquier punto si está arriba del todo. Si ya se ha escrito o elegido algo en ella, solo desde la parte
+// de arriba y lo marcado con data-asa, para no perderlo sin querer. En la propia ficha se puede poner
+// data-arrastre="arriba" (como si ya hubiera algo escrito) o "no" (no se cierra arrastrando).
 // Se instala una sola vez para todas las fichas; cerrar = pulsar su fondo, que ya sabe cerrarla.
 const DISTANCIA = 110   // píxeles arrastrados a partir de los cuales se cierra
 const VELOCIDAD = 0.6   // o un gesto rápido (px por ms)
-const ZONA = 90         // alto de la franja superior de la ficha que se puede arrastrar
-const INTERACTIVO = 'button,a,input,textarea,select,label,summary,[role=button],[contenteditable]'
+const ZONA = 90         // alto de la parte de arriba, cuando solo se puede arrastrar desde ahí
+const CON_GESTO_PROPIO = 'input,textarea,select,[contenteditable],.maplibregl-map' // ahí arrastrar ya hace otra cosa
+
+// Una lista con su propio desplazamiento dentro de la ficha
+const enListaPropia = (el, hoja) => {
+  for (; el && el !== hoja; el = el.parentElement)
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true
+  return false
+}
 
 export function instalarArrastreDeFichas() {
   let activo = null
@@ -50,8 +59,13 @@ export function instalarArrastreDeFichas() {
     terminar(hoja, fondo, dy, t0)
   }
 
-  // Con el dedo: vale arrastrar desde cualquier punto de la franja superior (salvo botones y campos),
-  // siempre que la ficha esté arriba del todo. Si el gesto es lateral o hacia arriba, se deja pasar.
+  const conCambios = new WeakSet() // fichas en las que ya se ha escrito o elegido un archivo
+  document.addEventListener('input', e => {
+    const hoja = e.target.closest?.('.sheet')
+    if (hoja) conCambios.add(hoja)
+  })
+
+  // Con el dedo. Si el gesto es lateral o hacia arriba, se deja pasar; un toque sin mover sigue pulsando los botones.
   let zona = null
   const poner = (z, dy) => {
     z.dy = dy
@@ -62,14 +76,15 @@ export function instalarArrastreDeFichas() {
     zona = null
     if (activo || e.touches.length !== 1) return
     const t = e.target
-    if (!t.closest || t.closest('.sheet-handle')) return
-    const asa = t.closest('[data-arrastre]'), control = t.closest(INTERACTIVO)
-    if (control && control !== asa) return
+    if (!t.closest || t.closest('.sheet-handle') || t.closest(CON_GESTO_PROPIO)) return
     const hoja = t.closest('.sheet')
     const fondo = hoja?.parentElement
     if (!hoja || !fondo?.classList.contains('overlay') || hoja.scrollTop > 0) return
+    const modo = hoja.dataset.arrastre
+    if (modo === 'no' || enListaPropia(t, hoja)) return
     const p = e.touches[0]
-    if (!asa && p.clientY - hoja.getBoundingClientRect().top > ZONA) return
+    const soloArriba = modo === 'arriba' || conCambios.has(hoja)
+    if (soloArriba && !t.closest('[data-asa]') && p.clientY - hoja.getBoundingClientRect().top > ZONA) return
     zona = { x0: p.clientX, y0: p.clientY, dy: 0, t0: performance.now(), hoja, fondo, arrastrando: false }
   }, { passive: true })
   document.addEventListener('touchmove', e => {
@@ -98,7 +113,7 @@ export function instalarArrastreDeFichas() {
     const barra = e.target.closest?.('.sheet-handle')
     const hoja = barra?.closest('.sheet')
     const fondo = hoja?.parentElement
-    if (!hoja || !fondo?.classList.contains('overlay')) return
+    if (!hoja || !fondo?.classList.contains('overlay') || hoja.dataset.arrastre === 'no') return
     activo = { id: e.pointerId, y0: e.clientY, dy: 0, t0: performance.now(), hoja, fondo }
     hoja.style.transition = 'none'
     hoja.style.animation = 'none'

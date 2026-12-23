@@ -3,6 +3,7 @@ import Icono from './Icono'
 import { contarProblema } from '../lib/problemas'
 
 // También se usa en la pantalla de error, donde los estilos de App ya no están: por eso lleva los suyos (los colores vienen de index.css).
+// Las clases son para la barrita y para poder cerrarla arrastrando.
 const tinta = 'var(--ink)', gris = 'var(--gray-600)', rojo = 'var(--red)'
 const titulos = 'var(--font-display,system-ui,sans-serif)', cuerpo = 'var(--font-body,system-ui,sans-serif)'
 const principal = { width: '100%', background: rojo, color: 'white', border: 'none', borderRadius: 12, padding: 13, fontFamily: titulos, fontSize: 16, fontWeight: 700, cursor: 'pointer' }
@@ -23,8 +24,9 @@ export default function ProblemaModal({ onClose }) {
   const listo = texto.trim().length >= 3 && estado !== 'enviando'
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(26,25,22,0.5)', zIndex: 400, display: 'flex', alignItems: 'flex-end', textAlign: 'left' }} onClick={e => e.target === e.currentTarget && !texto.trim() && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Contar un problema" style={{ boxSizing: 'border-box', background: 'var(--paper)', color: tinta, borderRadius: '20px 20px 0 0', padding: 18, width: '100%', maxWidth: 480, margin: '0 auto', maxHeight: '88vh', overflowY: 'auto', fontFamily: cuerpo }}>
+    <div className="overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(26,25,22,0.5)', zIndex: 400, display: 'flex', alignItems: 'flex-end', textAlign: 'left' }} onClick={e => e.target === e.currentTarget && !texto.trim() && onClose()}>
+      <div className="sheet" data-arrastre={texto.trim() ? 'no' : undefined} role="dialog" aria-modal="true" aria-label="Contar un problema" style={{ boxSizing: 'border-box', background: 'var(--paper)', color: tinta, borderRadius: '20px 20px 0 0', padding: 18, width: '100%', maxWidth: 480, margin: '0 auto', maxHeight: '88vh', overflowY: 'auto', fontFamily: cuerpo }}>
+        <div className="sheet-handle" />
         {estado === 'enviado' ? (
           <div style={{ textAlign: 'center', padding: '14px 0 4px' }} role="status">
             <div style={{ fontSize: 36 }}>🙏</div>

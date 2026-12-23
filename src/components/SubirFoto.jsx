@@ -66,7 +66,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
   const chip = on => ({ minHeight: 40, padding: '8px 14px', borderRadius: 20, border: `1.5px solid ${on ? 'var(--ink)' : 'var(--border-strong)'}`, background: on ? 'var(--ink)' : 'var(--gray-50)', color: on ? 'var(--paper)' : 'var(--ink)', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, cursor: 'pointer', maxWidth: '100%', overflowWrap: 'break-word' })
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && !ocupado && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Nueva publicación" style={{ maxHeight: '92vh' }}>
+      <div className="sheet" data-arrastre={ocupado ? 'no' : fotos.length ? 'arriba' : undefined} role="dialog" aria-modal="true" aria-label="Nueva publicación" style={{ maxHeight: '92vh' }}>
         <div className="sheet-handle" />
 
         <div className="subir-tira">
