@@ -18,7 +18,9 @@ import { comentarResena, comoMencion } from '../lib/comentarios'
 const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 // onRefresh: recarga los datos y deja la ficha abierta con lo nuevo; onBorrado: el bar ya no existe
-export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, vivo, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info' }) {
+// soloOpinion: se ha abierto para editar la opinión desde el feed; al guardar, borrar o cancelar se cierra
+export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, vivo, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info', soloOpinion = false }) {
+  const salirDeOpinion = () => soloOpinion ? onClose() : setTab('info')
   const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
@@ -82,7 +84,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
       if (nota) await chk(supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' }))
       else if (bar.miNota) await chk(supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId))
       toast(!hayOpinion ? (nota ? 'Nota personal guardada ✓' : 'Nota personal borrada') : myResena ? 'Opinión actualizada ✓' : 'Opinión publicada ✓')
-      onRefresh(); setTab('info')
+      onRefresh(); salirDeOpinion()
     } catch(e) { console.error(e); toast('No se pudo guardar tu opinión', 'error') }
     finally { setSavingOpinion(false) }
   }
@@ -94,7 +96,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
       await chk(supabase.from('resenas').delete().eq('id', myResena.id))
       await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       toast('Opinión eliminada')
-      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); setTab('info')
+      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); salirDeOpinion()
       onRefresh()
     } catch(e) { console.error(e); toast('No se pudo eliminar', 'error') }
   }
@@ -278,7 +280,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
                 <Icono n="papelera"/>Eliminar mi opinión
               </button>
             )}
-            <button className="cancel-lnk" onClick={()=>setTab('info')}>Cancelar</button>
+            <button className="cancel-lnk" onClick={salirDeOpinion}>Cancelar</button>
           </div>
         )}
 

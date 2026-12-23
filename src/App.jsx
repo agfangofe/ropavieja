@@ -188,6 +188,8 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .action-btn.liked{color:var(--red)}
 .action-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .action-btn.liked svg{fill:currentColor}
+.action-btn.editar{margin:-8px -8px -8px auto;padding:8px;font-weight:600}
+.action-btn.editar+.debate-open-btn{margin-left:0}
 .debate-open-btn{margin-left:auto;font-size:12px;font-weight:600;background:var(--red-light);color:var(--red-dark);border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-family:var(--font-display)}
 .profile-hero{--gray-400:#A9A59D;background:var(--chrome);padding:20px 16px 16px;text-align:center}
 .profile-big-avatar{width:76px;height:76px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:24px;font-weight:800;color:white;margin:0 auto 10px;overflow:hidden}
@@ -431,7 +433,7 @@ export default function App() {
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
-  const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment} = useFeed(userId,grupo);
+  const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment,refetch:refetchFeed} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
   const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
@@ -583,8 +585,10 @@ export default function App() {
   const sendComment = resenaId => enviarComentario(resenaId,t=>postComment(resenaId,t));
 
   // Tras opinar, comentar o editar, la ficha sigue abierta con lo nuevo
-  const refrescarFicha = async() => { const lista = await refetch(); setSelectedBar(s=>{ const b = s&&lista?.find(x=>x.id===s.id); return b?{...b,tabInicial:s.tabInicial}:s; }); };
+  const refrescarFicha = async() => { refetchFeed(); const lista = await refetch(); setSelectedBar(s=>{ const b = s&&lista?.find(x=>x.id===s.id); return b?{...b,tabInicial:s.tabInicial,soloOpinion:s.soloOpinion}:s; }); };
   const abrirBar = (bar,tabInicial="info") => setSelectedBar({...bar,tabInicial});
+  // Desde el feed se va directo a «Mi opinión», y al terminar se vuelve al feed
+  const editarOpinion = barId => { const bar=bares.find(b=>b.id===barId); if(bar) setSelectedBar({...bar,tabInicial:"opinion",soloOpinion:true}); else toast("No se pudo abrir ese bar","error"); };
   // Un aviso puede ser de otro de tus grupos: se cambia a él antes de abrirlo
   const irAlGrupoDe = async(tabla,id) => {
     if(!id) return;
@@ -703,6 +707,7 @@ export default function App() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"/></svg>
           {(post.comentarios||[]).length}
         </button>
+        {post.user_id===userId&&<button className="action-btn editar" aria-label={`Editar mi opinión de ${post.bares?.name||"este bar"}`} onClick={()=>editarOpinion(post.bar_id)}><Icono n="lapiz"/>Editar</button>}
         {post.isHot&&<button className="debate-open-btn" onClick={()=>setDebatePost(post)}><Icono n="debate"/>Debate</button>}
       </div>
     </div>
@@ -966,7 +971,7 @@ export default function App() {
         <Suspense fallback={null}>
         {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
         {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {selectedBar&&<BarDetalleModal bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} soloOpinion={selectedBar.soloOpinion} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
         {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
