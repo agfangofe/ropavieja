@@ -1,12 +1,9 @@
 import { useState } from 'react'
 import Icono from './Icono'
-import Marcador from './Marcador'
-import { quienQuiere } from '../lib/quiero'
 import { distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 
 // «¿Dónde vamos hoy?»: un bar al azar, pero cerca y que no esté mal puntuado.
-// Los mejor puntuados salen más a menudo, y más aún los que alguien del grupo ha marcado con «Quiero ir».
-// Los que aún no tienen nota también pueden salir.
+// Los mejor puntuados salen más a menudo; los que aún no tienen nota también pueden salir.
 const CERCA = 1500 // metros: unos 20 min a pie
 const NOTA_MINIMA = 3
 
@@ -21,8 +18,7 @@ function ubicacion() {
   })
 }
 
-const gusta = b => b.avgScore == null ? 1 : Math.max(0.5, (b.avgScore - 2) ** 2) // 3 → 1, 4 → 4, 5 → 9
-const peso = b => Math.max(gusta(b), b.favoritos?.length ? 4 : 0) * (1 + 3 * (b.favoritos?.length || 0)) // un pendiente sin nota cuenta como un 4
+const peso = b => b.avgScore == null ? 1 : Math.max(0.5, (b.avgScore - 2) ** 2) // 3 → 1, 4 → 4, 5 → 9
 
 function sortear(lista, evitar) {
   const opciones = lista.length > 1 ? lista.filter(b => b.id !== evitar) : lista
@@ -31,7 +27,7 @@ function sortear(lista, evitar) {
   return opciones[opciones.length - 1]
 }
 
-export default function DondeVamos({ bares, userId, onVerBar }) {
+export default function DondeVamos({ bares, onVerBar }) {
   const [res, setRes] = useState(null) // { bar, metros, aviso } | { vacio }
   const [buscando, setBuscando] = useState(false)
 
@@ -71,7 +67,6 @@ export default function DondeVamos({ bares, userId, onVerBar }) {
             <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 4, fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>El azar ha hablado</div>
             <div className="donde-bar" style={{ overflowWrap: 'break-word' }}>{res.bar.name?.trim()}</div>
             <div className="donde-sub">{[res.metros != null && res.metros < 20000 && textoDistancia(res.metros), nota].filter(Boolean).join(' · ')}</div>
-            {quienQuiere(res.bar, userId) && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: 'var(--red-dark)', marginTop: 4 }}><Marcador activo size={12} />{quienQuiere(res.bar, userId)}</div>}
             {res.aviso && <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 4 }}>{res.aviso}</div>}
             <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
               <button style={enlace} onClick={() => onVerBar(res.bar)}>Ver bar</button>

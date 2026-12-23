@@ -7,14 +7,13 @@ import { subirFoto, limpiarFotos } from '../lib/fotos'
 import { toast, chk } from '../lib/ui'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
-export default function EditPerfilModal({ profile, bares = [], onClose, onRefresh }) {
+export default function EditPerfilModal({ profile, onClose, onRefresh }) {
   const [form, setForm] = useState({
     display_name: profile?.display_name || '',
     bio: profile?.bio || '',
     ciudad: profile?.ciudad || '',
     bebida: profile?.bebida || '',
     color: profile?.color || COLORES_PERFIL[0].valor,
-    bar_favorito: profile?.bar_favorito || '',
   })
   const [saving, setSaving] = useState(false)
   const [avatarFile, setAvatarFile] = useState(null)
@@ -47,7 +46,6 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
         ciudad: form.ciudad.trim().slice(0, 60) || null,
         bebida: form.bebida || null,
         color: form.color,
-        bar_favorito: form.bar_favorito || null,
         avatar_url,
       }).eq('id', profile.id))
       if (avatarFile) await limpiarFotos([profile.avatar_url]) // antes de recargar
@@ -57,8 +55,6 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
     } catch (e) { console.error(e); toast('No se pudo guardar el perfil', 'error') }
     finally { setSaving(false) }
   }
-
-  const baresOrdenados = [...bares].sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -105,14 +101,6 @@ export default function EditPerfilModal({ profile, bares = [], onClose, onRefres
           <select className="form-input" value={form.bebida} onChange={e => set('bebida', e.target.value)}>
             <option value="">—</option>
             {BEBIDAS.map(b => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">Tu bar favorito</label>
-          <select className="form-input" value={form.bar_favorito} onChange={e => set('bar_favorito', e.target.value)}>
-            <option value="">—</option>
-            {baresOrdenados.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
 

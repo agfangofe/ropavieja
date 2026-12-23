@@ -7,7 +7,7 @@ import Estrellas from './Estrellas'
 import FotoAmpliada from './FotoAmpliada'
 import PerfilExtras from './PerfilExtras'
 import AlbumPersona from './AlbumPersona'
-import BaresQueQuiere from './BaresQueQuiere'
+import BaresFavoritos from './BaresFavoritos'
 
 // Ficha de otra persona del grupo: sus datos, logros, estadísticas, opiniones y bares añadidos.
 export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBar, onVerPost }) {
@@ -19,7 +19,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
     let vivo = true
     ;(async () => {
       const [{ data: p }, { data: r }] = await Promise.all([
-        supabase.from('profiles').select('id, display_name, avatar_url, bio, ciudad, created_at, bebida, color, bar_favorito').eq('id', personaId).maybeSingle(),
+        supabase.from('profiles').select('id, display_name, avatar_url, bio, ciudad, created_at, bebida, color').eq('id', personaId).maybeSingle(),
         supabase.from('resenas').select('id, bar_id, score, tapa_score, review_text, created_at, user_id, bares(name)').eq('user_id', personaId).order('created_at', { ascending: false }),
       ])
       if (!vivo) return
@@ -48,7 +48,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
           <div className="profile-name-big">{perfil ? nombre : '…'}</div>
           {perfil && <div className="profile-city">{perfil.ciudad || 'Madrid'}{perfil.created_at ? ` · desde ${new Date(perfil.created_at).getFullYear()}` : ''}</div>}
           {perfil?.bio && <div style={{ fontSize: 13, color: 'rgba(253,252,250,0.75)', marginTop: 8, padding: '0 16px', lineHeight: 1.45 }}>{perfil.bio}</div>}
-          <PerfilExtras perfil={perfil} bares={bares} onOpenBar={onOpenBar} />
+          <PerfilExtras perfil={perfil} />
           {logros.length > 0 && (
             <div className="badge-strip">
               {logros.map(b => <span key={b.id} className="badge" style={{ background: 'var(--gray-600)', color: 'var(--paper)' }}>{b.emoji} {b.label}</span>)}
@@ -62,9 +62,9 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
           <div className="stat-cell"><div className="stat-num">{media != null ? media.toFixed(1).replace('.', ',') : '—'}</div><div className="stat-label">Nota media</div></div>
         </div>
 
-        <AlbumPersona titulo="Sus fotos" posts={posts} personaId={personaId} onAbrir={onVerPost} />
+        <BaresFavoritos titulo="Sus bares favoritos" bares={bares} personaId={personaId} onAbrir={onOpenBar} />
 
-        <BaresQueQuiere titulo="Quiere ir" bares={bares} personaId={personaId} onAbrir={onOpenBar} />
+        <AlbumPersona titulo="Sus fotos" posts={posts} personaId={personaId} onAbrir={onVerPost} />
 
         <div className="profile-section">
           <div className="section-label">Sus opiniones</div>
@@ -87,7 +87,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
             <div className="section-label">Bares que añadió</div>
             {anadidos.map(bar => (
               <div key={bar.id} className="visit-item" style={{ cursor: 'pointer' }} onClick={() => onOpenBar(bar)}>
-                <div className="visit-icon">🍺</div>
+                <div className="visit-icon">{bar.isCrown ? '👑' : '🍺'}</div>
                 <div style={{ flex: 1 }}>
                   <div className="visit-name">{bar.name}</div>
                   <div className="visit-meta">{bar.reviewCount} {bar.reviewCount === 1 ? 'opinión' : 'opiniones'}</div>

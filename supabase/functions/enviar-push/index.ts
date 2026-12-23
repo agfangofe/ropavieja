@@ -37,7 +37,6 @@ function texto(n: any) {
     case 'new_bar': return { title: '🍺 Bar nuevo', body: `${quien} ha añadido ${bar}` }
     case 'new_photo': return { title: '📸 Foto nueva', body: `${quien} ha subido fotos${n.bares?.name ? ' en ' + bar : ''}` }
     case 'new_opinion': return { title: '⭐ Nueva opinión', body: `${quien} ha opinado sobre ${bar}` }
-    case 'quiero_ir': return { title: '🔖 ¡Coincidís!', body: `${quien} también quiere ir a ${bar}` }
     case 'mention':
       if (!n.bares?.name) return { title: '💬 Nueva respuesta', body: `${quien} ha respondido a tu historia` }
       // Con comentario enlazado es una mención con @; sin él, un comentario en tu reseña
