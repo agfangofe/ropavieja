@@ -118,6 +118,10 @@ export function useBares(userId, grupo) {
       if (errFotos) { console.error(errFotos); toast('El bar se ha añadido, pero faltan fotos en su galería', 'error') }
     }
 
+    // Quien añade un bar ya ha estado: sale con «Estuve aquí» marcado
+    const { error: errVisita } = await supabase.from('checkins').insert({ bar_id: nuevo.id, user_id: userId })
+    if (errVisita) console.error(errVisita)
+
     // Primera opinión, si se puso nota
     if (data.nota || data.tapa_score || data.review?.trim()) {
       await supabase.from('resenas').insert({
