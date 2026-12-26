@@ -13,6 +13,7 @@ import { porMiNota, porValoracion, votosMandan } from "./lib/ranking";
 import { compararPrecio, formatPrecio, precioComparable, preciosDe } from "./lib/precio";
 import LoginPage from "./pages/LoginPage";
 import { useAtras } from "./hooks/useAtras";
+import { pestanaInicial, recordarPestana } from "./lib/pestana";
 import { useAvisoTocado } from "./hooks/useAvisoTocado";
 import { borrarMiCuenta } from "./lib/cuenta";
 import { tocaPreguntar } from "./lib/avisos";
@@ -444,7 +445,7 @@ export default function App() {
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
   const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
 
-  const [tab,setTab] = useState("ranking"); // ranking | mapa | feed | perfil
+  const [tab,setTab] = useState(()=>pestanaInicial().tab); // ranking | mapa | feed | perfil
   const [rankMode,setRankMode] = useState("global");
   const [filtroElegido,setRankFilter] = useState(null); // score | precio | visitas; null = el de ese día
   const [bebidaPrecio,setBebidaPrecio] = useState("cerveza"); // cerveza | vermut
@@ -459,7 +460,7 @@ export default function App() {
   const [fotoGrande,setFotoGrande] = useState(null);
   const abrirPerfil = uid => { if(!uid) return; if(uid===userId){ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); } else setPerfilVer(uid); };
   const [showNotifs,setShowNotifs] = useState(false);
-  const [feedTab,setFeedTab] = useState("fotos"); // fotos | resenas
+  const [feedTab,setFeedTab] = useState(()=>pestanaInicial().feedTab); // fotos | resenas
 
   const [mas,setMas] = useState(false); // el + de abajo, con sus dos opciones a la vista
   const cerrarMas = useCallback(()=>setMas(false),[]);
@@ -483,7 +484,7 @@ export default function App() {
   },[userId]);
   // Una vez al día, con la app ya abierta y tranquila, se borran los archivos de mis fotos que ya no estén en ningún sitio
   useEffect(()=>{ if(userId){ const t=setTimeout(repasarFotos,20000); return ()=>clearTimeout(t); } },[userId]);
-  useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); },[tab,feedTab]);
+  useEffect(()=>{ anotarPantalla(tab==="feed"?`feed/${feedTab}`:tab); recordarPestana(tab,feedTab); },[tab,feedTab]);
 
   // Un aviso de un bar: antes de abrir la ficha se recarga, que lo guardado puede no tener aún lo que anuncia
   const [barDeAviso,setBarDeAviso] = useState(null); // null | { id, tab }
@@ -527,7 +528,7 @@ export default function App() {
     {abierta:!!subir,cerrar:()=>setSubir(null)},
     {abierta:!!fotoGrande,cerrar:()=>setFotoGrande(null)},
     {abierta:!!visor,cerrar:()=>setVisor(null)},
-  ]);
+  ],!authLoading);
 
   const isViernes = new Date().getDay()===5 && new Date().getHours()>=18;
 
