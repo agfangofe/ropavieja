@@ -48,7 +48,8 @@ const CSS = `
 .mp-acc .hecho{background:var(--green-light);color:var(--green);cursor:default}
 .mp-panel{position:absolute;left:12px;right:12px;bottom:28px;z-index:5;background:var(--paper);border-radius:18px;padding:14px;box-shadow:0 3px 14px rgba(26,25,22,.2);font-size:14px;color:var(--ink)}
 .mp-panel p{font-size:13px;color:var(--gray-600);margin-top:2px}
-.mp-pin{cursor:pointer;display:flex;flex-direction:column;align-items:center}
+/* El mapa es claro también con el tema oscuro: los pines llevan siempre los colores del claro */
+.mp-pin{--ink:#1A1916;--green:#3A7D5B;cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .mp-pin .globo{min-width:38px;height:30px;padding:0 9px;border-radius:15px;background:var(--red);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-body);font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(26,25,22,.35);transition:transform .15s;transform-origin:50% 130%}
 .mp-pin .pico{width:0;height:0;border:6px solid transparent;border-top-color:var(--red);border-bottom:none;margin-top:-2px}
 .mp-pin .rotulo{position:absolute;top:100%;margin-top:1px;font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
