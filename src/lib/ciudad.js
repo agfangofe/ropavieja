@@ -8,13 +8,13 @@ const limpio = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 const LISTA = CIUDADES.map(([nombre, lat, lng, ...otros]) => ({ nombre, lat, lng, claves: [nombre, ...otros].map(limpio) }))
 const punto = c => c ? { lat: c.lat, lng: c.lng } : null
 
-// Las que encajan con lo escrito: primero las que empiezan así; luego, las que lo llevan en otra palabra
-export function sugerirCiudades(texto, max = 4) {
-  const t = limpio(texto)
-  if (!t) return []
-  const empiezan = LISTA.filter(c => c.claves.some(k => k.startsWith(t)))
-  const dentro = LISTA.filter(c => !empiezan.includes(c) && c.claves.some(k => k.includes(` ${t}`)))
-  return [...empiezan, ...dentro].slice(0, max).map(c => c.nombre)
+// Lo escrito, completado con la ciudad más grande que empieza así: «val» → «Valencia». Null si no hay ninguna.
+// Compara letra a letra, sin acentos ni mayúsculas, para poder pintar lo que falta detrás de lo escrito.
+const plano = s => s.normalize('NFC').replace(/./gu, c => c.normalize('NFD')[0]).toLowerCase()
+const NOMBRES = CIUDADES.flatMap(([nombre, , , ...otros]) => [nombre, ...otros]).map(nombre => ({ nombre, plano: plano(nombre) }))
+export function completarCiudad(texto) {
+  const t = plano(texto)
+  return t.trim().length < 2 ? null : NOMBRES.find(c => c.plano.startsWith(t))?.nombre ?? null
 }
 
 // "Madrid", "madrid " o "Madrid, España"
