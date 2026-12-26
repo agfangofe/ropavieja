@@ -27,7 +27,7 @@ function sortear(lista, evitar) {
   return opciones[opciones.length - 1]
 }
 
-export default function DondeVamos({ bares, onVerBar }) {
+export default function DondeVamos({ bares, delGrupo, onVerBar }) {
   const [res, setRes] = useState(null) // { bar, metros, aviso } | { vacio }
   const [buscando, setBuscando] = useState(false)
 
@@ -37,14 +37,17 @@ export default function DondeVamos({ bares, onVerBar }) {
     const yo = await ubicacion()
     setBuscando(false)
     const conSitio = bares.filter(b => b.lat != null && b.lng != null)
+    // Sin nada cerca se elige en la ciudad del grupo, si tiene bares allí
+    const suyos = delGrupo.filter(b => b.lat != null && b.lng != null)
+    const zonaGrupo = () => suyos.length ? grupoPrincipal(suyos, 3000) : conSitio.length ? grupoPrincipal(conSitio, 3000) : bares
     let zona, aviso = null
     if (yo) {
       const cerca = r => conSitio.filter(b => distancia(yo, b) <= r)
       zona = cerca(CERCA)
       if (!zona.length) { zona = cerca(CERCA * 2); aviso = 'No hay nada a menos de 20 min: amplío un poco' }
-      if (!zona.length) { zona = conSitio.length ? grupoPrincipal(conSitio, 3000) : bares; aviso = 'Estás lejos de vuestros bares: elijo entre los de la zona del grupo' }
+      if (!zona.length) { zona = zonaGrupo(); aviso = 'Estás lejos de vuestros bares: elijo entre los de la zona del grupo' }
     } else {
-      zona = conSitio.length ? grupoPrincipal(conSitio, 3000) : bares
+      zona = zonaGrupo()
       aviso = 'Sin tu ubicación: elijo entre los bares de la zona'
     }
     const buenos = zona.filter(b => b.avgScore == null || b.avgScore >= NOTA_MINIMA)

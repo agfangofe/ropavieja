@@ -4,7 +4,7 @@ import { porValoracion } from '../lib/ranking'
 import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { crearMapa, pinSuelto, Marker, ZOOM_CIUDAD } from '../lib/mapa'
-import { buscarSitio, distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
+import { buscarSitio, distancia, grupoPrincipal, textoDistancia, enCiudad } from '../lib/geo'
 import { preciosDe } from '../lib/precio'
 import { toast } from '../lib/ui'
 
@@ -68,7 +68,6 @@ const FILTROS = [
   ['top', '★ 4 o más', b => b.avgScore >= 4],
   ['vermut', <><Icono n="vermut"/>Con vermut</>, b => !!b.precio_vermut],
 ]
-const CERCA = 25000 // metros: los bares de una ciudad y sus alrededores
 const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : null
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const comoLlegar = bar => `https://www.google.com/maps/dir/?api=1&destination=${bar.lat},${bar.lng}`
@@ -109,10 +108,10 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
   const conSitio = useMemo(() => bares
     .filter(b => b.lat != null && b.lng != null)
     .map(b => ({ ...b, visto: b.userVisited || !!localCheckins?.[b.id], metros: yo ? distancia(yo, b) : null })), [bares, localCheckins, yo])
-  const enCiudad = b => !!centro && distancia(centro, b) < CERCA // los de tu ciudad, primero
+  const cerca = b => !!centro && enCiudad(centro, b) // los de tu ciudad, primero
   const visibles = useMemo(() => conSitio
     .filter(FILTROS.find(f => f[0] === filtro)[2])
-    .sort((a, b) => yo ? a.metros - b.metros : enCiudad(b) - enCiudad(a) || porValoracion(a, b)), [conSitio, filtro, yo, centro?.lat, centro?.lng])
+    .sort((a, b) => yo ? a.metros - b.metros : cerca(b) - cerca(a) || porValoracion(a, b)), [conSitio, filtro, yo, centro?.lat, centro?.lng])
   const sinSitio = bares.length - conSitio.length
 
   // Los manejadores del mapa se registran una vez; aquí leen siempre lo último

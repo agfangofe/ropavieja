@@ -12,6 +12,9 @@ export function textoDistancia(m) {
   return m < 3000 ? `${d} · ${Math.max(1, Math.round(m * 1.3 / 80))} min a pie` : d
 }
 
+// Los bares de una ciudad y sus alrededores: a menos de 25 km de su centro
+export const enCiudad = (centro, b) => b.lat != null && b.lng != null && distancia(centro, b) < 25000
+
 // El grupo principal de bares, sin los que pillan muy lejos (p. ej. uno en otra ciudad),
 // para que el mapa no se abra enseñando media España.
 export function grupoPrincipal(bares, radio = 20000) {

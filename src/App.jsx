@@ -56,7 +56,7 @@ import { anotarPantalla } from "./lib/problemas";
 import { conocioLoAnterior, hayNovedades, marcarVistas } from "./lib/novedades";
 import { supabase } from "./lib/supabase";
 import { useCentroCiudad } from "./lib/ciudad";
-import { grupoPrincipal, medio } from "./lib/geo";
+import { grupoPrincipal, medio, enCiudad } from "./lib/geo";
 import { repasarFotos } from "./lib/fotos";
 
 
@@ -354,6 +354,7 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .bar-aqui{display:block;margin-top:4px;padding:0;background:none;border:none;font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--red-dark);text-decoration:underline;cursor:pointer}
 .bar-quitar{background:none;border:none;padding:6px;color:var(--gray-400);cursor:pointer}
 .subir-privado{margin-top:10px;text-align:center;font-size:12px;color:var(--gray-600);line-height:1.4;overflow-wrap:break-word}
+.ver-fuera{display:block;width:calc(100% - 24px);min-height:44px;margin:4px 12px 12px;padding:10px 14px;border:1px solid var(--border-strong);border-radius:var(--radius);background:none;color:var(--ink);font-family:var(--font-body);font-size:13px;font-weight:600;overflow-wrap:break-word;cursor:pointer}
 .empty-state{padding:40px 20px;text-align:center;color:var(--gray-400);font-size:14px}
 .empty-state .emoji{font-size:36px;margin-bottom:10px}
 .empty-state .title{font-family:var(--font-display);font-weight:700;margin-bottom:6px;color:var(--ink)}
@@ -433,6 +434,8 @@ export default function App() {
   const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,cambiarCiudad,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
   const centroCiudad = useCentroCiudad(profile?.ciudad||grupo?.ciudad);
+  const centroGrupo = useCentroCiudad(grupo?.ciudad); // el ranking es de la ciudad del grupo, no de la de cada uno
+  const [fueraDe,setFueraDe] = useState(null); // grupo en el que se han desplegado los bares de fuera de su ciudad
   const [showGrupos,setShowGrupos] = useState(false);
   const [doble,setDoble] = useState(false); // el minijuego escondido
   const toquesLogo = useRef([]);
@@ -594,6 +597,12 @@ export default function App() {
     }
   })();
 
+  // Primero los de la ciudad del grupo; los de fuera, a un toque. Sin ciudad (o si no se encuentra) salen todos juntos.
+  // Un bar sin ubicación no se esconde: no se sabe si es de fuera
+  const esDeFuera = b => !!centroGrupo && b.lat != null && b.lng != null && !enCiudad(centroGrupo,b);
+  const deAqui = sorted.filter(b=>!esDeFuera(b)), deFuera = sorted.filter(esDeFuera);
+  const verFuera = fueraDe === grupo.id;
+
   const handleCheckin = async(barId) => {
     await addCheckin(barId);
     setLocalCheckins(p=>({...p,[barId]:true}));
@@ -737,6 +746,37 @@ export default function App() {
     </div>
   );
 
+  const tarjetaBar = (bar,i,fuera=false) => (
+    <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
+      <div className="card-main">
+        {enMio&&porNota&&bar.miScore==null
+          ? <span className="rank-num" aria-hidden="true">–</span>
+          : <span className={`rank-num${fuera?"":i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
+        <div className="bar-thumb">{bar.image_url?<Foto mini src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
+        <div className="bar-info">
+          <div className="bar-name">{bar.name}{bar.isCrown&&" 👑"}</div>
+          {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
+        </div>
+        <div className="bar-right">
+          <span className="score-num">{nota1(enMio?bar.miScore:bar.avgScore)}</span>
+          <span className="score-sub">{enMio?(bar.miScore==null?"sin puntuar":"tu nota"):`${bar.reviewCount} ${bar.reviewCount===1?"voto":"votos"}`}</span>
+        </div>
+        <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
+          <IconoFavorito activo={bar.isFav}/>
+          Favorito
+        </button>
+      </div>
+      <div className="pills-row">
+        {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
+        {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
+        {porPrecio&&bebidaPrecio==="cerveza"&&precioComparable(bar)?.estimado&&<span className="pill pill-est">≈ caña a {formatPrecio(precioComparable(bar).valor)}</span>}
+        {porPrecio&&!precioComparable(bar,bebidaPrecio)&&<span className="pill pill-est">Sin precio de {bebidaPrecio}</span>}
+        {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
+        {(bar.userVisited||localCheckins[bar.id])&&<span className="pill pill-visit">✓ estuve aquí</span>}
+      </div>
+    </div>
+  );
+
   return (
     <GrupoContext.Provider value={grupo}>
       <style>{CSS}</style>
@@ -765,7 +805,7 @@ export default function App() {
           <div className="section">
             <UltimaFoto posts={posts} userId={userId} onAbrir={abrirPost}/>
             {consejo}
-            <DondeVamos bares={bares} onVerBar={bar=>abrirBar(bar)}/>
+            <DondeVamos bares={bares} delGrupo={bares.filter(b=>!esDeFuera(b))} onVerBar={bar=>abrirBar(bar)}/>
 
             <div className="rank-header">
               <div className="toggle-wrap" style={{flexShrink:0}}>
@@ -785,51 +825,29 @@ export default function App() {
 
             {isViernes && rankMode==="global" && porPrecio && <div style={{padding:"0 12px 10px"}}><span className="viernes-chip" style={{marginLeft:0}}>Modo Viernes 🍺 los más baratos primero</span></div>}
 
-            {rankMode==="global" && porNota && votosMandan(sorted) && <div style={{padding:"0 14px 10px",fontSize:12,color:"var(--gray-600)"}}>Cuentan la nota y cuánta gente ha votado</div>}
+            {rankMode==="global" && porNota && votosMandan(deAqui) && <div style={{padding:"0 14px 10px",fontSize:12,color:"var(--gray-600)"}}>Cuentan la nota y cuánta gente ha votado</div>}
 
             {/* Stats panel inside ranking */}
             {rankMode === "stats" && <Suspense fallback={<Cargando/>}><EstadisticasPanel bares={bares}/></Suspense>}
 
             {baresLoading && rankMode!=="stats" && <SkelBares/>}
 
-            {rankMode !== "stats" && sorted.map((bar,i)=>(
-              <div key={bar.id} className={`bar-card${bar.isCrown?" crown":""}${bar.isHot?" hot-card":""}`} role="button" tabIndex={0} aria-label={`Abrir ${bar.name}`} onClick={()=>setSelectedBar(bar)} onKeyDown={tecla(()=>setSelectedBar(bar))}>
-                <div className="card-main">
-                  {enMio&&porNota&&bar.miScore==null
-                    ? <span className="rank-num" aria-hidden="true">–</span>
-                    : <span className={`rank-num${i===0?" gold":i===1?" silver":i===2?" bronze":""}`}>{i+1}</span>}
-                  <div className="bar-thumb">{bar.image_url?<Foto mini src={bar.image_url} alt={bar.name}/>:<span>🍺</span>}</div>
-                  <div className="bar-info">
-                    <div className="bar-name">{bar.name}{bar.isCrown&&" 👑"}</div>
-                    {bar.barrio?.trim()&&<div className="bar-meta">{bar.barrio}</div>}
-                  </div>
-                  <div className="bar-right">
-                    <span className="score-num">{nota1(enMio?bar.miScore:bar.avgScore)}</span>
-                    <span className="score-sub">{enMio?(bar.miScore==null?"sin puntuar":"tu nota"):`${bar.reviewCount} ${bar.reviewCount===1?"voto":"votos"}`}</span>
-                  </div>
-                  <button className={`fav-btn${bar.isFav?" on":""}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav?"Quitar de":"Añadir a"} favoritos: ${bar.name}`} onClick={e=>{e.stopPropagation();toggleFav(bar.id,bar.isFav)}}>
-                    <IconoFavorito activo={bar.isFav}/>
-                    Favorito
-                  </button>
-                </div>
-                <div className="pills-row">
-                  {bar.isCrown&&<span className="pill pill-crown">👑 predilecto</span>}
-                  {preciosDe(bar).map(p=><span key={p.campo} className="pill pill-beer"><Icono n={p.icono}/>{p.nombre} {p.texto}</span>)}
-                  {porPrecio&&bebidaPrecio==="cerveza"&&precioComparable(bar)?.estimado&&<span className="pill pill-est">≈ caña a {formatPrecio(precioComparable(bar).valor)}</span>}
-                  {porPrecio&&!precioComparable(bar,bebidaPrecio)&&<span className="pill pill-est">Sin precio de {bebidaPrecio}</span>}
-                  {bar.isHot&&<span className="pill pill-hot">🔥 opinión caliente</span>}
-                  {(bar.userVisited||localCheckins[bar.id])&&<span className="pill pill-visit">✓ estuve aquí</span>}
-                </div>
-              </div>
-            ))}
+            {rankMode !== "stats" && deAqui.map((bar,i)=>tarjetaBar(bar,i))}
 
-            {!baresLoading&&sorted.length===0&&rankMode!=="stats"&&(
+            {!baresLoading&&deAqui.length===0&&rankMode!=="stats"&&(
               <div className="empty-state">
                 <div className="emoji">🍺</div>
-                <div className="title">{enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
+                <div className="title">{deFuera.length?`Aún no hay bares ${enMio?"tuyos ":""}en ${grupo.ciudad}`:enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
                 <div>{enMio?"Puntúa un bar y saldrá aquí, con tu nota":"Añade el primero con el + de abajo"}</div>
               </div>
             )}
+
+            {rankMode!=="stats"&&deFuera.length>0&&<>
+              <button type="button" className="ver-fuera" aria-expanded={verFuera} onClick={()=>setFueraDe(verFuera?null:grupo.id)}>
+                {verFuera?"Ocultar":"Ver"} {deFuera.length===1?"1 bar":`${deFuera.length} bares`} fuera de {grupo.ciudad} <span aria-hidden="true">{verFuera?"▴":"▾"}</span>
+              </button>
+              {verFuera&&deFuera.map((bar,i)=>tarjetaBar(bar,i,true))}
+            </>}
           </div>
         )}
 
