@@ -172,7 +172,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
     if (!listo || tocado.current || encuadrado.current === 'yo') return
     if (!yo && (centro === undefined || encuadrado.current)) return
     const p = yo || centro
-    const cerca = p ? conSitio.filter(b => distancia(p, b) < CERCA) : conSitio
+    const cerca = p ? conSitio.filter(b => enCiudad(p, b)) : conSitio
     if (cerca.length) encuadrar(cerca, 0, 3000) // en el barrio, con las notas legibles
     else if (p) mapa.current.jumpTo({ center: [p.lng, p.lat], zoom: ZOOM_CIUDAD })
     if (conSitio.length) encuadrado.current = yo ? 'yo' : 'ciudad' // sin bares aún, se repite cuando lleguen

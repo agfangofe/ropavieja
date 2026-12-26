@@ -1,12 +1,16 @@
 import { Component } from 'react'
 import { reportarError } from '../lib/errores'
+import { olvidarPestana } from '../lib/pestana'
 import ProblemaModal from './ProblemaModal'
 
 // Si algo revienta al pintar la app, en vez de una pantalla en blanco sale esto.
 export default class ErrorBoundary extends Component {
   state = { roto: false, contar: false }
   static getDerivedStateFromError() { return { roto: true } }
-  componentDidCatch(error, info) { reportarError(error, info?.componentStack?.slice(0, 1500)) }
+  componentDidCatch(error, info) {
+    olvidarPestana()
+    reportarError(error, info?.componentStack?.slice(0, 1500))
+  }
   render() {
     if (!this.state.roto) return this.props.children
     return (

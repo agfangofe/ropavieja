@@ -17,3 +17,8 @@ export function pestanaInicial() {
 export function recordarPestana(tab, feedTab) {
   try { sessionStorage.setItem(CLAVE, JSON.stringify({ tab, feedTab })) } catch { /* sin almacenamiento: al refrescar, al ranking */ }
 }
+
+// Si una pestaña revienta, «Recargar» no debe volver a ella
+export function olvidarPestana() {
+  try { sessionStorage.removeItem(CLAVE) } catch { /* sin almacenamiento no hay nada que olvidar */ }
+}
