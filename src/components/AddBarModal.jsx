@@ -9,7 +9,7 @@ const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 const MAX_FOTOS = 10
 
-export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords }) {
+export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords, centro }) {
   const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_tercio: '', precio_vermut: '', review: '', nota: '' })
   const [stars, setStars] = useState(0) // sin marcar: solo cuenta si se valora
   const [notaStars, setNotaStars] = useState(0)
@@ -29,7 +29,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     setLocating(true)
     setSearchError('')
     try {
-      const sitios = await buscarSitio(searchAddr, coords || undefined)
+      const sitios = await buscarSitio(searchAddr, coords || centro || undefined)
       if (sitios.length) {
         setCoords({ lat: sitios[0].lat, lng: sitios[0].lng })
         setSearchSuggestions(sitios.slice(0, 4))
@@ -172,7 +172,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
 
           <div style={{ fontSize:12, color:'var(--gray-400)', marginBottom:6, textAlign:'center' }}>— o toca el mapa directamente —</div>
 
-          <Suspense fallback={<div style={{ height:220 }} />}><MiniMapa onLocationPick={setCoords} initialCoords={coords} /></Suspense>
+          <Suspense fallback={<div style={{ height:220 }} />}><MiniMapa onLocationPick={setCoords} initialCoords={coords} centro={centro} /></Suspense>
         </div>
 
         <input ref={fileRef} type="file" accept="image/*" multiple style={{ display:'none' }} onChange={elegirFotos} />

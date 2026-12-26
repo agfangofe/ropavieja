@@ -46,7 +46,7 @@ export default function PerfilAmigo({ personaId, bares, posts, onClose, onOpenBa
             {perfil?.avatar_url ? <Foto mini src={perfil.avatar_url} alt={`Foto de ${nombre}`} /> : iniciales}
           </div>
           <div className="profile-name-big">{perfil ? nombre : '…'}</div>
-          {perfil && <div className="profile-city">{perfil.ciudad || 'Madrid'}{perfil.created_at ? ` · desde ${new Date(perfil.created_at).getFullYear()}` : ''}</div>}
+          {perfil && <div className="profile-city">{[perfil.ciudad, perfil.created_at && `desde ${new Date(perfil.created_at).getFullYear()}`].filter(Boolean).join(' · ')}</div>}
           {perfil?.bio && <div style={{ fontSize: 13, color: 'rgba(253,252,250,0.75)', marginTop: 8, padding: '0 16px', lineHeight: 1.45 }}>{perfil.bio}</div>}
           <PerfilExtras perfil={perfil} />
           {logros.length > 0 && (

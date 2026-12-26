@@ -19,7 +19,7 @@ export function useGrupos(userId) {
     const previa = leerCopia(`grupos.${userId}`)
     if (previa) setEstado(p => p.de === userId ? p : { de: userId, grupos: previa, error: false })
     const { data, error } = await supabase.from('grupos')
-      .select('id, nombre, created_at, grupo_miembros(user_id, rol, created_at, profiles!grupo_miembros_user_id_fkey(id, display_name, avatar_url)), grupo_invitaciones(codigo, activa)')
+      .select('id, nombre, ciudad, created_at, grupo_miembros(user_id, rol, created_at, profiles!grupo_miembros_user_id_fkey(id, display_name, avatar_url)), grupo_invitaciones(codigo, activa)')
       .order('created_at')
     if (error) {
       console.error(error)
@@ -31,7 +31,7 @@ export function useGrupos(userId) {
     const grupos = data.map(g => {
       const miembros = g.grupo_miembros.map(m => ({ ...m.profiles, id: m.user_id, rol: m.rol }))
         .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'es'))
-      return { id: g.id, nombre: g.nombre, miembros, ids: miembros.map(m => m.id).sort(), soyAdmin: miembros.some(m => m.id === userId && m.rol === 'admin'), codigo: g.grupo_invitaciones.find(i => i.activa)?.codigo }
+      return { id: g.id, nombre: g.nombre, ciudad: g.ciudad, miembros, ids: miembros.map(m => m.id).sort(), soyAdmin: miembros.some(m => m.id === userId && m.rol === 'admin'), codigo: g.grupo_invitaciones.find(i => i.activa)?.codigo }
     })
     guardarCopia(`grupos.${userId}`, grupos)
     // Si no ha cambiado nada se conserva el objeto, para no recargar toda la app
@@ -63,6 +63,12 @@ export function useGrupos(userId) {
     return data
   }
 
+  async function editar(id, datos) {
+    const { error } = await supabase.from('grupos').update(datos).eq('id', id)
+    if (error) throw error
+    await cargar()
+  }
+
   // Cambia algo del grupo y vuelve a cargarlo
   async function gestionar(nombre, args) {
     const { error } = await supabase.rpc(nombre, args)
@@ -75,16 +81,17 @@ export function useGrupos(userId) {
   return {
     grupos, grupo, cambiar, recargar: cargar, error: estado.error,
     cargando: !!userId && estado.de !== userId,
-    crear: nombre => accion('crear_grupo', { p_nombre: nombre }),
+    crear: async (nombre, ciudad) => {
+      const id = await accion('crear_grupo', { p_nombre: nombre })
+      // El grupo ya existe: si falla la ciudad, se puede poner después
+      if (ciudad) await editar(id, { ciudad }).catch(console.error)
+    },
     unirse: codigo => accion('unirse_a_grupo', { p_codigo: codigo }),
     renovarEnlace: id => gestionar('renovar_invitacion', { p_grupo: id }),
     expulsar: (id, persona) => gestionar('expulsar_de_grupo', { p_grupo: id, p_user: persona }),
     salir: id => gestionar('salir_de_grupo', { p_grupo: id }),
-    renombrar: async (id, nombre) => {
-      const { error } = await supabase.from('grupos').update({ nombre }).eq('id', id)
-      if (error) throw error
-      await cargar()
-    },
+    renombrar: (id, nombre) => editar(id, { nombre }),
+    cambiarCiudad: (id, ciudad) => editar(id, { ciudad: ciudad || null }),
   }
 }
 
@@ -98,5 +105,12 @@ export function useInvitacion() {
     supabase.rpc('ver_invitacion', { p_codigo: codigo }).then(({ data, error }) => { if (vivo && !error) setInfo(data || false) })
     return () => { vivo = false }
   }, [codigo])
-  return { codigo, info, quitar: () => setCodigo(null) }
+  // Un enlace pegado a mano: se enseña la misma invitación que al abrirlo
+  async function abrir(nuevo) {
+    const { data, error } = await supabase.rpc('ver_invitacion', { p_codigo: nuevo })
+    if (error || !data) throw error || new Error('Invitación no válida')
+    setInfo(data)
+    setCodigo(nuevo)
+  }
+  return { codigo, info, abrir, quitar: () => setCodigo(null) }
 }

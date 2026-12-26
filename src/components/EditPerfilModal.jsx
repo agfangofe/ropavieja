@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { comprimirImagen, AVATAR } from '../lib/imagen'
 import { subirFoto, limpiarFotos } from '../lib/fotos'
 import { toast, chk } from '../lib/ui'
+import ElegirCiudad from './ElegirCiudad'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
 export default function EditPerfilModal({ profile, onClose, onRefresh }) {
@@ -106,7 +107,8 @@ export default function EditPerfilModal({ profile, onClose, onRefresh }) {
 
         <div className="form-group">
           <label className="form-label">Ciudad</label>
-          <input className="form-input" maxLength={60} placeholder="Madrid, Barcelona..." value={form.ciudad} onChange={e => set('ciudad', e.target.value)} />
+          <ElegirCiudad valor={form.ciudad} onCambiar={v => set('ciudad', v)} />
+          <div style={{ fontSize: 12, color: 'var(--gray-600)', marginTop: 6 }}>El mapa empieza aquí si no das permiso de ubicación.</div>
         </div>
 
         <button className="primary-btn" onClick={save} disabled={saving}>

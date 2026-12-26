@@ -21,6 +21,9 @@ export function grupoPrincipal(bares, radio = 20000) {
   }, [])
 }
 
+// El punto medio de unos bares, o null si no hay ninguno
+export const medio = bares => bares.length ? { lat: bares.reduce((s, b) => s + b.lat, 0) / bares.length, lng: bares.reduce((s, b) => s + b.lng, 0) / bares.length } : null
+
 // Busca calles y sitios en España. Nominatim no permite buscar mientras se escribe: solo al confirmar.
 export async function buscarSitio(texto, { lat = 40.4168, lng = -3.7038 } = {}) {
   const q = new URLSearchParams({

@@ -5,11 +5,13 @@ import { ESTILO_MAPA } from './mapaEstilo'
 
 setWorkerUrl(workerUrl)
 
-export const SOL = [-3.7038, 40.4168]
+// Sin ciudad ni bares se ve la península entera, sin dar ninguna ciudad por hecha
+const ESPANA = { center: [-3.7, 40], zoom: 4.6 }
+export const ZOOM_CIUDAD = 12.5
 
 export function crearMapa(container, opciones = {}) {
   const m = new Map({
-    container, style: ESTILO_MAPA, center: SOL, zoom: 13, maxZoom: 19,
+    container, style: ESTILO_MAPA, ...ESPANA, maxZoom: 19,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, ...opciones,
   })
   m.touchZoomRotate.disableRotation()

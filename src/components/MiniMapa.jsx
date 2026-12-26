@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { crearMapa, pinSuelto } from '../lib/mapa'
+import { crearMapa, pinSuelto, ZOOM_CIUDAD } from '../lib/mapa'
 
 // Mapa pequeño del formulario: toca o arrastra el pin para situar el bar.
-export default function MiniMapa({ onLocationPick, initialCoords }) {
+export default function MiniMapa({ onLocationPick, initialCoords, centro }) {
   const caja = useRef(null)
   const mapa = useRef(null)
   const pin = useRef(null)
@@ -12,7 +12,7 @@ export default function MiniMapa({ onLocationPick, initialCoords }) {
 
   useEffect(() => {
     let m
-    try { m = crearMapa(caja.current, initialCoords ? { center: [initialCoords.lng, initialCoords.lat], zoom: 16.5 } : {}) }
+    try { m = crearMapa(caja.current, initialCoords ? { center: [initialCoords.lng, initialCoords.lat], zoom: 16.5 } : centro ? { center: [centro.lng, centro.lat], zoom: ZOOM_CIUDAD } : {}) }
     catch (e) { console.error(e); setFallo(true); return }
     m.on('click', e => elegir.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
     mapa.current = m
@@ -20,6 +20,12 @@ export default function MiniMapa({ onLocationPick, initialCoords }) {
   }, [])
 
   const { lat, lng } = initialCoords || {}
+  // La ciudad puede llegar con el mapa ya abierto; si ya hay un pin o se ha movido, no se toca
+  useEffect(() => {
+    const m = mapa.current
+    if (m && centro && lat == null && m.getZoom() < 6) m.jumpTo({ center: [centro.lng, centro.lat], zoom: ZOOM_CIUDAD })
+  }, [centro?.lat, centro?.lng])
+
   useEffect(() => {
     const m = mapa.current
     if (!m || lat == null) return

@@ -2,6 +2,7 @@ import Foto from './Foto'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { cargar } from '../lib/carga'
 import { toast, confirmar } from '../lib/ui'
+import ElegirCiudad from './ElegirCiudad'
 import { enlaceInvitacion, leerCodigo } from '../lib/invitacion'
 
 const QrGrupo = lazy(() => cargar(() => import('./QrGrupo')))
@@ -30,20 +31,22 @@ async function copiar(url) {
 }
 
 // Crear un grupo o entrar con un enlace. Se usa al empezar y dentro del panel de grupos.
-function CrearOUnirse({ onCrear, onUnirse, onHecho, primeroUnirse }) {
+function CrearOUnirse({ onCrear, onUnirse, onHecho, primeroUnirse, ciudad: miCiudad }) {
   const [nombre, setNombre] = useState('')
+  const [ciudad, setCiudad] = useState(miCiudad || '')
   const [enlace, setEnlace] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
   async function hacer(fn, ok, mal) {
     setOcupado(true)
-    try { await fn(); toast(ok); onHecho?.() } catch (e) { console.error(e); toast(mal, 'error') } finally { setOcupado(false) }
+    try { await fn(); if (ok) toast(ok); onHecho?.() } catch (e) { console.error(e); toast(mal, 'error') } finally { setOcupado(false) }
   }
-  const crear = () => hacer(() => onCrear(nombre.trim()), 'Grupo creado ✓ Ahora invita a tu gente', 'No se pudo crear el grupo')
+  const crear = () => hacer(() => onCrear(nombre.trim(), ciudad.trim()), 'Grupo creado ✓ Ahora invita a tu gente', 'No se pudo crear el grupo')
   const unirse = () => {
     const codigo = leerCodigo(enlace)
     if (!codigo) { toast('Ese enlace no parece de Barrio', 'error'); return }
-    hacer(() => onUnirse(codigo), 'Ya estás dentro ✓', 'Esa invitación no es válida')
+    hacer(() => onUnirse(codigo), primeroUnirse ? null : 'Ya estás dentro ✓', // al empezar se abre antes la invitación
+      'Esa invitación no es válida')
   }
   const fila = { display: 'flex', gap: 8 }
   const boton = { flexShrink: 0, border: 'none', borderRadius: 'var(--radius)', padding: '0 16px', background: 'var(--ink)', color: 'var(--paper)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-display)' }
@@ -54,6 +57,10 @@ function CrearOUnirse({ onCrear, onUnirse, onHecho, primeroUnirse }) {
         <input className="form-input" aria-label="Nombre del grupo" placeholder="Ej: Los de Delicias" maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
         <button style={{ ...boton, opacity: nombre.trim().length < 2 ? 0.45 : 1 }} disabled={ocupado || nombre.trim().length < 2} onClick={crear}>Crear</button>
       </div>
+      {nombre.trim().length > 1 && <div style={{ marginTop: 8 }}>
+        <ElegirCiudad etiqueta="Ciudad del grupo" placeholder="¿De qué ciudad es el grupo?" valor={ciudad} onCambiar={setCiudad} />
+        <p style={{ ...nota, marginTop: 6 }}>A quien invites le saldrá ya puesta, y podrá cambiar la suya.</p>
+      </div>}
     </div>,
     <div key="unirse">
       <div style={titulo}>Tengo una invitación</div>
@@ -78,11 +85,13 @@ export function SinGrupo({ nombre, onCrear, onUnirse, onSalir }) {
   )
 }
 
-export function InvitacionModal({ info, onAceptar, onRechazar }) {
+export function InvitacionModal({ info, pedirCiudad, onAceptar, onRechazar }) {
+  const [conCiudad] = useState(pedirCiudad) // si se guarda y luego falla la entrada, el campo sigue
+  const [ciudad, setCiudad] = useState(info.ciudad || '')
   const [ocupado, setOcupado] = useState(false)
   async function aceptar() {
     setOcupado(true)
-    try { await onAceptar(); toast(`Ya estás en «${info.nombre}» ✓`) } catch (e) { console.error(e); toast('No se pudo entrar en el grupo', 'error'); setOcupado(false) }
+    try { await onAceptar(conCiudad ? ciudad.trim() : ''); toast(`Ya estás en «${info.nombre}» ✓`) } catch (e) { console.error(e); toast('No se pudo entrar en el grupo', 'error'); setOcupado(false) }
   }
   return (
     <div className="overlay">
@@ -90,6 +99,11 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
         <div className="sheet-handle" />
         <div className="sheet-title">Te han invitado a «{info.nombre}»</div>
         <p style={{ ...nota, marginBottom: 16 }}>Ya {info.miembros === 1 ? 'hay' : 'son'} {personas(info.miembros)}. Al entrar verán tu perfil, tus opiniones y tus favoritos, y tú los suyos. Las fotos y las historias de otros grupos no se comparten.</p>
+        {conCiudad && <div className="form-group" style={{ marginBottom: 16 }}>
+          <label className="form-label" htmlFor="invitacion-ciudad">Tu ciudad</label>
+          <ElegirCiudad id="invitacion-ciudad" valor={ciudad} onCambiar={setCiudad} />
+          <p style={{ ...nota, marginTop: 6 }}>{info.ciudad ? 'Es la del grupo. Si vives en otra, cámbiala.' : 'El mapa empezará aquí. Puedes cambiarla luego en tu perfil.'}</p>
+        </div>}
         <button className="primary-btn" disabled={ocupado} onClick={aceptar}>{ocupado ? 'Entrando…' : 'Entrar en el grupo'}</button>
         <button className="cancel-lnk" disabled={ocupado} onClick={onRechazar}>Ahora no</button>
       </div>
@@ -97,8 +111,9 @@ export function InvitacionModal({ info, onAceptar, onRechazar }) {
   )
 }
 
-export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear, onUnirse, onRenombrar, onRenovarEnlace, onExpulsar, onSalir, onRecargar, onOpenProfile, onClose }) {
+export default function GruposModal({ ciudad, onCambiarCiudad, grupos, grupo, userId, onCambiar, onCrear, onUnirse, onRenombrar, onRenovarEnlace, onExpulsar, onSalir, onRecargar, onOpenProfile, onClose }) {
   const [nuevoNombre, setNuevoNombre] = useState(null)
+  const [nuevaCiudad, setNuevaCiudad] = useState(null)
   const [gestionando, setGestionando] = useState(false)
   const [verQr, setVerQr] = useState(false)
   const cerrarQr = useCallback(() => setVerQr(false), [])
@@ -129,6 +144,9 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
   async function guardarNombre() {
     try { await onRenombrar(grupo.id, nuevoNombre.trim()); setNuevoNombre(null); toast('Nombre cambiado ✓') } catch (e) { console.error(e); toast('No se pudo cambiar el nombre', 'error') }
   }
+  async function guardarCiudad() {
+    if (await hacer(() => onCambiarCiudad(grupo.id, nuevaCiudad.trim()), 'Ciudad del grupo guardada ✓')) setNuevaCiudad(null)
+  }
   const enlace = { background: 'none', border: 'none', color: 'var(--red-dark)', fontSize: 13, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', padding: '6px 0' }
   return (
     <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -144,6 +162,18 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
             <input className="form-input" aria-label="Nuevo nombre" maxLength={40} autoFocus value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
             <button style={enlace} disabled={nuevoNombre.trim().length < 2} onClick={guardarNombre}>Guardar</button>
             <button style={{ ...enlace, color: 'var(--gray-600)' }} onClick={() => setNuevoNombre(null)}>Cancelar</button>
+          </div>
+        )}
+        {nuevaCiudad !== null ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 8 }}>
+            <div style={{ flex: 1, minWidth: 0 }}><ElegirCiudad etiqueta="Ciudad del grupo" autoFocus valor={nuevaCiudad} onCambiar={setNuevaCiudad} /></div>
+            <button style={{ ...enlace, minHeight: 40 }} disabled={ocupado} onClick={guardarCiudad}>Guardar</button>
+            <button style={{ ...enlace, minHeight: 40, color: 'var(--gray-600)' }} onClick={() => setNuevaCiudad(null)}>Cancelar</button>
+          </div>
+        ) : (grupo.ciudad || grupo.soyAdmin) && (
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, ...nota }}>
+            {grupo.ciudad && <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>{grupo.ciudad}</span>}
+            {grupo.soyAdmin && <button style={enlace} onClick={() => setNuevaCiudad(grupo.ciudad || '')}>{grupo.ciudad ? 'Cambiar ciudad' : 'Poner la ciudad del grupo'}</button>}
           </div>
         )}
         {gestionando ? (
@@ -185,7 +215,7 @@ export default function GruposModal({ grupos, grupo, userId, onCambiar, onCrear,
             )
           })}
         </>}
-        <CrearOUnirse onCrear={onCrear} onUnirse={onUnirse} onHecho={onClose} />
+        <CrearOUnirse ciudad={ciudad} onCrear={onCrear} onUnirse={onUnirse} onHecho={onClose} />
         <button style={{ ...enlace, display: 'block', margin: '22px auto 0' }} disabled={ocupado} onClick={salir}>Salir de «{grupo.nombre}»</button>
       </div>
     </div>

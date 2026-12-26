@@ -54,5 +54,5 @@ export function useAuth() {
     olvidarFotos()
   }
 
-  return { session, profile, loading, signInWithGoogle, signOut }
+  return { session, profile, loading, signInWithGoogle, signOut, recargarPerfil: pedirPerfil }
 }

@@ -54,6 +54,8 @@ import ProblemaModal from "./components/ProblemaModal";
 import { anotarPantalla } from "./lib/problemas";
 import { conocioLoAnterior, hayNovedades, marcarVistas } from "./lib/novedades";
 import { supabase } from "./lib/supabase";
+import { useCentroCiudad } from "./lib/ciudad";
+import { grupoPrincipal, medio } from "./lib/geo";
 import { repasarFotos } from "./lib/fotos";
 
 
@@ -425,10 +427,11 @@ const SkelFotos = () => (
 const Cargando = () => <div style={{padding:24,textAlign:"center",color:"var(--gray-400)",fontSize:13}}>Cargando…</div>;
 
 export default function App() {
-  const {session,profile,loading:authLoading,signInWithGoogle,signOut} = useAuth();
+  const {session,profile,loading:authLoading,signInWithGoogle,signOut,recargarPerfil} = useAuth();
   const userId = session?.user?.id;
-  const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
+  const {grupos,grupo,cargando:gruposCargando,error:gruposError,cambiar:cambiarGrupo,crear:crearGrupo,unirse,renombrar,cambiarCiudad,renovarEnlace,expulsar,salir,recargar:recargarGrupos} = useGrupos(userId);
   const invitacion = useInvitacion();
+  const centroCiudad = useCentroCiudad(profile?.ciudad||grupo?.ciudad);
   const [showGrupos,setShowGrupos] = useState(false);
   const [doble,setDoble] = useState(false); // el minijuego escondido
   const toquesLogo = useRef([]);
@@ -554,10 +557,16 @@ export default function App() {
 
   const cerrarInvitacion = () => { olvidarInvitacion(); invitacion.quitar(); };
   const yaDentro = invitacion.info && grupos.some(g=>g.id===invitacion.info.grupo_id);
+  // La ciudad que se dice al entrar o al crear el primer grupo es también la del perfil, si aún no tenía
+  const guardarCiudad = async ciudad => {
+    if(!ciudad||profile?.ciudad) return;
+    const {error} = await supabase.from("profiles").update({ciudad}).eq("id",userId);
+    if(error) console.error(error); else await recargarPerfil(); // que no impida entrar en el grupo
+  };
   const modalInvitacion = invitacion.codigo && invitacion.info && !yaDentro &&
-    <InvitacionModal info={invitacion.info} onAceptar={async()=>{await unirse(invitacion.codigo);cerrarInvitacion()}} onRechazar={cerrarInvitacion}/>;
+    <InvitacionModal info={invitacion.info} pedirCiudad={!profile?.ciudad} onAceptar={async ciudad=>{await guardarCiudad(ciudad);await unirse(invitacion.codigo);cerrarInvitacion()}} onRechazar={cerrarInvitacion}/>;
   if(!grupo) return <><style>{CSS}</style><div className="app-shell" style={{overflowY:"auto"}}>
-    <SinGrupo nombre={profile?.display_name} onCrear={crearGrupo} onUnirse={unirse} onSalir={signOut}/>{modalInvitacion}<UIHost/>
+    <SinGrupo nombre={profile?.display_name} onCrear={async(nombre,ciudad)=>{await guardarCiudad(ciudad);await crearGrupo(nombre,ciudad)}} onUnirse={invitacion.abrir} onSalir={signOut}/>{modalInvitacion}<UIHost/>
   </div></>;
 
   const verNovedades = !modalInvitacion && (novedades ?? hayNovedades(profile));
@@ -827,6 +836,7 @@ export default function App() {
           <div className="section" style={{display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,paddingBottom:0}}>
             <Suspense fallback={<Cargando/>}><MapaReal
               bares={bares}
+              centro={centroCiudad}
               localCheckins={localCheckins}
               onCheckin={handleCheckin}
               onToggleFav={toggleFav}
@@ -895,7 +905,7 @@ export default function App() {
                 {profile?.avatar_url?<Foto mini src={profile.avatar_url} alt="Tu foto de perfil"/>:initials(profile?.display_name)}
               </div>
               <div className="profile-name-big">{profile?.display_name||session.user.email}</div>
-              <div className="profile-city">{profile?.ciudad||'Madrid'} · desde {new Date(session.user.created_at).getFullYear()}</div>
+              <div className="profile-city">{profile?.ciudad?`${profile.ciudad} · `:''}desde {new Date(session.user.created_at).getFullYear()}</div>
               {profile?.bio && <div style={{fontSize:13,color:'rgba(253,252,250,0.75)',marginTop:8,padding:'0 16px',lineHeight:1.45}}>{profile.bio}</div>}
               <PerfilExtras perfil={profile}/>
               <div style={{display:'flex',justifyContent:'center',flexWrap:'wrap',gap:8,marginTop:12}}>
@@ -975,7 +985,7 @@ export default function App() {
         {/* Con «Subir foto» el menú sigue detrás hasta que se eligen: si se cancela, no se pierde nada */}
         {mas&&<MenuMas onFoto={()=>pedirFotos()} onBar={()=>{setMas(false);setShowAdd(true)}} onClose={cerrarMas}/>}
 
-        {showGrupos&&<GruposModal grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={crearGrupo} onUnirse={unirse} onRenombrar={renombrar} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
+        {showGrupos&&<GruposModal ciudad={profile?.ciudad} grupos={grupos} grupo={grupo} userId={userId} onCambiar={cambiarGrupo} onCrear={async(nombre,ciudad)=>{await guardarCiudad(ciudad);await crearGrupo(nombre,ciudad)}} onUnirse={unirse} onRenombrar={renombrar} onCambiarCiudad={cambiarCiudad} onRenovarEnlace={renovarEnlace} onExpulsar={expulsar} onSalir={salir} onRecargar={recargarGrupos} onOpenProfile={abrirPerfil} onClose={()=>setShowGrupos(false)}/>}
         {modalInvitacion}
         {pedirAvisos&&<PedirAvisos userId={userId} inicial={pedirAvisos} onClose={()=>setPedirAvisos(null)}/>}
         {showAjustes&&<Suspense fallback={null}><Ajustes userId={userId} correo={session.user.email} onProblema={()=>setContarProblema(true)} onVerProblemas={llevaLaApp?()=>{setShowAjustes(false);setVerProblemas(true)}:null} onNovedades={conocioLoAnterior(profile)?()=>{setShowAjustes(false);setNovedades(true)}:null} onSalir={()=>{setShowAjustes(false);signOut()}} onBorrarCuenta={borrarCuenta} onClose={()=>setShowAjustes(false)}/></Suspense>}
@@ -983,7 +993,7 @@ export default function App() {
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} vistas={novedades===true?1:profile?.novedades_vistas??0} onClose={cerrarNovedades}/>}
         <Suspense fallback={null}>
-        {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords}/>}
+        {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords} centro={centroCiudad||medio(grupoPrincipal(bares.filter(b=>b.lat!=null&&b.lng!=null),3000))}/>}
         {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
         {selectedBar&&<BarDetalleModal bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} soloOpinion={selectedBar.soloOpinion} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}

@@ -3,7 +3,7 @@ import IconoFavorito from './IconoFavorito'
 import { porValoracion } from '../lib/ranking'
 import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { crearMapa, pinSuelto, Marker } from '../lib/mapa'
+import { crearMapa, pinSuelto, Marker, ZOOM_CIUDAD } from '../lib/mapa'
 import { buscarSitio, distancia, grupoPrincipal, textoDistancia } from '../lib/geo'
 import { preciosDe } from '../lib/precio'
 import { toast } from '../lib/ui'
@@ -68,6 +68,7 @@ const FILTROS = [
   ['top', '★ 4 o más', b => b.avgScore >= 4],
   ['vermut', <><Icono n="vermut"/>Con vermut</>, b => !!b.precio_vermut],
 ]
+const CERCA = 25000 // metros: los bares de una ciudad y sus alrededores
 const nota = bar => bar.avgScore ? bar.avgScore.toFixed(1).replace('.', ',') : null
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const comoLlegar = bar => `https://www.google.com/maps/dir/?api=1&destination=${bar.lat},${bar.lng}`
@@ -85,14 +86,15 @@ function elementoPin(bar) {
   return el
 }
 
-export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, localCheckins, onBarClick }) {
+export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, localCheckins, onBarClick, centro }) {
   const caja = useRef(null)
   const mapa = useRef(null)
   const pines = useRef({})
   const pinNuevo = useRef(null)
   const pinYo = useRef(null)
   const carril = useRef(null)
-  const encuadrado = useRef(false)
+  const encuadrado = useRef(null) // desde dónde se abrió: null | 'ciudad' | 'yo'
+  const tocado = useRef(false) // en cuanto se toca el mapa o los filtros, ya no se mueve solo
   const gps = useRef(null)
   const irAMi = useRef(false)
   const [listo, setListo] = useState(false)
@@ -107,9 +109,10 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
   const conSitio = useMemo(() => bares
     .filter(b => b.lat != null && b.lng != null)
     .map(b => ({ ...b, visto: b.userVisited || !!localCheckins?.[b.id], metros: yo ? distancia(yo, b) : null })), [bares, localCheckins, yo])
+  const enCiudad = b => !!centro && distancia(centro, b) < CERCA // los de tu ciudad, primero
   const visibles = useMemo(() => conSitio
     .filter(FILTROS.find(f => f[0] === filtro)[2])
-    .sort((a, b) => yo ? a.metros - b.metros : porValoracion(a, b)), [conSitio, filtro, yo])
+    .sort((a, b) => yo ? a.metros - b.metros : enCiudad(b) - enCiudad(a) || porValoracion(a, b)), [conSitio, filtro, yo, centro?.lat, centro?.lng])
   const sinSitio = bares.length - conSitio.length
 
   // Los manejadores del mapa se registran una vez; aquí leen siempre lo último
@@ -119,7 +122,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
   // ── Mapa ──
   useEffect(() => {
     let m
-    try { m = crearMapa(caja.current) } catch (e) { console.error(e); setFallo(true); return }
+    try { m = crearMapa(caja.current, centro ? { center: [centro.lng, centro.lat], zoom: ZOOM_CIUDAD } : {}) } catch (e) { console.error(e); setFallo(true); return }
     mapa.current = m
     const alZoom = () => caja.current?.classList.toggle('mp-lejos', m.getZoom() < 14)
     alZoom()
@@ -143,7 +146,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
     m.on('contextmenu', e => setNuevo({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
     setListo(true)
 
-    // Si ya dio permiso otras veces, se le sitúa sin preguntar ni mover el mapa
+    // Si ya dio permiso otras veces, se le sitúa sin preguntar
     navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && mapa.current === m) seguirme() }).catch(() => {})
 
     return () => {
@@ -151,7 +154,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
       if (gps.current != null) navigator.geolocation.clearWatch(gps.current)
       gps.current = null
       m.remove()
-      mapa.current = null; pines.current = {}; pinNuevo.current = null; pinYo.current = null; encuadrado.current = false
+      mapa.current = null; pines.current = {}; pinNuevo.current = null; pinYo.current = null; encuadrado.current = null; tocado.current = false
     }
   }, [])
 
@@ -166,10 +169,15 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
   }
 
   useEffect(() => {
-    if (!listo || encuadrado.current || !conSitio.length) return
-    encuadrado.current = true
-    encuadrar(conSitio, 0, 3000) // se abre en el barrio, con las notas legibles
-  }, [listo, conSitio])
+    // Se abre donde estás, si hay permiso; si no, en tu ciudad; y si no la has puesto, en los bares del grupo
+    if (!listo || tocado.current || encuadrado.current === 'yo') return
+    if (!yo && (centro === undefined || encuadrado.current)) return
+    const p = yo || centro
+    const cerca = p ? conSitio.filter(b => distancia(p, b) < CERCA) : conSitio
+    if (cerca.length) encuadrar(cerca, 0, 3000) // en el barrio, con las notas legibles
+    else if (p) mapa.current.jumpTo({ center: [p.lng, p.lat], zoom: ZOOM_CIUDAD })
+    if (conSitio.length) encuadrado.current = yo ? 'yo' : 'ciudad' // sin bares aún, se repite cuando lleguen
+  }, [listo, conSitio, yo, centro?.lat, centro?.lng, centro === undefined])
 
   // ── Pines ──
   useEffect(() => {
@@ -215,6 +223,8 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
       const c = carril.current
       if (callar.current) { callar.current = false; return }
       if (!c) return
+      // Al reordenarse por cercanía el carril se mueve solo: no es que hayan elegido una tarjeta
+      if (!tocado.current) { c.scrollTo({ left: 0 }); return }
       const medio = c.scrollLeft + c.clientWidth / 2
       const t = [...c.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - medio) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - medio) ? b : a)
       const bar = ahora.current.visibles.find(b => String(b.id) === t.dataset.bar)
@@ -294,7 +304,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
   }, [nuevo])
 
   return (
-    <div className="mp" style={{ '--mp-abajo': `${abajo}px` }}>
+    <div className="mp" style={{ '--mp-abajo': `${abajo}px` }} onPointerDownCapture={() => { tocado.current = true }} onWheelCapture={() => { tocado.current = true }} onKeyDownCapture={() => { tocado.current = true }}>
       <style>{CSS}</style>
       <div ref={caja} className="mp-lienzo" />
       {fallo && <div className="empty-state" style={{ paddingTop: 140, position: 'relative' }}><div className="title">Este navegador no puede mostrar el mapa</div><div>Desliza las tarjetas de abajo para ver los bares</div></div>}

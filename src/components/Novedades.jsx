@@ -16,6 +16,7 @@ function Punto({ emoji, titulo, children }) {
 // no ha visto, y nunca más de tres: las primeras de la lista. Frases cortas: que no tape la pantalla.
 const MAXIMO = 3
 const PUNTOS = [
+  { v: 18, emoji: '📍', titulo: 'El mapa, en tu ciudad', texto: () => 'Pon tu ciudad en tu perfil y el mapa empezará ahí, aunque no des permiso de ubicación.' },
   { v: 1, emoji: '👥', titulo: 'Ahora hay grupos', texto: g => `Tus opiniones y fotos solo las ve la gente de tus grupos. Toca «${g.nombre}», arriba, para crear otro o invitar.` },
   { v: 13, emoji: '🍺', titulo: 'Las fotos, a mano', texto: () => 'La última del grupo sale encima del ranking. Y se reacciona con 🍺 🤌 😂 🤣 💀.' },
   { v: 17, emoji: '🔖', titulo: 'Tus bares, en tu perfil', texto: () => 'Marca tus favoritos y saldrán en tu perfil con su foto. Así se sabe cuál es el bar de cada uno.' },
