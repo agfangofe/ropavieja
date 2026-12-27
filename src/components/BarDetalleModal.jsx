@@ -68,9 +68,10 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
   }
 
   async function saveBarEdit() {
+    if (!editForm.name.trim()) { toast('Pon un nombre', 'error'); return }
     setSaving(true)
     try {
-      const { data: hechos } = await chk(supabase.from('bares').update({ name: editForm.name, precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null, lat: sitio?.lat ?? null, lng: sitio?.lng ?? null }).eq('id', bar.id).select('id'))
+      const { data: hechos } = await chk(supabase.from('bares').update({ name: editForm.name.trim(), precio_cana: editForm.precio_cana||null, precio_doble: editForm.precio_doble||null, precio_tercio: editForm.precio_tercio||null, precio_vermut: editForm.precio_vermut||null, lat: sitio?.lat ?? null, lng: sitio?.lng ?? null }).eq('id', bar.id).select('id'))
       if (!hechos?.length) { toast('No se puede cambiar: es de otro grupo', 'error'); return }
       toast('Bar actualizado ✓')
       onRefresh(); setEditing(false)

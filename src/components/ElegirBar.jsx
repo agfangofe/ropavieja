@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icono from './Icono'
+import { mismoNombre } from '../lib/repetido'
 
 const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
@@ -12,7 +13,7 @@ export default function ElegirBar({ bares, valor, onChange, disabled }) {
   const [sinPermiso, setSinPermiso] = useState(false)
 
   const q = limpio(texto)
-  const lista = [...bares].sort((a, b) => a.name.localeCompare(b.name, 'es')).filter(b => limpio(b.name).includes(q))
+  const lista = [...bares].sort((a, b) => a.name.localeCompare(b.name, 'es')).filter(b => limpio(b.name).includes(q) || mismoNombre(b.name, texto))
   const existe = bares.some(b => limpio(b.name) === q)
   const elegir = v => { onChange(v); setTexto(''); setAbierto(false); setSinPermiso(false) }
 

@@ -6,31 +6,41 @@ import { etiquetar } from '../lib/etiquetas'
 import { leerCopia, guardarCopia } from '../lib/copia'
 import { limpiarFotos } from '../lib/fotos'
 
+const TANDA = 30
+
 export function usePosts(userId, grupo) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [hayMas, setHayMas] = useState(false) // quedan más antiguas por cargar
+  const cuantas = useRef({}) // por grupo, cuántas se piden: crece al bajar por el feed
+  const turno = useRef({ pedido: 0, puesto: 0 }) // una respuesta que llega tarde no pisa a otra más nueva
 
   const actual = useRef(null)
   actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
 
   const grupoId = grupo?.id
   const gente = grupo?.ids.join() // si alguien entra o sale, se vuelve a pedir
+  // Devuelve si ha llegado bien
   const fetch = useCallback(async () => {
-    if (!grupoId) return
+    if (!grupoId) return false
+    const n = cuantas.current[grupoId] || TANDA, orden = ++turno.current.pedido
     const { data } = await supabase
       .from('posts')
       .select(`*, profiles!posts_user_id_fkey(display_name, avatar_url), bares!posts_bar_id_fkey(name), bar_fotos!bar_fotos_post_id_fkey(id, image_url, created_at), post_etiquetas(user_id, profiles!post_etiquetas_user_id_fkey(display_name)), post_likes(user_id, emoji), post_comentarios(id, text, created_at, user_id, profiles!post_comentarios_user_id_fkey(display_name, avatar_url))`)
       .eq('grupo_id', grupoId)
       .order('created_at', { ascending: false })
-      .limit(30)
-    if (actual.current !== grupoId) return
+      .limit(n + 1) // una de más, para saber si quedan
+    if (actual.current !== grupoId || orden < turno.current.puesto) return !!data
     if (data) {
+      turno.current.puesto = orden
+      setHayMas(data.length > n)
       const ex = x => x.profiles ? x : { ...x, profiles: { display_name: 'Antiguo miembro' } }
-      const completo = data.map(p => ({ ...ex(p), post_comentarios: p.post_comentarios.map(ex), post_etiquetas: p.post_etiquetas.map(ex) }))
+      const completo = data.slice(0, n).map(p => ({ ...ex(p), post_comentarios: p.post_comentarios.map(ex), post_etiquetas: p.post_etiquetas.map(ex) }))
       setPosts(completo)
-      guardarCopia(`posts.${userId}.${grupoId}`, completo)
+      guardarCopia(`posts.${userId}.${grupoId}`, completo.slice(0, TANDA))
     }
     setLoading(false)
+    return !!data
   }, [userId, grupoId])
 
   useEffect(() => {
@@ -39,6 +49,7 @@ export function usePosts(userId, grupo) {
     const copia = leerCopia(`posts.${userId}.${grupoId}`)
     setPosts(copia || [])
     setLoading(!copia)
+    setHayMas(false)
     fetch()
     let t
     const programar = () => { clearTimeout(t); t = setTimeout(fetch, 300) }
@@ -53,6 +64,22 @@ export function usePosts(userId, grupo) {
   }, [fetch, userId, grupoId, gente])
 
   useAlVolver(fetch)
+
+  async function cargarMas() {
+    const antes = cuantas.current[grupoId] || TANDA
+    cuantas.current[grupoId] = antes + TANDA
+    const ok = await fetch()
+    if (!ok) cuantas.current[grupoId] = antes
+    return ok
+  }
+
+  // Para ir a una publicación antigua (p. ej. desde un aviso): que se carguen las que haga falta hasta llegar a ella
+  async function alcanzar(postId) {
+    const { data: p } = await supabase.from('posts').select('grupo_id, created_at').eq('id', postId).maybeSingle()
+    if (!p) return
+    const { count } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('grupo_id', p.grupo_id).gte('created_at', p.created_at)
+    if (count) cuantas.current[p.grupo_id] = Math.max(cuantas.current[p.grupo_id] || TANDA, count)
+  }
 
   // Fotos ya subidas (urls) → una publicación en el grupo elegido, con su texto, su bar y sus amigos si los hay. Sin fotos, solo el texto
   async function publicarFotos({ urls, texto, bar_id, amigos, grupo: destino }) {
@@ -120,5 +147,5 @@ export function usePosts(userId, grupo) {
     fetch()
   }
 
-  return { posts, loading, publicarFotos, deletePost, quitarEtiqueta, cambiarEtiquetas, reaccionar, addComment, deleteComment, refetch: fetch }
+  return { posts, loading, hayMas, cargarMas, alcanzar, publicarFotos, deletePost, quitarEtiqueta, cambiarEtiquetas, reaccionar, addComment, deleteComment, refetch: fetch }
 }

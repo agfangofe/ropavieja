@@ -5,15 +5,22 @@ import { leerCopia, guardarCopia } from '../lib/copia'
 import { toast } from '../lib/ui'
 import { comentarResena } from '../lib/comentarios'
 
+const TANDA = 30
+
 export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
   const [loading, setLoading] = useState(true)
+  const [hayMas, setHayMas] = useState(false) // quedan opiniones más antiguas por cargar
+  const cuantas = useRef({}) // por grupo, cuántas se piden: crece al bajar
+  const turno = useRef({ pedido: 0, puesto: 0 }) // una respuesta que llega tarde no pisa a otra más nueva
 
   const actual = useRef(null)
   actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
 
+  // Devuelve si ha llegado bien
   const fetchFeed = useCallback(async () => {
-    if (!grupo) return
+    if (!grupo) return false
+    const n = cuantas.current[grupo.id] || TANDA, orden = ++turno.current.pedido
     const { data, error } = await supabase
       .from('resenas')
       .select(`
@@ -29,13 +36,15 @@ export function useFeed(userId, grupo) {
       `)
       .in('user_id', grupo.ids)
       .order('created_at', { ascending: false })
-      .limit(30)
+      .limit(n + 1) // una de más, para saber si quedan
 
-    if (error) { console.error(error); setLoading(false); return }
+    if (error) { console.error(error); setLoading(false); return false }
 
-    if (actual.current !== grupo.id) return
+    if (actual.current !== grupo.id || orden < turno.current.puesto) return true
+    turno.current.puesto = orden
+    setHayMas(data.length > n)
     const del = x => grupo.ids.includes(x.user_id) // solo gente de este grupo
-    const enriched = data.map(r => {
+    const enriched = data.slice(0, n).map(r => {
       const post = { ...r, likes: r.likes.filter(del), comentarios: r.comentarios.filter(del).map(c => ({ ...c, reacciones: c.reacciones.filter(del) })) }
       const userLiked = post.likes.some(l => l.user_id === userId)
       return { ...post, userLiked, likeCount: post.likes.length }
@@ -57,13 +66,15 @@ export function useFeed(userId, grupo) {
     const completo = enriched.map(p => ({ ...p, isHot: hotBars.has(p.bar_id) }))
     setFeed(completo)
     setLoading(false)
-    guardarCopia(`feed.${userId}.${grupo.id}`, completo)
+    guardarCopia(`feed.${userId}.${grupo.id}`, completo.slice(0, TANDA))
+    return true
   }, [userId, grupo])
 
   useEffect(() => {
     if (!userId || !grupo) return // los datos solo se ven con sesión
     const copia = leerCopia(`feed.${userId}.${grupo.id}`)
     if (copia) { setFeed(copia); setLoading(false) }
+    setHayMas(false)
     fetchFeed()
 
     let t
@@ -82,6 +93,14 @@ export function useFeed(userId, grupo) {
   }, [fetchFeed, userId, grupo])
 
   useAlVolver(fetchFeed)
+
+  async function cargarMas() {
+    const antes = cuantas.current[grupo.id] || TANDA
+    cuantas.current[grupo.id] = antes + TANDA
+    const ok = await fetchFeed()
+    if (!ok) cuantas.current[grupo.id] = antes
+    return ok
+  }
 
   async function toggleLike(resenaId, currentlyLiked) {
     const { error } = currentlyLiked
@@ -134,5 +153,5 @@ export function useFeed(userId, grupo) {
 
   const addEmojiComment = postComment // un emoji es un comentario más
 
-  return { feed, loading, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
+  return { feed, loading, hayMas, cargarMas, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
 }

@@ -40,6 +40,7 @@ import UltimaFoto from "./components/UltimaFoto";
 import MenuMas from "./components/MenuMas";
 import SubirFoto from "./components/SubirFoto";
 import Visor from "./components/Visor";
+import VerMas from "./components/VerMas";
 import AlbumPersona from "./components/AlbumPersona";
 import BaresFavoritos from "./components/BaresFavoritos";
 import PerfilExtras from "./components/PerfilExtras";
@@ -444,10 +445,10 @@ export default function App() {
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
   const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
-  const {feed,loading:feedLoading,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment,refetch:refetchFeed} = useFeed(userId,grupo);
+  const {feed,loading:feedLoading,hayMas:hayMasFeed,cargarMas:masFeed,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment,refetch:refetchFeed} = useFeed(userId,grupo);
   const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,loading:postsLoading,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
+  const {posts,loading:postsLoading,hayMas:hayMasPosts,cargarMas:masPosts,alcanzar,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
 
   const [tab,setTab] = useState(()=>pestanaInicial().tab); // ranking | mapa | feed | perfil
   const [rankMode,setRankMode] = useState("global");
@@ -649,7 +650,7 @@ export default function App() {
   };
   // Baja hasta una tarjeta en cuanto aparece (puede estar cargándose)
   const bajarA = idTarjeta => { let n=0; const ver=()=>{ const el=document.getElementById(idTarjeta); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); else if(n++<30) setTimeout(ver,200); }; setTimeout(ver,300); };
-  const abrirPost = async postId => { await irAlGrupoDe("posts",postId); refetchPosts(); setTab("feed"); setFeedTab("fotos"); bajarA(`post-${postId}`); };
+  const abrirPost = async postId => { if(!posts.some(p=>p.id===postId)) { await alcanzar(postId); await irAlGrupoDe("posts",postId); } refetchPosts(); setTab("feed"); setFeedTab("fotos"); bajarA(`post-${postId}`); };
   // Tras publicar se va al feed del grupo donde ha salido, arriba del todo
   const fotoPublicada = async ({dia,grupoId}) => {
     setSubir(null); setPerfilVer(null);
@@ -913,6 +914,7 @@ export default function App() {
                   onReaccionar={reaccionar} onComentar={addPostComment} onBorrarComentario={deletePostComment} onBorrar={deletePost}
                   onEtiquetas={cambiarEtiquetas} onQuitarme={quitarEtiqueta}/>
               ))}
+              {hayMasPosts && <VerMas key={grupo.id} cuantos={posts.length} onMas={masPosts}/>}
               {posts.length===0 && (postsLoading ? <SkelFotos/> : (
                 <div className="empty-state">
                   <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="camara" size={44} solo/></div>
@@ -926,6 +928,7 @@ export default function App() {
             {feedTab==="resenas" && (
               <div className="feed-wrap">
                 {feed.map(tarjetaResena)}
+                {hayMasFeed && <VerMas key={grupo.id} cuantos={feed.length} onMas={masFeed}/>}
                 {feed.length===0&&(feedLoading ? <SkelFeed/> : (
                   <div className="empty-state">
                     <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
@@ -1033,7 +1036,7 @@ export default function App() {
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} vistas={novedades===true?1:profile?.novedades_vistas??0} onClose={cerrarNovedades}/>}
         <Suspense fallback={null}>
-        {showAdd&&<AddBarModal onAdd={addBar} onClose={cerrarAdd} uploadImage={uploadImage} initialCoords={pendingCoords} centro={centroCiudad||medio(grupoPrincipal(bares.filter(b=>b.lat!=null&&b.lng!=null),3000))}/>}
+        {showAdd&&<AddBarModal bares={bares} onAbrir={bar=>salirDe("bar",()=>{setShowAdd(false);setPendingCoords(null);abrirBar(bar)})} onAdd={addBar} onClose={cerrarAdd} uploadImage={uploadImage} initialCoords={pendingCoords} centro={centroCiudad||medio(grupoPrincipal(bares.filter(b=>b.lat!=null&&b.lng!=null),3000))}/>}
         {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
         {selectedBar&&<BarDetalleModal key={selectedBar.id} bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} soloOpinion={selectedBar.soloOpinion} userId={userId} profile={profile} onClose={cerrarFicha} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
         {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>salirDe("ficha",()=>{setPerfilVer(null);setSelectedBar(bar)})} onVerPost={id=>salirDe("ficha",()=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)})}/>}

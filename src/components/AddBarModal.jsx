@@ -1,7 +1,8 @@
 import { cargar } from '../lib/carga'
 import Icono from './Icono'
 import { useState, useRef, lazy, Suspense } from 'react'
-import { toast } from '../lib/ui'
+import { confirmar, toast } from '../lib/ui'
+import { barRepetido } from '../lib/repetido'
 import { buscarSitio } from '../lib/geo'
 import CamposPrecio from './CamposPrecio'
 import { soltarBorrador, useBorrador } from '../lib/borrador'
@@ -10,7 +11,7 @@ const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 const MAX_FOTOS = 10
 
-export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords, centro }) {
+export default function AddBarModal({ bares, onAbrir, onAdd, onClose, uploadImage, initialCoords, centro }) {
   const [form, setForm] = useState({ name: '', precio_cana: '', precio_doble: '', precio_tercio: '', precio_vermut: '', review: '', nota: '' })
   const [stars, setStars] = useState(0) // sin marcar: solo cuenta si se valora
   const [notaStars, setNotaStars] = useState(0)
@@ -62,8 +63,16 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
     if (files.length) setFotos(p => [...p, ...files.map(file => ({ file, preview: URL.createObjectURL(file) }))])
   }
 
+  const repetido = barRepetido(bares, form.name, coords, centro)
+  function abrirRepetido() {
+    const { name: _, ...resto } = form
+    if (!(Object.values(resto).some(v => v.trim()) || stars || notaStars || fotos.length)) soltarBorrador('bar') // solo había escrito el nombre
+    onAbrir(repetido)
+  }
+
   const handleSubmit = async () => {
     if (!form.name.trim()) return
+    if (repetido && !(await confirmar(`«${repetido.name.trim()}» ya está en Barrio`, { boton: 'Es otro, añadirlo', volver: 'Volver', peligro: false, detalle: 'Si es el mismo, ábrelo y pon ahí tu nota.' }))) return
     setSaving(true)
     try {
       const urls = []
@@ -86,6 +95,10 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
         <div className="form-group">
           <label className="form-label">Nombre del bar *</label>
           <input className="form-input" placeholder="Ej: Bar Manolo" value={form.name} onChange={e => set('name', e.target.value)} />
+          {repetido && !saving && <div role="status" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, marginTop:6, padding:'8px 12px', borderRadius:10, background:'var(--amber-light)', fontSize:13, color:'var(--ink)' }}>
+            <span style={{ minWidth:0, overflowWrap:'break-word' }}>Ya está «{repetido.name.trim()}»</span>
+            <button type="button" onClick={abrirRepetido} style={{ flexShrink:0, background:'none', border:'none', padding:'4px 0', fontFamily:'var(--font-body)', fontSize:13, fontWeight:700, color:'var(--red-dark)', textDecoration:'underline', cursor:'pointer' }}>Abrirlo</button>
+          </div>}
         </div>
 
         <CamposPrecio valores={form} onChange={set} />
