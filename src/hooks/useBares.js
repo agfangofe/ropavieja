@@ -124,13 +124,14 @@ export function useBares(userId, grupo) {
 
     // Primera opinión, si se puso nota
     if (data.nota || data.tapa_score || data.review?.trim()) {
-      await supabase.from('resenas').insert({
+      const { error: errOpinion } = await supabase.from('resenas').insert({
         bar_id: nuevo.id,
         user_id: userId,
         score: parseFloat(String(data.nota).replace(',', '.')) || null,
         tapa_score: data.tapa_score || null,
         review_text: data.review?.trim() || null,
       })
+      if (errOpinion) { console.error(errOpinion); toast('El bar se ha añadido, pero tu opinión no. Ponla desde su ficha', 'error') }
     }
     await fetchBares()
 
@@ -156,9 +157,12 @@ export function useBares(userId, grupo) {
     await fetchBares()
   }
 
+  // Devuelve si se ha guardado
   async function addCheckin(barId) {
-    await supabase.from('checkins').upsert({ bar_id: barId, user_id: userId, created_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' })
+    const { error } = await supabase.from('checkins').upsert({ bar_id: barId, user_id: userId, created_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' })
+    if (error) { console.error(error); toast('No se pudo guardar. Prueba otra vez', 'error'); return false }
     await fetchBares()
+    return true
   }
 
   async function uploadImage(original) {

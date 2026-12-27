@@ -46,6 +46,7 @@ import PerfilExtras from "./components/PerfilExtras";
 import { UIHost, confirmar, toast } from "./lib/ui";
 import IconoFavorito from "./components/IconoFavorito";
 import { cargar } from "./lib/carga";
+import { hayBorrador, salirDe } from "./lib/borrador";
 import { olvidarInvitacion } from "./lib/invitacion";
 import { GrupoContext, useGrupos, useInvitacion } from "./hooks/useGrupos";
 import GruposModal, { SinGrupo, InvitacionModal } from "./components/Grupos";
@@ -461,7 +462,7 @@ export default function App() {
   const [showEditPerfil,setShowEditPerfil] = useState(false);
   const [perfilVer,setPerfilVer] = useState(null);
   const [fotoGrande,setFotoGrande] = useState(null);
-  const abrirPerfil = uid => { if(!uid) return; if(uid===userId){ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); } else setPerfilVer(uid); };
+  const abrirPerfil = uid => { if(!uid) return; if(uid===userId) salirDe("ficha",()=>{ setPerfilVer(null); setSelectedBar(null); setTab("perfil"); }); else setPerfilVer(uid); };
   const [showNotifs,setShowNotifs] = useState(false);
   const [feedTab,setFeedTab] = useState(()=>pestanaInicial().feedTab); // fotos | resenas
 
@@ -508,6 +509,25 @@ export default function App() {
   const alTocarAviso = useRef(null);
   useAvisoTocado(!authLoading&&!!session&&!!grupo&&!gruposCargando,alTocarAviso);
 
+  // Con algo a medio escribir se pregunta antes. «Atrás» ya ha gastado su paso del historial: al repintar, useAtras lo repone
+  const [,repintar] = useState(0);
+  const cerrarAdd = () => salirDe("bar",()=>{setShowAdd(false);setPendingCoords(null)});
+  const cerrarFicha = () => salirDe("ficha",()=>setSelectedBar(null));
+  const cerrarSubir = () => salirDe("publicacion",()=>setSubir(null));
+  const cerrarEditPerfil = () => salirDe("perfil",()=>setShowEditPerfil(false));
+  const atras = cerrar => () => { cerrar(); repintar(n=>n+1); };
+
+  // La invitación que se ha abierto ya no vale: se dice y se olvida (sin grupo aún, lo dice su pantalla)
+  const caducada = !!invitacion.codigo&&invitacion.info===false;
+  const {quitar:quitarInvitacion} = invitacion;
+  const conGrupo = !!session&&!!grupo;
+  useEffect(()=>{
+    if(!caducada||!conGrupo) return;
+    toast("Esa invitación ya no vale. Pide un enlace nuevo","error");
+    olvidarInvitacion(); quitarInvitacion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[caducada,conGrupo]);
+
   // Botón «atrás» del móvil: de la pantalla de abajo a la de arriba
   const novedadesAbiertas = !!grupo && (novedades ?? hayNovedades(profile)) && !(invitacion.codigo&&invitacion.info&&!grupos.some(g=>g.id===invitacion.info.grupo_id));
   useAtras([
@@ -519,16 +539,16 @@ export default function App() {
     {abierta:showAjustes,cerrar:()=>setShowAjustes(false)},
     {abierta:!!pedirAvisos,cerrar:()=>setPedirAvisos(null)},
     {abierta:showNotifs,cerrar:()=>setShowNotifs(false)},
-    {abierta:showAdd,cerrar:()=>{setShowAdd(false);setPendingCoords(null)}},
-    {abierta:!!selectedBar,cerrar:()=>setSelectedBar(null)},
+    {abierta:showAdd,cerrar:atras(cerrarAdd)},
+    {abierta:!!selectedBar,cerrar:atras(cerrarFicha)},
     {abierta:!!perfilVer,cerrar:()=>setPerfilVer(null)},
-    {abierta:showEditPerfil,cerrar:()=>setShowEditPerfil(false)},
+    {abierta:showEditPerfil,cerrar:atras(cerrarEditPerfil)},
     {abierta:!!debatePost,cerrar:()=>setDebatePost(null)},
     {abierta:!!respuestasDe,cerrar:()=>setRespuestasDe(null)},
     {abierta:contarProblema,cerrar:()=>setContarProblema(false)},
     {abierta:verProblemas,cerrar:()=>setVerProblemas(false)},
     {abierta:novedadesAbiertas,cerrar:()=>{ if(hayNovedades(profile)&&userId) marcarVistas(userId); setNovedades(false); }},
-    {abierta:!!subir,cerrar:()=>setSubir(null)},
+    {abierta:!!subir,cerrar:atras(cerrarSubir)},
     {abierta:!!fotoGrande,cerrar:()=>setFotoGrande(null)},
     {abierta:!!visor,cerrar:()=>setVisor(null)},
   ],!authLoading);
@@ -546,7 +566,7 @@ export default function App() {
   };
 
   if(authLoading) return <><style>{CSS}</style><div className="loading-screen">Barrio<span style={{color:"var(--red)"}}>.</span></div></>;
-  if(!session) return <LoginPage onLogin={signInWithGoogle} invitacion={invitacion.codigo&&invitacion.info}/>;
+  if(!session) return <LoginPage onLogin={signInWithGoogle} invitacion={invitacion.codigo&&invitacion.info} caducada={caducada}/>;
   if(gruposCargando) return <><style>{CSS}</style><div className="loading-screen" style={{flexDirection:"column",gap:16}}>
     <div>Barrio<span style={{color:"var(--red)"}}>.</span></div>
     {gruposError&&<button onClick={recargarGrupos} style={{background:"var(--red)",color:"white",border:"none",borderRadius:12,padding:"12px 20px",fontSize:14,fontWeight:700,cursor:"pointer"}}>Sin conexión. Reintentar</button>}
@@ -570,7 +590,7 @@ export default function App() {
   const modalInvitacion = invitacion.codigo && invitacion.info && !yaDentro &&
     <InvitacionModal info={invitacion.info} pedirCiudad={!profile?.ciudad} onAceptar={async ciudad=>{await guardarCiudad(ciudad);await unirse(invitacion.codigo);cerrarInvitacion()}} onRechazar={cerrarInvitacion}/>;
   if(!grupo) return <><style>{CSS}</style><div className="app-shell" style={{overflowY:"auto"}}>
-    <SinGrupo nombre={profile?.display_name} onCrear={async(nombre,ciudad)=>{await guardarCiudad(ciudad);await crearGrupo(nombre,ciudad)}} onUnirse={invitacion.abrir} onSalir={signOut}/>{modalInvitacion}<UIHost/>
+    <SinGrupo nombre={profile?.display_name} caducada={caducada} onCrear={async(nombre,ciudad)=>{await guardarCiudad(ciudad);if(caducada) cerrarInvitacion();await crearGrupo(nombre,ciudad)}} onUnirse={invitacion.abrir} onSalir={signOut}/>{modalInvitacion}<UIHost/>
   </div></>;
 
   const verNovedades = !modalInvitacion && (novedades ?? hayNovedades(profile));
@@ -604,8 +624,7 @@ export default function App() {
   const verFuera = fueraDe === grupo.id;
 
   const handleCheckin = async(barId) => {
-    await addCheckin(barId);
-    setLocalCheckins(p=>({...p,[barId]:true}));
+    if(await addCheckin(barId)) setLocalCheckins(p=>({...p,[barId]:true}));
   };
 
   // El campo se vacía al momento; si no se pudo enviar, vuelve lo escrito
@@ -633,7 +652,8 @@ export default function App() {
   const abrirPost = async postId => { await irAlGrupoDe("posts",postId); refetchPosts(); setTab("feed"); setFeedTab("fotos"); bajarA(`post-${postId}`); };
   // Tras publicar se va al feed del grupo donde ha salido, arriba del todo
   const fotoPublicada = async ({dia,grupoId}) => {
-    setSubir(null); setSelectedBar(null); setPerfilVer(null);
+    setSubir(null); setPerfilVer(null);
+    if(!hayBorrador("ficha")) setSelectedBar(null); // si dejó una opinión a medias, ahí sigue
     if(!dia&&grupoId!==grupo.id) cambiarGrupo(grupoId);
     setTab("feed"); setFeedTab("fotos"); window.scrollTo({top:0});
     const inicial = await tocaPreguntar(); // si no tiene los avisos activados, ahora es cuando sirven de algo
@@ -653,6 +673,7 @@ export default function App() {
     }
   };
   alTocarAviso.current = async id => {
+    if(!(await salirDe("ficha",()=>{}))) return;
     // Se quita lo que haya delante, menos los formularios a medias
     [setMas,setShowNotifs,setShowGrupos,setShowAjustes,setVerProblemas].forEach(f=>f(false));
     [setSelectedBar,setPerfilVer,setDebatePost,setRespuestasDe,setFotoGrande,setVisor,setHistoriaVista].forEach(f=>f(null));
@@ -1012,16 +1033,16 @@ export default function App() {
         {respuestasDe&&<RespuestasHistoria historiaId={respuestasDe} onOpenProfile={uid=>{setRespuestasDe(null);abrirPerfil(uid)}} onClose={()=>setRespuestasDe(null)}/>}
         {verNovedades&&<Novedades grupo={grupos[0]} vistas={novedades===true?1:profile?.novedades_vistas??0} onClose={cerrarNovedades}/>}
         <Suspense fallback={null}>
-        {showAdd&&<AddBarModal onAdd={addBar} onClose={()=>{setShowAdd(false);setPendingCoords(null)}} uploadImage={uploadImage} initialCoords={pendingCoords} centro={centroCiudad||medio(grupoPrincipal(bares.filter(b=>b.lat!=null&&b.lng!=null),3000))}/>}
+        {showAdd&&<AddBarModal onAdd={addBar} onClose={cerrarAdd} uploadImage={uploadImage} initialCoords={pendingCoords} centro={centroCiudad||medio(grupoPrincipal(bares.filter(b=>b.lat!=null&&b.lng!=null),3000))}/>}
         {debatePost&&<DebateModal bar={debatePost.bares?.name?.trim()} resenas={feed.filter(x=>x.bar_id===debatePost.bar_id)} onClose={()=>setDebatePost(null)} onComentar={()=>{ const bar=bares.find(b=>b.id===debatePost.bar_id); setDebatePost(null); if(bar) abrirBar(bar,"debate"); }}/>}
-        {selectedBar&&<BarDetalleModal bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} soloOpinion={selectedBar.soloOpinion} userId={userId} profile={profile} onClose={()=>setSelectedBar(null)} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
-        {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>{setPerfilVer(null);setSelectedBar(bar)}} onVerPost={id=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)}}/>}
-        {showEditPerfil&&<EditPerfilModal profile={profile} onClose={()=>setShowEditPerfil(false)} onRefresh={()=>window.location.reload()}/>}
+        {selectedBar&&<BarDetalleModal key={selectedBar.id} bar={selectedBar} vivo={bares.find(b=>b.id===selectedBar.id)||selectedBar} onToggleFav={toggleFav} onSubirFotos={()=>pedirFotos({barId:selectedBar.id})} onVerFotos={(fotos,i)=>setVisor({fotos,i})} tabInicial={selectedBar.tabInicial} soloOpinion={selectedBar.soloOpinion} userId={userId} profile={profile} onClose={cerrarFicha} onRefresh={refrescarFicha} onBorrado={()=>{refetch();setSelectedBar(null)}} onOpenProfile={abrirPerfil}/>}
+        {perfilVer&&<PerfilAmigo personaId={perfilVer} bares={bares} posts={posts} onClose={()=>setPerfilVer(null)} onOpenBar={bar=>salirDe("ficha",()=>{setPerfilVer(null);setSelectedBar(bar)})} onVerPost={id=>salirDe("ficha",()=>{setPerfilVer(null);setSelectedBar(null);abrirPost(id)})}/>}
+        {showEditPerfil&&<EditPerfilModal profile={profile} onClose={cerrarEditPerfil} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
         {doble&&<TirarDoble grupo={grupo} userId={userId} onClose={()=>setDoble(false)}/>}
         {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={abrirAviso}/>}
         </Suspense>
-        {subir&&<SubirFoto archivos={subir.archivos} barInicial={subir.barId} diaInicial={subir.dia} grupo={grupo} grupos={grupos} bares={bares} userId={userId} uploadImage={uploadImage} onCrearBar={b=>addBar({name:b.name,...b.coords},{avisar:false})} onPublicar={publicarFotos} onHistoria={addHistorias} onHecho={fotoPublicada} onClose={()=>setSubir(null)}/>}
+        {subir&&<SubirFoto archivos={subir.archivos} barInicial={subir.barId} diaInicial={subir.dia} grupo={grupo} grupos={grupos} bares={bares} userId={userId} uploadImage={uploadImage} onCrearBar={b=>addBar({name:b.name,...b.coords},{avisar:false})} onPublicar={publicarFotos} onHistoria={addHistorias} onHecho={fotoPublicada} onClose={cerrarSubir}/>}
         {visor&&<Visor fotos={visor.fotos} inicial={visor.i} onClose={()=>setVisor(null)}/>}
         {fotoGrande&&<FotoAmpliada src={fotoGrande} onClose={()=>setFotoGrande(null)}/>}
         <UIHost/>

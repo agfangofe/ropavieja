@@ -4,6 +4,7 @@ import SelectorAmigos from './SelectorAmigos'
 import ElegirBar from './ElegirBar'
 import { GrupoContext } from '../hooks/useGrupos'
 import { toast } from '../lib/ui'
+import { soltarBorrador, useBorrador } from '../lib/borrador'
 
 export const MAX_FOTOS = 10
 const preparar = archivos => archivos.map(file => ({ file, preview: URL.createObjectURL(file) }))
@@ -23,6 +24,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
   const ocupado = subidas !== null
   const destino = grupos.find(g => g.id === destinos[0]) || grupo
   const vacio = !fotos.length && !texto.trim()
+  useBorrador('publicacion', !vacio)
   const cuantos = new Set(grupos.filter(g => destinos.includes(g.id)).flatMap(g => g.ids)).size - 1
 
   function anadir(e) {
@@ -59,6 +61,7 @@ export default function SubirFoto({ archivos, barInicial, diaInicial = false, gr
       if (dia) await onHistoria({ ...comun, urls, grupos: destinos })
       else await onPublicar({ ...comun, urls, amigos, grupo: destino })
       fotos.forEach(f => URL.revokeObjectURL(f.preview))
+      soltarBorrador('publicacion')
       onHecho({ dia, grupoId: destino.id })
     } catch (e) { console.error(e); toast('No se pudo publicar. Prueba otra vez', 'error'); setSubidas(null) }
   }

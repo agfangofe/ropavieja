@@ -12,6 +12,7 @@ html, body { background: #1A1916; } /* también tiñe la franja de la hora en el
 .entrada-frase { margin: 8px 0 28px; font-size: 16px; line-height: 1.5; text-align: center; color: #B5B1A9; overflow-wrap: break-word; }
 .entrada-frase b { display: block; font-weight: 400; color: #D8D4CC; }
 .entrada-frase .grupo { font-size: 20px; font-weight: 700; color: #FDFCFA; }
+.entrada-aviso { margin-bottom: 22px; padding: 12px 15px; border-radius: 12px; background: #3B2420; color: #F0A090; font-size: 14px; line-height: 1.45; text-align: center; }
 .entrada-caja { margin-bottom: 22px; padding: 6px 15px 10px; border: 1px solid #33312D; border-radius: 16px; background: #22211E; }
 .entrada-caja h2 { padding: 9px 0 3px; font-size: 16px; font-weight: 700; line-height: 1.3; }
 .entrada-caja h2 + p { padding-bottom: 10px; font-size: 13px; line-height: 1.45; color: #B5B1A9; }
@@ -50,7 +51,7 @@ function Ponla({ onAqui }) {
   </>
 }
 
-export default function LoginPage({ onLogin, invitacion }) {
+export default function LoginPage({ onLogin, invitacion, caducada }) {
   const [aqui, setAqui] = useState(false)
   const ponla = esMovil && !estaInstalada() && !aqui
   return (
@@ -61,6 +62,7 @@ export default function LoginPage({ onLogin, invitacion }) {
         {invitacion
           ? <p className="entrada-frase">Te han invitado a<b className="grupo">{invitacion.nombre}</b>{invitacion.miembros === 1 ? '1 persona te espera' : `${invitacion.miembros} personas te esperan`}</p>
           : <p className="entrada-frase">El ranking de bares del barrio.<b>Hecho entre amigos, para amigos.</b></p>}
+        {caducada && <p className="entrada-aviso" role="status">Esta invitación ya no vale. Pide un enlace nuevo a quien te la mandó.</p>}
         {ponla ? <Ponla onAqui={() => setAqui(true)} /> : <>
           <button className="google-btn" onClick={onLogin}>
             <svg className="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

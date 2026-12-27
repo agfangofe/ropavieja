@@ -6,6 +6,7 @@ import { comprimirImagen, AVATAR } from '../lib/imagen'
 import { subirFoto, limpiarFotos } from '../lib/fotos'
 import { toast, chk } from '../lib/ui'
 import ElegirCiudad from './ElegirCiudad'
+import { soltarBorrador, useBorrador } from '../lib/borrador'
 import { COLORES_PERFIL, BEBIDAS } from '../lib/perfil'
 
 export default function EditPerfilModal({ profile, onClose, onRefresh }) {
@@ -20,6 +21,8 @@ export default function EditPerfilModal({ profile, onClose, onRefresh }) {
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState(profile?.avatar_url || null)
   const fileRef = useRef()
+  const [inicial] = useState(form)
+  useBorrador('perfil', !!avatarFile || Object.keys(form).some(k => form[k] !== inicial[k]))
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
@@ -51,6 +54,7 @@ export default function EditPerfilModal({ profile, onClose, onRefresh }) {
       }).eq('id', profile.id))
       if (avatarFile) await limpiarFotos([profile.avatar_url]) // antes de recargar
       toast('Perfil guardado ✓')
+      soltarBorrador('perfil')
       onRefresh()
       onClose()
     } catch (e) { console.error(e); toast('No se pudo guardar el perfil', 'error') }

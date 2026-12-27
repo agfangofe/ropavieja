@@ -14,18 +14,19 @@ import { favoritoDe } from '../lib/favoritos'
 import CamposPrecio from './CamposPrecio'
 import { preciosDe } from '../lib/precio'
 import { comentarResena, comoMencion } from '../lib/comentarios'
+import { salirDe, soltarBorrador, useBorrador } from '../lib/borrador'
 
 const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
 // onRefresh: recarga los datos y deja la ficha abierta con lo nuevo; onBorrado: el bar ya no existe
 // soloOpinion: se ha abierto para editar la opinión desde el feed; al guardar, borrar o cancelar se cierra
 export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBorrado, onOpenProfile, vivo, onToggleFav, onSubirFotos, onVerFotos, tabInicial = 'info', soloOpinion = false }) {
-  const salirDeOpinion = () => soloOpinion ? onClose() : setTab('info')
   const grupo = useGrupo()
   const [tab, setTab] = useState(tabInicial)
   const [editing, setEditing] = useState(false)
   const [sitio, setSitio] = useState(bar.lat != null ? { lat: bar.lat, lng: bar.lng } : null)
-  const [editForm, setEditForm] = useState({ name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' })
+  const fichaGuardada = { name: bar.name||'', precio_cana: bar.precio_cana||'', precio_doble: bar.precio_doble||'', precio_tercio: bar.precio_tercio||'', precio_vermut: bar.precio_vermut||'' }
+  const [editForm, setEditForm] = useState(fichaGuardada)
   const myResena = bar.resenas?.find(r => r.user_id === userId)
   const [opinionForm, setOpinionForm] = useState({ review_text: myResena?.review_text||'', nota_personal: bar.miNota||'' })
   const [stars, setStars] = useState(myResena?.score ? Math.round(myResena.score) : 0)
@@ -40,6 +41,23 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
   const [resenaElegida, setResenaElegida] = useState(null) // la que se está comentando; si no se elige, la primera que no es mía
   const [enviando, setEnviando] = useState(false)
   const comentarioRef = useRef()
+
+  // La opinión tal y como está guardada, para saber si se ha cambiado algo
+  const opinion = { texto: opinionForm.review_text, nota: opinionForm.nota_personal, stars, tapaStars }
+  const [opinionGuardada, setOpinionGuardada] = useState(opinion)
+  const cambiaron = (a, b) => Object.keys(a).some(k => a[k] !== b[k])
+  const sitioCambiado = sitio?.lat !== (bar.lat ?? undefined) || sitio?.lng !== (bar.lng ?? undefined)
+  useBorrador('ficha', cambiaron(opinion, opinionGuardada) || (editing && (cambiaron(editForm, fichaGuardada) || sitioCambiado)) || !!comentario.trim())
+
+  const salirDeOpinion = () => { if (soloOpinion) { soltarBorrador('ficha'); onClose() } else setTab('info') }
+  function cancelarOpinion() {
+    if (soloOpinion) { onClose(); return } // ya pregunta al cerrar
+    const deshacer = () => {
+      const { texto, nota, stars, tapaStars } = opinionGuardada
+      setOpinionForm({ review_text: texto, nota_personal: nota }); setStars(stars); setTapaStars(tapaStars); setTab('info')
+    }
+    if (cambiaron(opinion, opinionGuardada)) salirDe('ficha', deshacer); else setTab('info')
+  }
 
   useEffect(() => { fetchFotos() }, [])
 
@@ -60,11 +78,16 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
     finally { setSaving(false) }
   }
 
+  // Un bar que ya ha usado alguien más no se borra: se llevaría sus opiniones y sus fotos. La base de datos lo comprueba también
+  const deOtros = [...(vivo.resenas||[]), ...(vivo.resenas||[]).flatMap(r => r.comentarios||[]), ...(vivo.favoritos||[]), ...(vivo.checkins||[]), ...(vivo.bar_fotos||[])].some(x => x.user_id !== userId)
+  const NO_SE_BORRA = 'No se puede borrar: ya lo ha usado más gente'
+
   async function deleteBar() {
-    if (!(await confirmar(`¿Eliminar "${bar.name}"?`, { detalle: 'Se borrarán también sus opiniones y fotos. No se puede deshacer.' }))) return
+    if (deOtros) { toast(NO_SE_BORRA, 'error'); return }
+    if (!(await confirmar(`¿Eliminar "${bar.name}"?`, { detalle: 'Se borrarán también tu opinión y tus fotos de este bar. No se puede deshacer.' }))) return
     try {
       const { data: borrados } = await chk(supabase.from('bares').delete().eq('id', bar.id).select('id'))
-      if (!borrados?.length) { toast('No se puede borrar: lo usa otro grupo', 'error'); return }
+      if (!borrados?.length) { toast(NO_SE_BORRA, 'error'); return }
       limpiarFotos([bar.image_url, ...fotos.map(f => f.image_url)])
       toast('Bar eliminado')
       onBorrado()
@@ -84,6 +107,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
       if (nota) await chk(supabase.from('notas_personales').upsert({ bar_id: bar.id, user_id: userId, nota, updated_at: new Date().toISOString() }, { onConflict: 'bar_id,user_id' }))
       else if (bar.miNota) await chk(supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId))
       toast(!hayOpinion ? (nota ? 'Nota personal guardada ✓' : 'Nota personal borrada') : myResena ? 'Opinión actualizada ✓' : 'Opinión publicada ✓')
+      setOpinionGuardada(opinion)
       onRefresh(); salirDeOpinion()
     } catch(e) { console.error(e); toast('No se pudo guardar tu opinión', 'error') }
     finally { setSavingOpinion(false) }
@@ -96,7 +120,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
       await chk(supabase.from('resenas').delete().eq('id', myResena.id))
       await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       toast('Opinión eliminada')
-      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); salirDeOpinion()
+      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); setOpinionGuardada({ texto:'', nota:'', stars:0, tapaStars:0 }); salirDeOpinion()
       onRefresh()
     } catch(e) { console.error(e); toast('No se pudo eliminar', 'error') }
   }
@@ -280,7 +304,7 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
                 <Icono n="papelera"/>Eliminar mi opinión
               </button>
             )}
-            <button className="cancel-lnk" onClick={salirDeOpinion}>Cancelar</button>
+            <button className="cancel-lnk" onClick={cancelarOpinion}>Cancelar</button>
           </div>
         )}
 

@@ -74,11 +74,12 @@ function CrearOUnirse({ onCrear, onUnirse, onHecho, primeroUnirse, ciudad: miCiu
 }
 
 // Pantalla de quien ha entrado con Google pero aún no está en ningún grupo
-export function SinGrupo({ nombre, onCrear, onUnirse, onSalir }) {
+export function SinGrupo({ nombre, caducada, onCrear, onUnirse, onSalir }) {
   return (
     <div style={{ padding: '40px 20px', maxWidth: 420, margin: '0 auto' }}>
       <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800, color: 'var(--ink)' }}>Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''} 👋</div>
       <p style={{ ...nota, fontSize: 14, marginTop: 8 }}>Barrio funciona por grupos de amigos. Cada grupo tiene sus fotos y su ranking, y nadie de fuera los ve. Si te han invitado, copia el enlace que te mandaron y pégalo aquí.</p>
+      {caducada && <p role="status" style={{ ...nota, marginTop: 14, padding: '10px 14px', borderRadius: 'var(--radius)', background: 'var(--red-light)', color: 'var(--red-dark)' }}>La invitación que has abierto ya no vale. Pide un enlace nuevo a quien te la mandó.</p>}
       <CrearOUnirse primeroUnirse onCrear={onCrear} onUnirse={onUnirse} />
       <button className="signout-btn" style={{ marginTop: 28 }} onClick={onSalir}>Cerrar sesión</button>
     </div>

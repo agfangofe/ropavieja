@@ -4,6 +4,7 @@ import { useState, useRef, lazy, Suspense } from 'react'
 import { toast } from '../lib/ui'
 import { buscarSitio } from '../lib/geo'
 import CamposPrecio from './CamposPrecio'
+import { soltarBorrador, useBorrador } from '../lib/borrador'
 
 const MiniMapa = lazy(() => cargar(() => import('./MiniMapa')))
 
@@ -21,6 +22,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
   const [searchError, setSearchError] = useState('')
   const [searchSuggestions, setSearchSuggestions] = useState([])
   const fileRef = useRef()
+  useBorrador('bar', !!(Object.values(form).some(v => v.trim()) || stars || notaStars || fotos.length))
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
@@ -69,6 +71,7 @@ export default function AddBarModal({ onAdd, onClose, uploadImage, initialCoords
       const [image_url = null, ...masFotos] = urls
       await onAdd({ ...form, nota: notaStars || '', tapa_score: stars || null, image_url, masFotos, lat: coords?.lat ?? null, lng: coords?.lng ?? null })
       toast(`${form.name.trim()} añadido ✓`)
+      soltarBorrador('bar')
       onClose()
     } catch(e) { console.error(e); toast('No se pudo añadir el bar', 'error') }
     finally { setSaving(false) }

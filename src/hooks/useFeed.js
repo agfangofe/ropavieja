@@ -84,10 +84,11 @@ export function useFeed(userId, grupo) {
   useAlVolver(fetchFeed)
 
   async function toggleLike(resenaId, currentlyLiked) {
-    if (currentlyLiked) {
-      await supabase.from('likes').delete().eq('resena_id', resenaId).eq('user_id', userId)
-    } else {
-      await supabase.from('likes').insert({ resena_id: resenaId, user_id: userId })
+    const { error } = currentlyLiked
+      ? await supabase.from('likes').delete().eq('resena_id', resenaId).eq('user_id', userId)
+      : await supabase.from('likes').insert({ resena_id: resenaId, user_id: userId })
+    if (error) { console.error(error); toast('No se pudo guardar', 'error'); return }
+    if (!currentlyLiked) {
       // Notify reseña author
       try {
         const { data: resena } = await supabase.from('resenas').select('user_id, bar_id').eq('id', resenaId).single()
