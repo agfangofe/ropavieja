@@ -11,6 +11,7 @@ const TANDA = 30
 export function usePosts(userId, grupo) {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [fallo, setFallo] = useState(false)
   const [hayMas, setHayMas] = useState(false) // quedan más antiguas por cargar
   const cuantas = useRef({}) // por grupo, cuántas se piden: crece al bajar por el feed
   const turno = useRef({ pedido: 0, puesto: 0 }) // una respuesta que llega tarde no pisa a otra más nueva
@@ -40,6 +41,7 @@ export function usePosts(userId, grupo) {
       guardarCopia(`posts.${userId}.${grupoId}`, completo.slice(0, TANDA))
     }
     setLoading(false)
+    setFallo(!data)
     return !!data
   }, [userId, grupoId])
 
@@ -147,5 +149,5 @@ export function usePosts(userId, grupo) {
     fetch()
   }
 
-  return { posts, loading, hayMas, cargarMas, alcanzar, publicarFotos, deletePost, quitarEtiqueta, cambiarEtiquetas, reaccionar, addComment, deleteComment, refetch: fetch }
+  return { posts, loading, fallo, hayMas, cargarMas, alcanzar, publicarFotos, deletePost, quitarEtiqueta, cambiarEtiquetas, reaccionar, addComment, deleteComment, refetch: fetch }
 }

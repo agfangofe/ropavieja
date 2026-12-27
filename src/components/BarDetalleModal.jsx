@@ -116,12 +116,11 @@ export default function BarDetalleModal({ bar, userId, onClose, onRefresh, onBor
 
   async function deleteOpinion() {
     if (!myResena) return
-    if (!(await confirmar('¿Eliminar tu opinión?'))) return
+    if (!(await confirmar('¿Eliminar tu opinión?', bar.miNota ? { detalle: 'Tu nota personal se queda. Solo la ves tú.' } : undefined))) return
     try {
       await chk(supabase.from('resenas').delete().eq('id', myResena.id))
-      await supabase.from('notas_personales').delete().eq('bar_id', bar.id).eq('user_id', userId)
       toast('Opinión eliminada')
-      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:'' }); setOpinionGuardada({ texto:'', nota:'', stars:0, tapaStars:0 }); salirDeOpinion()
+      setStars(0); setTapaStars(0); setOpinionForm({ review_text:'', nota_personal:opinionGuardada.nota }); setOpinionGuardada({ texto:'', nota:opinionGuardada.nota, stars:0, tapaStars:0 }); salirDeOpinion()
       onRefresh()
     } catch(e) { console.error(e); toast('No se pudo eliminar', 'error') }
   }

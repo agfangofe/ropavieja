@@ -10,6 +10,7 @@ import { conRanking } from '../lib/ranking'
 export function useBares(userId, grupo) {
   const [bares, setBares] = useState([])
   const [loading, setLoading] = useState(true)
+  const [fallo, setFallo] = useState(false)
 
   const actual = useRef(null)
   actual.current = grupo?.id // si se cambia de grupo a medias, se descarta lo que llegue tarde
@@ -37,7 +38,7 @@ export function useBares(userId, grupo) {
       `)
       .order('created_at', { ascending: false })
 
-    if (error) { console.error(error); setLoading(false); return }
+    if (error) { console.error(error); setLoading(false); setFallo(true); return }
 
     const misNotas = Object.fromEntries((await pideNotas).map(n => [n.bar_id, n.nota]))
 
@@ -68,6 +69,7 @@ export function useBares(userId, grupo) {
     const crowned = conRanking(enriched.map(b => ({ ...b, isCrown: b.favCount === maxFavs && maxFavs > 1 })), userId)
     setBares(crowned)
     setLoading(false)
+    setFallo(false)
     guardarCopia(clave, crowned)
     return crowned
   }, [userId, grupo])
@@ -165,6 +167,14 @@ export function useBares(userId, grupo) {
     return true
   }
 
+  // Devuelve si se ha quitado
+  async function quitarCheckin(barId) {
+    const { error } = await supabase.from('checkins').delete().eq('bar_id', barId).eq('user_id', userId)
+    if (error) { console.error(error); toast('No se pudo quitar. Prueba otra vez', 'error'); return false }
+    await fetchBares()
+    return true
+  }
+
   async function uploadImage(original) {
     const file = await comprimirImagen(original)
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
@@ -172,5 +182,5 @@ export function useBares(userId, grupo) {
     return subirFoto(path, file)
   }
 
-  return { bares, loading, addBar, toggleFav, addCheckin, uploadImage, refetch: fetchBares }
+  return { bares, loading, fallo, addBar, toggleFav, addCheckin, quitarCheckin, uploadImage, refetch: fetchBares }
 }

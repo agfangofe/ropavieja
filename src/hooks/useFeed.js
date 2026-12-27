@@ -10,6 +10,7 @@ const TANDA = 30
 export function useFeed(userId, grupo) {
   const [feed, setFeed] = useState([])
   const [loading, setLoading] = useState(true)
+  const [fallo, setFallo] = useState(false)
   const [hayMas, setHayMas] = useState(false) // quedan opiniones más antiguas por cargar
   const cuantas = useRef({}) // por grupo, cuántas se piden: crece al bajar
   const turno = useRef({ pedido: 0, puesto: 0 }) // una respuesta que llega tarde no pisa a otra más nueva
@@ -38,7 +39,7 @@ export function useFeed(userId, grupo) {
       .order('created_at', { ascending: false })
       .limit(n + 1) // una de más, para saber si quedan
 
-    if (error) { console.error(error); setLoading(false); return false }
+    if (error) { console.error(error); setLoading(false); setFallo(true); return false }
 
     if (actual.current !== grupo.id || orden < turno.current.puesto) return true
     turno.current.puesto = orden
@@ -66,6 +67,7 @@ export function useFeed(userId, grupo) {
     const completo = enriched.map(p => ({ ...p, isHot: hotBars.has(p.bar_id) }))
     setFeed(completo)
     setLoading(false)
+    setFallo(false)
     guardarCopia(`feed.${userId}.${grupo.id}`, completo.slice(0, TANDA))
     return true
   }, [userId, grupo])
@@ -153,5 +155,5 @@ export function useFeed(userId, grupo) {
 
   const addEmojiComment = postComment // un emoji es un comentario más
 
-  return { feed, loading, hayMas, cargarMas, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
+  return { feed, loading, fallo, hayMas, cargarMas, toggleLike, postComment, deleteComment, toggleReaccion, addEmojiComment, refetch: fetchFeed }
 }

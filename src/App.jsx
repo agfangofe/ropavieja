@@ -28,10 +28,10 @@ const EditPerfilModal = lazy(() => cargar(() => import("./components/EditPerfilM
 const PerfilAmigo = lazy(() => cargar(() => import("./components/PerfilAmigo")));
 const Ajustes = lazy(() => cargar(() => import("./components/Ajustes")));
 const TirarDoble = lazy(() => cargar(() => import("./components/TirarDoble")));
-const NotifPanel = lazy(() => cargar(() => import("./components/NotifPanel")));
 import HistoriasCarrusel from "./components/HistoriasCarrusel";
 import RespuestasHistoria from "./components/RespuestasHistoria";
 const EstadisticasPanel = lazy(() => cargar(() => import("./components/EstadisticasPanel")));
+import NotifPanel from "./components/NotifPanel"; // sin esperar a descargarlo: la campana tiene que responder siempre
 import PedirAvisos from "./components/PedirAvisos";
 import Consejo from "./components/Consejo";
 import FotoAmpliada from "./components/FotoAmpliada";
@@ -41,6 +41,7 @@ import MenuMas from "./components/MenuMas";
 import SubirFoto from "./components/SubirFoto";
 import Visor from "./components/Visor";
 import VerMas from "./components/VerMas";
+import NoCarga from "./components/NoCarga";
 import AlbumPersona from "./components/AlbumPersona";
 import BaresFavoritos from "./components/BaresFavoritos";
 import PerfilExtras from "./components/PerfilExtras";
@@ -76,6 +77,8 @@ html:has(.loading-screen),body:has(.loading-screen){background:var(--chrome)}
 .viernes-chip{font-size:12px;font-weight:500;background:var(--amber);color:white;padding:2px 8px;border-radius:20px}
 .grupo-chip{display:flex;align-items:center;gap:4px;min-width:0;max-width:44vw;margin:0 auto 0 12px;padding:6px 12px;border-radius:20px;border:none;background:var(--chrome-soft);color:var(--on-chrome);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer}
 .grupo-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.campana{width:44px;height:44px;margin:-6px -6px -6px -12px;padding:0;background:none;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1}
+.campana::after{inset:0}
 .user-chip{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:12px;font-weight:700;color:white;cursor:pointer;overflow:hidden}
 .user-chip img{width:100%;height:100%;object-fit:cover}
 .bottom-nav{background:var(--chrome);display:flex;position:sticky;bottom:0;z-index:51}
@@ -444,11 +447,11 @@ export default function App() {
   const [showAjustes,setShowAjustes] = useState(false);
   const [pedirAvisos,setPedirAvisos] = useState(null); // null | cómo están los avisos en este móvil
   const [novedades,setNovedades] = useState(null); // null = según el perfil, true = abiertas a mano, false = cerradas
-  const {bares,loading:baresLoading,addBar,toggleFav,addCheckin,uploadImage,refetch} = useBares(userId,grupo);
-  const {feed,loading:feedLoading,hayMas:hayMasFeed,cargarMas:masFeed,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment,refetch:refetchFeed} = useFeed(userId,grupo);
-  const {notifs,unread,markAllRead,abrirUna} = useNotificaciones(userId);
+  const {bares,loading:baresLoading,fallo:falloBares,addBar,toggleFav,addCheckin,quitarCheckin,uploadImage,refetch} = useBares(userId,grupo);
+  const {feed,loading:feedLoading,fallo:falloFeed,hayMas:hayMasFeed,cargarMas:masFeed,toggleLike,postComment,deleteComment,toggleReaccion,addEmojiComment,refetch:refetchFeed} = useFeed(userId,grupo);
+  const {notifs,unread,markAllRead,marcarLeida,abrirUna} = useNotificaciones(userId);
   const {historias,addHistorias,refetch:refetchHistorias} = useHistorias(userId,grupo);
-  const {posts,loading:postsLoading,hayMas:hayMasPosts,cargarMas:masPosts,alcanzar,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
+  const {posts,loading:postsLoading,fallo:falloPosts,hayMas:hayMasPosts,cargarMas:masPosts,alcanzar,publicarFotos,deletePost,quitarEtiqueta,cambiarEtiquetas,reaccionar,addComment:addPostComment,deleteComment:deletePostComment,refetch:refetchPosts} = usePosts(userId,grupo);
 
   const [tab,setTab] = useState(()=>pestanaInicial().tab); // ranking | mapa | feed | perfil
   const [rankMode,setRankMode] = useState("global");
@@ -628,6 +631,11 @@ export default function App() {
     if(await addCheckin(barId)) setLocalCheckins(p=>({...p,[barId]:true}));
   };
 
+  const quitarVisita = async bar => {
+    if(!(await confirmar(`¿Quitar «Estuve aquí» de ${bar.name.trim()}?`,{boton:"Quitar"}))) return;
+    if(await quitarCheckin(bar.id)) setLocalCheckins(p=>({...p,[bar.id]:false}));
+  };
+
   // El campo se vacía al momento; si no se pudo enviar, vuelve lo escrito
   const enviarComentario = async(clave,enviar) => {
     const t = commentInputs[clave]||"";
@@ -666,6 +674,7 @@ export default function App() {
     setShowNotifs(false);
     if(n.type==="problema") return setVerProblemas(true);
     if(n.historia_respuestas) return setRespuestasDe(n.historia_respuestas.historia_id);
+    if(n.type==="new_user"&&n.from_user_id) return abrirPerfil(n.from_user_id);
     if(n.post_id) return abrirPost(n.post_id);
     if(n.bar_id) {
       const otro = !grupo.ids.includes(n.from_user_id)&&grupos.find(g=>g.ids.includes(n.from_user_id));
@@ -811,10 +820,10 @@ export default function App() {
           </div>
           <button className="grupo-chip" aria-label={`Grupo: ${grupo.nombre}. Cambiar o invitar`} onClick={()=>setShowGrupos(true)}><span>{grupo.nombre}</span> ▾</button>
           <div style={{display:'flex',alignItems:'center',gap:12}}>
-            <div role="button" tabIndex={0} aria-label={unread>0?`Avisos, ${unread} sin leer`:"Avisos"} style={{position:'relative',cursor:'pointer',padding:10,margin:-10}} onClick={()=>setShowNotifs(p=>!p)} onKeyDown={tecla(()=>setShowNotifs(p=>!p))}>
+            <button type="button" aria-expanded={showNotifs} aria-label={unread>0?`Avisos, ${unread} sin leer`:"Avisos"} className="campana" onClick={()=>setShowNotifs(p=>!p)}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-              {unread>0 && <div style={{position:'absolute',top:-6,right:-8,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</div>}
-            </div>
+              {unread>0 && <span style={{pointerEvents:'none',position:'absolute',top:1,right:3,minWidth:18,height:18,padding:'0 4px',borderRadius:9,background:'var(--red)',color:'white',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{unread}</span>}
+            </button>
             <div className="user-chip" role="button" tabIndex={0} aria-label="Mi perfil" onClick={()=>setTab("perfil")} onKeyDown={tecla(()=>setTab("perfil"))}>
               {profile?.avatar_url ? <Foto mini src={profile.avatar_url} alt=""/> : initials(profile?.display_name)}
             </div>
@@ -856,7 +865,8 @@ export default function App() {
 
             {rankMode !== "stats" && deAqui.map((bar,i)=>tarjetaBar(bar,i))}
 
-            {!baresLoading&&deAqui.length===0&&rankMode!=="stats"&&(
+            {falloBares&&bares.length===0&&rankMode!=="stats"&&<NoCarga que="los bares" onReintentar={refetch}/>}
+            {!baresLoading&&!(falloBares&&bares.length===0)&&deAqui.length===0&&rankMode!=="stats"&&(
               <div className="empty-state">
                 <div className="emoji">🍺</div>
                 <div className="title">{deFuera.length?`Aún no hay bares ${enMio?"tuyos ":""}en ${grupo.ciudad}`:enMio?"Tu ranking está vacío":"Aún no hay bares"}</div>
@@ -880,6 +890,7 @@ export default function App() {
               centro={centroCiudad}
               localCheckins={localCheckins}
               onCheckin={handleCheckin}
+              onQuitarCheckin={quitarVisita}
               onToggleFav={toggleFav}
               onBarClick={(bar) => setSelectedBar(bar)}
               onAddBar={(coords) => {
@@ -915,7 +926,7 @@ export default function App() {
                   onEtiquetas={cambiarEtiquetas} onQuitarme={quitarEtiqueta}/>
               ))}
               {hayMasPosts && <VerMas key={grupo.id} cuantos={posts.length} onMas={masPosts}/>}
-              {posts.length===0 && (postsLoading ? <SkelFotos/> : (
+              {posts.length===0 && (postsLoading ? <SkelFotos/> : falloPosts ? <NoCarga que="las fotos" onReintentar={refetchPosts}/> : (
                 <div className="empty-state">
                   <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="camara" size={44} solo/></div>
                   <div className="title">Aquí irán vuestras fotos</div>
@@ -929,7 +940,7 @@ export default function App() {
               <div className="feed-wrap">
                 {feed.map(tarjetaResena)}
                 {hayMasFeed && <VerMas key={grupo.id} cuantos={feed.length} onMas={masFeed}/>}
-                {feed.length===0&&(feedLoading ? <SkelFeed/> : (
+                {feed.length===0&&(feedLoading ? <SkelFeed/> : falloFeed ? <NoCarga que="las opiniones" onReintentar={refetchFeed}/> : (
                   <div className="empty-state">
                     <div className="emoji" style={{color:"var(--gray-400)"}}><Icono n="vacio" size={40} solo/></div>
                     <div className="title">Aún no hay opiniones</div>
@@ -998,6 +1009,7 @@ export default function App() {
                     <div className="visit-meta">{bar.barrio}</div>
                   </div>
                   <MiNota bar={bar} userId={userId}/>
+                  <button type="button" aria-label={`Quitar la visita a ${bar.name}`} onClick={()=>quitarVisita(bar)} style={{flexShrink:0,background:"none",border:"none",color:"var(--gray-400)",padding:4,cursor:"pointer"}}><Icono n="cerrar" size={16} solo/></button>
                 </div>
               ))}
               {bares.filter(b=>b.userVisited||localCheckins[b.id]).length===0&&(
@@ -1043,7 +1055,7 @@ export default function App() {
         {showEditPerfil&&<EditPerfilModal profile={profile} onClose={cerrarEditPerfil} onRefresh={()=>window.location.reload()}/>}
         {verProblemas&&<ProblemasPanel onClose={()=>setVerProblemas(false)}/>}
         {doble&&<TirarDoble grupo={grupo} userId={userId} onClose={()=>setDoble(false)}/>}
-        {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={abrirAviso}/>}
+        {showNotifs&&<NotifPanel onAjustes={()=>{setShowNotifs(false);setShowAjustes(true)}} notifs={notifs} onClose={()=>setShowNotifs(false)} onMarkRead={()=>{markAllRead();setShowNotifs(false)}} onAbrir={n=>{ if(!n.read) marcarLeida(n.id); abrirAviso(n); }}/>}
         </Suspense>
         {subir&&<SubirFoto archivos={subir.archivos} barInicial={subir.barId} diaInicial={subir.dia} grupo={grupo} grupos={grupos} bares={bares} userId={userId} uploadImage={uploadImage} onCrearBar={b=>addBar({name:b.name,...b.coords},{avisar:false})} onPublicar={publicarFotos} onHistoria={addHistorias} onHecho={fotoPublicada} onClose={cerrarSubir}/>}
         {visor&&<Visor fotos={visor.fotos} inicial={visor.i} onClose={()=>setVisor(null)}/>}

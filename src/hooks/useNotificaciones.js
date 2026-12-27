@@ -52,6 +52,12 @@ export function useNotificaciones(userId) {
     fetch()
   }
 
+  async function marcarLeida(id) {
+    setNotifs(p => p.map(n => n.id === id ? { ...n, read: true } : n))
+    await supabase.from('notificaciones').update({ read: true }).eq('id', id)
+    fetch()
+  }
+
   // El aviso que se ha tocado en el móvil, que queda leído. null = ya no existe (p. ej. se canceló la quedada)
   async function abrirUna(id) {
     const { data, error } = await supabase.from('notificaciones').select(CAMPOS).eq('id', id).maybeSingle()
@@ -71,5 +77,5 @@ export function useNotificaciones(userId) {
     })
   }
 
-  return { notifs, unread, markAllRead, abrirUna, createNotif, refetch: fetch }
+  return { notifs, unread, markAllRead, marcarLeida, abrirUna, createNotif, refetch: fetch }
 }

@@ -45,7 +45,7 @@ const CSS = `
 .mp-acc a,.mp-acc button{flex:1;height:38px;border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--gray-100);color:var(--ink);font-family:var(--font-body)}
 .mp-acc .mp-fav{flex:0 0 46px;color:var(--gray-600)}.mp-acc .mp-fav.on{background:var(--red-light);color:var(--red)}
 .mp-acc .pri{background:var(--red);color:#fff}
-.mp-acc .hecho{background:var(--green-light);color:var(--green);cursor:default}
+.mp-acc .hecho{background:var(--green-light);color:var(--green)}
 .mp-panel{position:absolute;left:12px;right:12px;bottom:28px;z-index:5;background:var(--paper);border-radius:18px;padding:14px;box-shadow:0 3px 14px rgba(26,25,22,.2);font-size:14px;color:var(--ink)}
 .mp-panel p{font-size:13px;color:var(--gray-600);margin-top:2px}
 /* El mapa es claro también con el tema oscuro: los pines llevan siempre los colores del claro */
@@ -85,7 +85,7 @@ function elementoPin(bar) {
   return el
 }
 
-export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, localCheckins, onBarClick, centro }) {
+export default function MapaReal({ bares, onAddBar, onCheckin, onQuitarCheckin, onToggleFav, localCheckins, onBarClick, centro }) {
   const caja = useRef(null)
   const mapa = useRef(null)
   const pines = useRef({})
@@ -357,7 +357,7 @@ export default function MapaReal({ bares, onAddBar, onCheckin, onToggleFav, loca
               </div>
               <div className="mp-acc" onClick={e => e.stopPropagation()}>
                 <a className="pri" href={comoLlegar(bar)} target="_blank" rel="noreferrer">Cómo llegar</a>
-                {bar.visto ? <button className="hecho" disabled>✓ Estuviste</button> : <button onClick={() => onCheckin(bar.id)}>Estuve aquí</button>}
+                {bar.visto ? <button className="hecho" aria-label={`Estuviste en ${bar.name}. Quitar`} onClick={() => onQuitarCheckin(bar)}>✓ Estuviste</button> : <button onClick={() => onCheckin(bar.id)}>Estuve aquí</button>}
                 <button className={`mp-fav${bar.isFav ? ' on' : ''}`} aria-pressed={bar.isFav} aria-label={`${bar.isFav ? 'Quitar de' : 'Añadir a'} favoritos: ${bar.name}`} onClick={() => onToggleFav(bar.id, bar.isFav)}><IconoFavorito activo={bar.isFav} /></button>
               </div>
             </div>

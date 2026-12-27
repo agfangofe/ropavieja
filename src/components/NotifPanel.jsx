@@ -40,7 +40,7 @@ export default function NotifPanel({ notifs, onClose, onMarkRead, onAbrir, onAju
             <div style={{ padding:32, textAlign:'center', color:'var(--gray-400)', fontSize:13 }}>Aún no tienes avisos</div>
           )}
           {notifs.map(n => (
-            <div key={n.id} onClick={() => { onMarkRead(); onAbrir(n) }} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.problema_id || n.respuesta_id ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={() => onAbrir(n)} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid var(--border)', background: n.read ? 'transparent' : 'var(--amber-light)', cursor: n.bar_id || n.post_id || n.problema_id || n.respuesta_id || n.type === 'new_user' ? 'pointer' : 'default' }}>
               <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--red)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>
                 <Icono n={ICONS[n.type] || 'campana'} size={18} solo style={{ color: 'white' }} />
               </div>
